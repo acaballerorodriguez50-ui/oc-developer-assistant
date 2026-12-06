@@ -290,6 +290,6 @@ Se revisaron estáticamente los módulos de interfaz, versiones, almacenamiento,
 
 **Documentación corregida:** `LEEME.md`, `INSTRUCCIONES.md` y `CAMBIOS.md` ahora identifican la rama candidata real, distinguen la v0.2.1 publicada de la v0.3.0 no publicada y reflejan las pruebas Android y aisladas comunicadas. También se explica la limitación de ZIP antiguos sin `pid`/`sid`: pueden verificarse por coincidencia de contenido en el proyecto elegido, pero no prueban su procedencia original.
 
-**Límites de esta auditoría:** fue una revisión estática del código y de los informes existentes. No se ejecutó un nuevo navegador automatizado después del cambio de texto de las tarjetas, ni se volvió a ejecutar la batería Android. Las pruebas anteriores de 75/75, dos pestañas 20/20 y recuperación simulada 16/16 siguen siendo resultados de las revisiones que el usuario ejecutó; no deben presentarse como una nueva ejecución posterior a esta corrección. La comprobación visual final de las nuevas etiquetas queda pendiente.
+**Comprobación visual posterior:** la persona responsable abrió la vista previa de la candidata corregida en su teléfono, entró en «Mis proyectos» y confirmó que los nuevos mensajes de estado de las copias funcionan correctamente. Resultado: **comprobación visual superada**. Esta confirmación valida la presentación observada, pero no equivale a una nueva ejecución automatizada de toda la batería ni a repetir el autodiagnóstico Android.
 
 **Producción:** `main` y GitHub Pages permanecen en v0.2.1. No se fusionó ni publicó la candidata.
