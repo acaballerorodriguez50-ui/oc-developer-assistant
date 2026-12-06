@@ -621,3 +621,57 @@ O&C debe mantener una bitácora cronológica y un estado de trabajo actualizado 
 **Objetivo:** que el trabajo sea continuo entre O&C, ChatGPT y Claude. O&C avanza cuando los modelos no están disponibles; cuando regresan, les entrega el contexto y las evidencias para que los tres puedan aprender de lo ocurrido y continuar desarrollando las ideas del usuario sin perder los principios que gobiernan el proyecto.
 
 **Estado:** requisito de diseño futuro, todavía no implementado ni probado como flujo automatizado.
+
+
+### 15.7 Enseñanza explícita: ChatGPT y Claude como maestros técnicos de O&C
+
+El usuario añade que no basta con que O&C reciba código, ejemplos o instrucciones: también debe ser enseñado explícitamente por ChatGPT y Claude para desarrollar progresivamente sus propias capacidades de programación.
+
+La enseñanza debe acompañar a la colaboración y al traspaso de trabajo. Cuando los modelos externos estén disponibles, podrán enseñar a O&C mediante:
+- explicación de los objetivos y requisitos antes de programar;
+- descomposición de problemas en pasos pequeños;
+- fundamentos de los lenguajes, herramientas, bibliotecas y arquitecturas utilizadas;
+- ejemplos de código explicados y no solo entregados;
+- razonamiento técnico resumido y verificable sobre decisiones, alternativas y riesgos;
+- revisión guiada de errores, causas raíz y correcciones;
+- diseño de pruebas que demuestren cuándo una solución funciona y cuándo no;
+- ejercicios o tareas progresivas para comprobar que O&C puede aplicar lo aprendido en un contexto distinto;
+- identificación de límites, casos en los que debe pedir ayuda y señales de incertidumbre.
+
+O&C debe transformar esas enseñanzas en recursos reutilizables: patrones documentados, procedimientos, ejemplos comentados, pruebas automatizadas, guías y componentes propios cuando corresponda. Cada recurso debe indicar su procedencia, contexto, requisitos, versión, pruebas, limitaciones y nivel de confianza.
+
+La enseñanza no debe consistir en copiar respuestas completas de ChatGPT o Claude ni en almacenar grandes cantidades de código sin comprender sus condiciones de uso. Debe favorecer que O&C pueda explicar para qué sirve una técnica, reconocer cuándo aplica, adaptarla con prudencia y comprobar el resultado.
+
+### 15.7.1 Comprobación del aprendizaje
+
+Para considerar que O&C ha aprendido una técnica, no basta con guardar una explicación. Deberá demostrar, mediante pruebas apropiadas, que puede:
+1. describir el problema que la técnica resuelve;
+2. identificar sus requisitos y límites;
+3. aplicarla en un ejemplo controlado;
+4. adaptarla a un caso diferente sin copiar ciegamente;
+5. generar o ejecutar pruebas y evaluar sus resultados;
+6. reconocer cuándo no sabe resolver un caso y solicitar revisión.
+
+Los niveles de aprendizaje deberán distinguir, como mínimo:
+- **Recibido:** explicación o ejemplo incorporado, todavía no aplicado.
+- **Practicado:** aplicado en un ejercicio controlado.
+- **Verificado:** superó pruebas definidas y reproducibles.
+- **Requiere revisión:** falló, el contexto cambió o la evidencia no basta.
+
+Estos niveles describen la evidencia disponible; no implican que O&C se haya convertido en un modelo de lenguaje equivalente a ChatGPT o Claude ni que haya cambiado los pesos de un modelo.
+
+### 15.7.2 Enseñanza continua y compartida
+
+Cuando ChatGPT y Claude regresen después de una etapa autónoma, además de revisar el trabajo de O&C, deberán poder:
+- explicar los errores y aciertos observados;
+- enseñar alternativas mejores cuando proceda;
+- convertir descubrimientos útiles en lecciones reutilizables;
+- proponer ejercicios o pruebas para fortalecer capacidades débiles;
+- actualizar el plan de aprendizaje técnico de O&C;
+- coordinarse para evitar enseñanzas contradictorias y documentar desacuerdos técnicos no resueltos.
+
+O&C también debe aprender de las decisiones y criterios del usuario: objetivos creativos, prioridades, restricciones y principios de diseño. Esto no significa inferir preferencias sin confirmación; las decisiones explícitas deben quedar registradas y las dudas deben consultarse.
+
+**Objetivo:** que O&C no sea únicamente una herramienta que usa código producido por otros, sino un desarrollador asistido que recibe enseñanza, practica, demuestra lo que puede hacer, reconoce lo que todavía no domina y mejora progresivamente con la colaboración de ChatGPT, Claude y la dirección del usuario.
+
+**Estado:** requisito de diseño futuro, aún no implementado ni validado. Debe desarrollarse por etapas y con pruebas; no altera la candidata v0.3.0 ni la producción v0.2.1.
