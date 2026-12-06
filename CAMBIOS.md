@@ -9,6 +9,7 @@ Cambia la pantalla inicial; no cambia el formato de datos (IndexedDB v2), `db.js
 - **selftest.js**: pruebas del centro de proyectos, protección del estado de copias y rechazo de verificaciones cruzadas entre proyectos con contenido idéntico. La batería actual ejecutada en Android reportó 75/75 superadas.
 - **sw.js**: versión `0.3.0`; URLs y solicitudes limitadas al alcance de esta instalación, sin consultar cachés ajenas.
 - No se implementa borrado de proyectos, Git, sincronización ni IA.
+- **Tarjetas de «Mis proyectos»**: muestran hasta qué versión llega la copia comprobada. Si hay cambios posteriores, se indica expresamente la versión actual y que falta una copia al día; ya no se presenta una copia antigua como si cubriera el estado actual.
 
 ## v0.2.1 — estabilización (2026-12-05)
 
