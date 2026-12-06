@@ -1,4 +1,6 @@
-# Revisión documental · PRUEBAS.md e INSTRUCCIONES.md (v0.3.0 sigue EN REVISIÓN)
+ > **Documento histórico de una revisión documental anterior.** Las descripciones de estado y pendientes que aparecen abajo corresponden al momento de aquella revisión y no representan el estado actual de v0.3.0. La referencia vigente es `PRUEBAS.md` e `INFORME_V0.3.0.md`, cuyas secciones finales consolidan las pruebas posteriores. La candidata actual sigue sin publicarse; `main` y GitHub Pages permanecen en v0.2.1.
+
+# Registro histórico · revisión documental de PRUEBAS.md e INSTRUCCIONES.md
 
 **PRUEBAS.md**
 - Eliminada la afirmación «La v0.2.1 NO está validada en Android». Nueva tabla «Quién hizo qué»: pruebas de la persona responsable en el Samsung Galaxy A05 (v0.2.1: 69/69, persistencia, almacenamiento persistente, ZIP descargado y verificado, sin conexión; v0.3.0: ninguna), pruebas de Claude en Chromium/Node, y pendientes.
