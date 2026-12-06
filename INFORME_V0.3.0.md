@@ -5,7 +5,7 @@
 **Estado: candidata técnicamente validada en los escenarios documentados; pendiente de decisión de publicación.** La persona responsable confirmó en Chrome Android el autodiagnóstico **75/75**, protección de almacenamiento concedida, persistencia entre sesiones, creación/descarga/selección/verificación de ZIP y un flujo concreto de uso sin conexión. También se superaron pruebas aisladas de concurrencia (20 versiones consecutivas) y recuperación ante interrupciones simuladas (16/16). La revisión independiente en Chromium cubrió flujos de interfaz, comparación, importación, restauración, aislamiento, ZIP y Service Worker, con limitaciones de entorno descritas más adelante. No se probaron almacenamiento físicamente lleno ni corte físico de energía durante escritura. `main` no se ha tocado.
 
 ## Estado de la rama
-La entrega revisada está en `candidate/v0.3.0-clean`, creada desde el commit base de `main` correspondiente a v0.2.1. La comparación vigente indica **56 commits por delante y 0 por detrás**. `main` permanece en v0.2.1; la candidata no se ha fusionado ni desplegado.
+La entrega revisada está en `candidate/v0.3.0-clean`, creada desde el commit base de `main` correspondiente a v0.2.1. La comparación vigente confirma que la candidata parte de `main` y no está por detrás; el número de commits adelantados cambia cada vez que se actualiza la documentación. `main` permanece en v0.2.1; la candidata no se ha fusionado ni desplegado.
 
 ## Archivos principales modificados
 La comparación de GitHub registra 16 archivos modificados o añadidos respecto a `main`; la tabla resume los archivos principales de la aplicación y la documentación de entrega.
