@@ -7,10 +7,12 @@ Hay tres grupos. No se mezclan.
 | Grupo | v0.2.1 (`main`) | v0.3.0 (rama de desarrollo, EN REVISIÓN) |
 |---|---|---|
 | **Pruebas realizadas por la persona responsable, en su Samsung Galaxy A05 (Android)** | Según informa: autodiagnóstico **69/69 superadas, 0 fallidas**; persistencia entre sesiones comprobada; almacenamiento persistente concedido; copia ZIP descargada y verificada; funcionamiento sin conexión confirmado | **Ninguna todavía** |
-| **Pruebas ejecutadas por Claude** (Chromium de escritorio y Node; **no es Android**) | Todo lo descrito en las secciones 1 a 8 de este informe | Autodiagnóstico (76 comprobaciones; última ejecución 74 superadas, 0 fallidas, 1 aviso, 1 no comprobada), prueba de punta a punta, service worker, `persist`, aislamiento de copias, fuzzing del ZIP. Detalle en `INFORME_V0.3.0.md`, `CORRECCIONES_V0.3.0.md` y `CORRECCION_confirmBackup.md` |
+| **Pruebas ejecutadas por Claude** (Chromium de escritorio y Node; **no es Android**) | Todo lo descrito en las secciones 1 a 8 de este informe | Autodiagnóstico de una revisión anterior (76 comprobaciones; última ejecución 74 superadas, 0 fallidas, 1 aviso, 1 no comprobada), prueba de punta a punta, service worker, `persist`, aislamiento de copias y fuzzing del ZIP. **Tras las correcciones adicionales del 6/12/2026, esta batería aún debe repetirse; esos resultados no validan el código actual.** Detalle en `INFORME_V0.3.0.md`, `CORRECCIONES_V0.3.0.md` y `CORRECCION_confirmBackup.md` |
 | **Todavía no realizadas** | Ver «NO comprobado» más abajo (parte de ello lo cubrió el teléfono; se indica en cada punto) | Todo lo que exige el teléfono: instalación, actualización desde `main`, descargas, selector de archivos, gesto Atrás, rendimiento |
 
 Claude no tiene acceso al teléfono ni a la salida del autodiagnóstico de la persona responsable, por lo que **no ha verificado por su cuenta** los resultados del teléfono; se recogen tal como los comunicó.
+
+**Estado de la revisión actual:** se corrigieron `app.js`, `vcs.js`, `selftest.js` y `sw.js` después de los resultados anteriores. El autodiagnóstico y las pruebas de regresión están pendientes de repetición; no se deben contar los resultados anteriores como validación de esos cambios.
 
 **Importante:** las pruebas de v0.3.0 en Chromium **no son pruebas en Android**. Usan el mismo motor para IndexedDB, service worker, `crypto.subtle` y rutas de archivos, pero no son Chrome para Android, ni un Galaxy A05, ni la app instalada como PWA. v0.3.0 sigue en revisión: no está terminada ni lista para publicar.
 
