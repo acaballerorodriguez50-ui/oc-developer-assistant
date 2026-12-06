@@ -1,22 +1,26 @@
 <!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Comprobación de contenido sin referencia · O&C</title>
 <style>body{font:16px system-ui;max-width:720px;margin:auto;padding:20px;background:#171311;color:#f4eee9}section{background:#28211d;padding:16px;border-radius:12px;margin:14px 0}button{padding:13px 18px;font:inherit;border:0;border-radius:9px;background:#c47b4b;color:#160f0c;font-weight:700}pre{white-space:pre-wrap;background:#100e0d;padding:14px;border-radius:9px}.muted{color:#c7b9b0}</style>
-<h2>Comprobación de contenido sin referencia</h2><section><p>Prueba temporal: crea un proyecto aislado, guarda una versión y simula un fallo al confirmar la siguiente. Después cuenta el contenido almacenado y compara sus referencias.</p><p class="muted">No accede a proyectos reales ni modifica la base principal. Al finalizar elimina únicamente su base temporal.</p><button id="go">Iniciar comprobación</button></section><section><b>Resultado</b><pre id="out">Esperando…</pre></section>
+<h2>Comprobación de contenido sin referencia</h2><section><p>Prueba temporal: simula un fallo al guardar una versión y comprueba que IndexedDB no conserva archivos nuevos sin una versión que los referencie.</p><p class="muted">No accede a proyectos reales. Al finalizar elimina únicamente su base temporal.</p><button id="go">Iniciar comprobación</button></section><section><b>Resultado</b><pre id="out">Esperando…</pre></section>
 <script type="module">
 import * as db from './db.js';import * as V from './vcs.js';
 const $=id=>document.getElementById(id),say=t=>$('out').textContent+=t+'\n';
-const keys=async name=>new Promise((res,rej)=>{const q=indexedDB.open(name,2);q.onsuccess=()=>{const d=q.result,t=d.transaction('blobs','readonly'),r=t.objectStore('blobs').getAllKeys();r.onsuccess=()=>{const a=r.result;d.close();res(a)};r.onerror=()=>{d.close();rej(r.error)}};q.onerror=()=>rej(q.error)});
-$('go').onclick=async()=>{$('go').disabled=true;$('out').textContent='';const name='oc-selftest-orphans-v030-'+crypto.randomUUID();try{
- db.use(name);if(typeof V.dbName!=='function'||V.dbName()!==db.dbName())throw Error('AISLAMIENTO RECHAZADO: no se ejecutó ninguna prueba ni se modificó ningún proyecto real.');const p=await V.newProject('Proyecto temporal');const enc=new TextEncoder();
- const a=await V.commit(p.id,{'a.txt':enc.encode('contenido inicial')},'base');
- const before=await keys(name);say('Contenido almacenado antes del fallo: '+before.length);
- db.inject(2);let failed=false;try{await V.commit(p.id,{'a.txt':enc.encode('contenido nuevo y distinto')},'fallo después de guardar contenido')}catch(e){failed=true;say('Error detectado: '+e.message)}finally{db.inject(0)}
- const snaps=await V.snaps(p.id),after=await keys(name),referenced=new Set(snaps.flatMap(s=>Object.values(s.tree)));
- const orphan=after.filter(k=>!referenced.has(k));
- say('✔ El fallo se detectó: '+failed);say('Versiones conservadas: '+snaps.length);say('Contenido almacenado después: '+after.length);say('Contenido referenciado por versiones: '+referenced.size);say('Contenido sin referencia: '+orphan.length);
- say(orphan.length?'⚠ Se confirmó contenido sin referencia tras el fallo.':'✔ No se detectó contenido sin referencia.');
- const old=await V.read(a.id);say('✔ La versión anterior sigue legible: '+new TextDecoder().decode(old['a.txt']));
- const retry=await V.commit(p.id,{'a.txt':enc.encode('contenido nuevo y distinto')},'reintento correcto');say('✔ Reintento crea versión #'+retry.n);
- const now=await keys(name),refs=new Set((await V.snaps(p.id)).flatMap(s=>Object.values(s.tree)));say('Contenido sin referencia tras reintento: '+now.filter(k=>!refs.has(k)).length);
- say('\nRESULTADO: comprobación terminada.'); 
- }catch(e){say('ERROR: '+e.message)}finally{try{await db.drop();say('✔ Base temporal eliminada')}catch(e){say('⚠ No se pudo confirmar la limpieza: '+e.message)}$('go').disabled=false}};
+const keys=async()=>{const q=await db.open();return new Promise((res,rej)=>{const t=q.transaction('blobs','readonly'),r=t.objectStore('blobs').getAllKeys();r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})};
+$('go').onclick=async()=>{$('go').disabled=true;$('out').textContent='';const name='oc-selftest-orphans-atomic-v030-'+crypto.randomUUID(),checks=[];
+ const check=(ok,label)=>{checks.push(!!ok);say((ok?'✔ ':'✘ ')+label)};
+ try{
+  db.use(name);
+  if(typeof V.dbName!=='function'||V.dbName()!==db.dbName())throw Error('AISLAMIENTO RECHAZADO: no se ejecutó ninguna prueba ni se modificó ningún proyecto real.');
+  const p=await V.newProject('Proyecto temporal'),enc=new TextEncoder();
+  const a=await V.commit(p.id,{'a.txt':enc.encode('contenido inicial')},'base'),before=await keys();
+  db.inject(2);let failure='';try{await V.commit(p.id,{'a.txt':enc.encode('contenido nuevo y distinto')},'fallo simulado')}catch(e){failure=e.message}finally{db.inject(0)}
+  const snaps=await V.snaps(p.id),after=await keys(),referenced=new Set(snaps.flatMap(s=>Object.values(s.tree))),orphan=after.filter(k=>!referenced.has(k));
+  check(failure==='Fallo de almacenamiento simulado','El fallo simulado fue detectado');
+  check(snaps.length===1,'Solo se conserva la versión inicial');
+  check(after.length===before.length&&orphan.length===0,'No quedó contenido sin referencia');
+  check(new TextDecoder().decode((await V.read(a.id))['a.txt'])==='contenido inicial','La versión anterior sigue siendo legible');
+  const retry=await V.commit(p.id,{'a.txt':enc.encode('contenido nuevo y distinto')},'reintento'),last=await keys(),refsLast=new Set((await V.snaps(p.id)).flatMap(s=>Object.values(s.tree)));
+  check(retry.n===2,'El reintento crea la versión #2');
+  check(last.length===refsLast.size,'No quedan bloques huérfanos después del reintento');
+  say('\nRESULTADO: '+(checks.every(Boolean)?'SUPERADA':'FALLIDA')+' · '+checks.filter(Boolean).length+'/'+checks.length+' comprobaciones.');
+ }catch(e){say('\nERROR: '+e.message)}finally{try{await db.drop();say('✔ Base temporal eliminada')}catch(e){say('⚠ No se pudo confirmar la limpieza: '+e.message)}$('go').disabled=false}};
 </script></html>
