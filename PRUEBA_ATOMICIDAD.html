@@ -1,0 +1,22 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prueba de transacción atómica · O&C</title>
+<style>body{font:16px system-ui;max-width:720px;margin:auto;padding:20px;background:#171311;color:#f4eee9}section{background:#28211d;padding:16px;border-radius:12px;margin:14px 0}button{padding:13px 18px;font:inherit;border:0;border-radius:9px;background:#c47b4b;color:#160f0c;font-weight:700}pre{white-space:pre-wrap;background:#100e0d;padding:14px;border-radius:9px}</style>
+<h2>Prueba de guardado atómico — rama de regresión</h2><section><p>Esta página comprueba los módulos compartidos sin parámetros de revisión. Usa una base temporal y no toca tus proyectos.</p><button id="go">Iniciar prueba</button></section><section><b>Resultado</b><pre id="out">Esperando…</pre></section>
+<script type="module">
+import * as db from './db.js';
+import * as V from './vcs.js';
+const $=id=>document.getElementById(id),say=t=>$('out').textContent+=t+'\n';
+const keys=async name=>new Promise((res,rej)=>{const q=indexedDB.open(name,2);q.onsuccess=()=>{const d=q.result,t=d.transaction('blobs','readonly'),r=t.objectStore('blobs').getAllKeys();r.onsuccess=()=>{const a=r.result;d.close();res(a)};r.onerror=()=>{d.close();rej(r.error)}};q.onerror=()=>rej(q.error)});
+$('go').onclick=async()=>{$('go').disabled=true;$('out').textContent='';const name='oc-selftest-atomic-v030-'+crypto.randomUUID();try{
+ db.use(name);if(typeof V.dbName!=='function'||V.dbName()!==db.dbName())throw Error('AISLAMIENTO RECHAZADO: no se ejecutó ninguna prueba ni se modificó ningún proyecto real.');const p=await V.newProject('Proyecto temporal');const enc=new TextEncoder();
+ const a=await V.commit(p.id,{'a.txt':enc.encode('contenido inicial')},'versión inicial');
+ const before=await keys(name);say('Contenido almacenado antes del fallo: '+before.length);
+ db.inject(2);let failed=false;try{await V.commit(p.id,{'a.txt':enc.encode('contenido nuevo y distinto')},'fallo dentro de transacción')}catch(e){failed=true;say('Error detectado: '+e.message)}finally{db.inject(0)}
+ const snaps=await V.snaps(p.id),after=await keys(name),referenced=new Set(snaps.flatMap(s=>Object.values(s.tree))),orphan=after.filter(k=>!referenced.has(k));
+ say('✔ El fallo se detectó: '+failed);say('Versiones conservadas: '+snaps.length);say('Contenido almacenado después: '+after.length);say('Contenido referenciado por versiones: '+referenced.size);say('Contenido sin referencia: '+orphan.length);
+ say(orphan.length?'⚠ Hay contenido sin referencia.':'✔ No quedó contenido sin referencia.');
+ const old=await V.read(a.id);say('✔ La versión anterior sigue legible: '+new TextDecoder().decode(old['a.txt']));
+ const retry=await V.commit(p.id,{'a.txt':enc.encode('contenido nuevo y distinto')},'reintento correcto');say('✔ Reintento crea versión #'+retry.n);
+ const now=await keys(name),refs=new Set((await V.snaps(p.id)).flatMap(s=>Object.values(s.tree)));say('Contenido sin referencia tras reintento: '+now.filter(k=>!refs.has(k)).length);
+ say('\nRESULTADO: '+(orphan.length===0?'CORRECCIÓN SUPERADA':'CORRECCIÓN NO SUPERADA'));
+ }catch(e){say('ERROR: '+e.message)}finally{try{await db.drop();say('✔ Base temporal eliminada')}catch(e){say('⚠ Limpieza: '+e.message)}$('go').disabled=false}};
+</script></html>
