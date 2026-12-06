@@ -2,12 +2,12 @@
 
 # Informe de entrega · O&C Developer Assistant v0.3.0 (Centro de Proyectos)
 
-**Estado: EN VALIDACIÓN FINAL. No está publicada.** La revisión independiente del código actual incluye autodiagnóstico de 75 comprobaciones (73 superadas, 0 fallidas, 1 aviso y 1 no comprobada), pruebas funcionales de UI, ZIP, restauración, aislamiento y Service Worker en Chromium. La persona responsable informa que probó la vista previa con conexión y sin conexión y que, según su criterio, funciona correctamente. No se recibió un desglose completo de las operaciones ni la salida exacta del autodiagnóstico del teléfono. `main` no se ha tocado.
+**Estado: candidata técnicamente validada en los escenarios documentados; pendiente de decisión de publicación.** La persona responsable confirmó en Chrome Android el autodiagnóstico **75/75**, protección de almacenamiento concedida, persistencia entre sesiones, creación/descarga/selección/verificación de ZIP y un flujo concreto de uso sin conexión. También se superaron pruebas aisladas de concurrencia (20 versiones consecutivas) y recuperación ante interrupciones simuladas (16/16). La revisión independiente en Chromium cubrió flujos de interfaz, comparación, importación, restauración, aislamiento, ZIP y Service Worker, con limitaciones de entorno descritas más adelante. No se probaron almacenamiento físicamente lleno ni corte físico de energía durante escritura. `main` no se ha tocado.
 
 ## Estado de la rama
-La rama `work/v0.3.0-project-center` contiene ahora los archivos extraídos y las correcciones adicionales registradas en `CAMBIOS.md`. Los cambios se hicieron directamente en esa rama. `main` permanece en v0.2.1 y no se ha publicado ni desplegado v0.3.0.
+La entrega revisada está en `candidate/v0.3.0-clean`, creada desde el commit base de `main` correspondiente a v0.2.1. La comparación vigente indica **54 commits por delante y 0 por detrás**. `main` permanece en v0.2.1; la candidata no se ha fusionado ni desplegado.
 
-## Archivos modificados (8)
+## Archivos modificados o añadidos (16)
 | Archivo | Qué cambió |
 |---|---|
 | `index.html` | Nueva interfaz: «Mis proyectos» y «Trabajo del proyecto» |
@@ -56,11 +56,8 @@ La prueba de punta a punta usa datos reales creados con la app v0.2.1 (3 proyect
 - Recarga → vuelve a Mis proyectos.
 - Móvil (360×800, 320×640, formulario, proyecto, horizontal 800×360): sin desbordamiento horizontal, todos los botones ≥ 44 px, texto de 16 px. Sin errores de página.
 
-## Validación pendiente
-- Registrar la salida completa del autodiagnóstico ejecutado por la persona responsable en su teléfono, si se obtuvo.
-- Confirmar con detalle qué operaciones se probaron en Android: selector nativo, descarga física y re-selección de ZIP, persistencia tras cierre completo, Atrás y protección del almacenamiento.
-- Antes de publicar, realizar una revisión final de los archivos de entrega y comprobar que el paquete contiene los diez archivos de aplicación y la documentación correcta.
-- Verificar que los archivos servidos por Pages coinciden con los de la rama antes de cualquier despliegue.
+## Pendientes de la revisión anterior (históricos)
+Los puntos de esta lista describían lo que faltaba en una revisión anterior. Las pruebas posteriores registradas en la sección «Consolidación final de resultados» actualizaron los puntos de Android, persistencia, ZIP y protección. Antes de cualquier publicación todavía debe completarse la comprobación final del paquete de entrega y, tras la autorización del usuario, verificar el despliegue en Pages. No se debe interpretar esta lista histórica como si las pruebas Android posteriores no hubieran ocurrido.
 
 ## NO comprobado
 - No se ha recibido un desglose de la prueba personal comunicada: instalación como PWA, selector nativo, descarga física y re-selección de ZIP, gesto Atrás, persistencia tras cierre completo y resultado exacto del autodiagnóstico. La persona responsable sí confirmó que probó la aplicación con conexión y sin conexión y que, desde su criterio, funciona correctamente.
@@ -304,4 +301,4 @@ No se ha probado llenar físicamente el almacenamiento ni apagar el teléfono en
 
 ### Estado de entrega
 
-La rama `candidate/v0.3.0-clean` contiene el candidato revisado y documentado. La comparación actual con `main` indica **43 commits por delante y 0 por detrás**. Esto no significa que esté publicada: no se ha fusionado con `main`, GitHub Pages no se ha actualizado y v0.2.1 sigue siendo producción. La publicación requiere aprobación explícita del usuario.
+La rama `candidate/v0.3.0-clean` contiene el candidato revisado y documentado. La comparación actual con `main` indica **54 commits por delante y 0 por detrás**. Esto no significa que esté publicada: no se ha fusionado con `main`, GitHub Pages no se ha actualizado y v0.2.1 sigue siendo producción. La publicación requiere aprobación explícita del usuario.
