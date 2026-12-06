@@ -170,6 +170,7 @@ export async function run(opts={}){const r=[],add=(n,s,d='')=>r.push([n,s,d]);
   await T('Datos siguen tras cerrar y reabrir la base (misma sesión)',async()=>{const n0=(await V.snaps(P)).length;await db.close();const l=await V.snaps(P);if(l.length!==n0||n0<10)return false;await V.read(l[l.length-1].id);return `${n0} versiones leídas y verificadas`});
  }catch(x){add('Error inesperado en la batería','fail',x.message)}
  finally{let derr='';try{await db.drop()}catch(x){derr=x.message}db.use('oc-assistant');
+   add('Base principal restaurada tras el autodiagnóstico',db.dbName()==='oc-assistant'&&V.dbName()==='oc-assistant'?'ok':'fail','base db.js: '+db.dbName()+' · base vcs.js: '+V.dbName());
   if(indexedDB.databases){try{const left=(await indexedDB.databases()).filter(d=>d.name&&d.name.startsWith(db.TEMP)).map(d=>d.name),other=left.filter(n=>n!==nm);if(derr||left.includes(nm))add('Base temporal de esta ejecución eliminada','fail',derr||'la base temporal propia sigue existiendo');else add('Base temporal de esta ejecución eliminada','ok');if(other.length)add('Otras bases temporales','warn','No se borraron automáticamente para no interrumpir otras pestañas o pruebas: '+other.join(', '))}catch(x){add('Comprobación de bases temporales','skip',x.message)}}
   else add('Bases temporales eliminadas al terminar',derr?'fail':'skip',derr||'el navegador no permite listar bases de datos: no se pudo comprobar')}
  return{rows:r,marker,notChecked:NOT_CHECKED}}
