@@ -72,14 +72,14 @@ La prueba de punta a punta usa datos reales creados con la app v0.2.1 (3 proyect
 - Al recargar la app siempre vuelve a Mis proyectos (no recuerda el último abierto).
 - No hay forma de renombrar ni borrar proyectos (el borrado queda fuera por indicación).
 - El Autodiagnóstico está en «Herramientas y revisión», que empieza plegado.
+- La marca «Estable» la asigna manualmente la persona responsable. La aplicación comprueba la integridad de la versión y prepara una copia ZIP, pero no ejecuta el videojuego ni puede garantizar por sí sola que no tenga errores.
+- Los estados «Defectuosa» y «Recuperada» como etiquetas explícitas, junto con el registro de causas, soluciones y aprendizaje técnico, no forman parte de v0.3.0; están documentados como mejora aprobada para una etapa posterior.
 
 ## Cómo probar
-**No despliegues esta rama en GitHub Pages todavía.** Aunque `main` siga intacta, Pages publica desde `main`; esta rama no tiene un entorno de prueba propio. Crear otro repositorio bajo el mismo usuario y dominio `github.io` tampoco aísla el origen: se podrían compartir IndexedDB y service workers.
-
-Primero hay que repetir las pruebas de escritorio después de las correcciones actuales. Después diseñaremos un entorno realmente aislado para el Samsung. Antes de probar con datos reales, realiza y verifica copias ZIP de los proyectos importantes. No subas estos archivos a `main` ni reemplaces la versión publicada.
+**No despliegues el candidato en GitHub Pages todavía.** `main` y Pages siguen sirviendo v0.2.1. Para la prueba se preparó una vista previa HTTPS externa, con un origen distinto y una instantánea fija; no comparte la base IndexedDB de producción. La persona responsable informó que probó la vista previa con conexión y sin conexión. Antes de publicar, conserva copias ZIP verificadas de los proyectos importantes y espera la aprobación explícita para sustituir la versión publicada.
 
 ## Siguiente paso real
-Probarla en el Samsung. Hasta entonces no la declaro terminada.
+Cerrar la documentación de pruebas, registrar el resultado completo del autodiagnóstico personal si está disponible y revisar el candidato limpio. La publicación sigue pendiente de aprobación explícita.
 
 
 ## Ejecución independiente posterior a las correcciones (2026-12-06)
