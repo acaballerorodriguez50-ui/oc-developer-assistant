@@ -4,7 +4,7 @@ Todo está pensado para hacerse desde el Samsung Galaxy A05 con Chrome, GitHub y
 
 **Estado de estas instrucciones.** Describen la **v0.2.1** (la versión estable de `main`). La persona responsable de proyecto probó v0.2.1 en su Samsung Galaxy A05 y confirmó: autodiagnóstico 69/69, persistencia, almacenamiento persistente concedido, ZIP descargado y verificado, y funcionamiento sin conexión. Claude no ha podido verificar esas pruebas por su cuenta. Si algo de lo que sigue no coincide con lo que ves, anótalo y cuéntamelo.
 
-**v0.3.0** (rama `work/v0.3.0-project-center`) está **en revisión y sin probar en el teléfono**. Tiene otra pantalla inicial («Mis proyectos») y otros nombres de botones que los de estas instrucciones. Para probarla, sigue la sección «Cómo probar» de `INFORME_V0.3.0.md` y haz antes el paso 0 de aquí.
+**v0.3.0** (rama `work/v0.3.0-project-center`) está **en validación final**. La persona responsable ya informó que probó la vista previa con conexión y sin conexión y que funciona según su criterio. Falta documentar el resultado detallado de cada operación y del autodiagnóstico. Tiene otra pantalla inicial («Mis proyectos») y otros nombres de botones que los de estas instrucciones. No uses estas instrucciones de v0.2.1 para operar v0.3.0; consulta `INFORME_V0.3.0.md`.
 
 ## 0. Antes de nada: protege tus datos
 Todo lo que guarda la app vive **dentro de Chrome en tu teléfono** (IndexedDB). Si borras los datos del sitio o desinstalas la app, **se pierden las versiones**. Antes de actualizar:
