@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="es">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prueba de aislamiento entre pestañas · O&C</title>
+<style>
+:root{color-scheme:dark;font:16px/1.5 system-ui;background:#171311;color:#f4eee9}
+body{max-width:720px;margin:auto;padding:20px}h1{font-size:1.35rem}
+section{background:#28211d;border:1px solid #554238;border-radius:12px;padding:16px;margin:14px 0}
+button{display:block;width:100%;min-height:50px;margin:8px 0;padding:10px;border-radius:9px;border:1px solid #b87936;background:#4a3522;color:#fff0d4;font:inherit}
+button:disabled{opacity:.45}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#100e0d;padding:12px;border-radius:8px;font-size:13px}
+</style></head>
+<body>
+<h1>O&C · Aislamiento de bases temporales entre dos pestañas</h1>
+<section>
+<strong>Esta prueba utiliza dos bases temporales diferentes.</strong>
+<p>Comprueba que cuando una pestaña elimina su propia base temporal, la base de la otra pestaña sigue existiendo y conserva sus archivos.</p>
+<p><b>No utiliza tus proyectos reales.</b> Cada pestaña crea un proyecto desechable y una base temporal independiente.</p>
+<p id="status">Preparando esta pestaña…</p>
+</section>
+<section>
+<ol>
+<li>Abre esta misma página en una segunda pestaña de Chrome.</li>
+<li>Espera a que ambas indiquen «Base temporal lista».</li>
+<li>Pulsa «Preparar esta pestaña» en las dos pestañas.</li>
+<li>La prueba continuará automáticamente. No cierres ninguna pestaña hasta ver el resultado.</li>
+</ol>
+<button id="arm" disabled>Preparar esta pestaña</button>
+<button id="cleanup">Eliminar únicamente mi base temporal</button>
+</section>
+<section><b>Resultado</b><pre id="out">Esperando…</pre></section>
+<script type="module">
+import * as db from './db.js';
+import * as V from './vcs.js';
+const $=id=>document.getElementById(id);
+const channelName='oc-tab-isolation-atomic-v1';
+const channel=new BroadcastChannel(channelName);
+const runKey='oc-tab-isolation-run-v1';
+let runId=localStorage.getItem(runKey);
+if(!runId){runId=crypto.randomUUID().replaceAll('-','');localStorage.setItem(runKey,runId)}
+const tabId=crypto.randomUUID().replaceAll('-','');
+const dbName=db.TEMP+'tab-isolation-'+runId+'-'+tabId.slice(0,8);
+let pid=null,sid=null,armed=false,started=false,leader=false,cleaned=false;
+const armedTabs=new Set();
+function status(s){$('status').textContent=s}
+function line(s){$('out').textContent+='\\n'+s}
+function maybeStart(){
+ if(armedTabs.size>=2&&!started&&[...armedTabs].sort()[0]===tabId){
+  started=true;leader=true;status('Esta pestaña coordina la prueba.');line('Se detectaron dos pestañas preparadas.');deleteOwn();
+ }
+}
+async function init(){
+ db.use(dbName);
+ if(typeof V.dbName!=='function'||typeof V.dbInstance!=='function'||V.dbInstance()!==db.instanceId()||V.dbName()!==db.dbName())throw Error('AISLAMIENTO RECHAZADO: módulos no coinciden.');
+ const p=await V.newProject('Prueba temporal de pestaña '+tabId.slice(0,6));pid=p.id;
+ const s=await V.commit(pid,{'marca.txt':new TextEncoder().encode('Datos exclusivos de '+tabId)},'Marca de aislamiento');sid=s.id;
+ status('Base temporal lista. ID: '+dbName);
+ $('arm').disabled=false;
+ line('Pestaña: '+tabId.slice(0,8));
+ line('Base exclusiva: '+dbName);
+ line('Proyecto temporal y archivo de control guardados.');
+}
+async function deleteOwn(){
+ if(cleaned)return;
+ try{
+  await db.drop();db.use('oc-assistant');cleaned=true;
+  line('✔ Esta pestaña eliminó únicamente su propia base temporal.');
+  if(leader)channel.postMessage({type:'leader-deleted',runId,leaderId:tabId,ok:true});
+  else channel.postMessage({type:'other-cleaned',runId,tabId,ok:true});
+  status('Tu base temporal ya fue eliminada.');
+ }catch(e){
+  line('✘ No se pudo eliminar la base propia: '+e.message);
+  if(leader)channel.postMessage({type:'leader-deleted',runId,leaderId:tabId,ok:false,error:e.message});
+  else channel.postMessage({type:'other-cleaned',runId,tabId,ok:false,error:e.message});
+  status('La limpieza requiere revisión.');
+ }
+}
+async function verifyOtherSurvived(){
+ try{
+  const snaps=await V.snaps(pid);
+  const files=snaps.length?await V.read(sid):null;
+  const ok=snaps.length===1&&files&&new TextDecoder().decode(files['marca.txt'])==='Datos exclusivos de '+tabId;
+  line((ok?'✔ ':'✘ ')+'La base propia sobrevivió a la eliminación ejecutada por la otra pestaña.');
+  channel.postMessage({type:'other-verified',runId,tabId,ok});
+  if(!ok)status('FALLÓ: la otra pestaña pudo afectar esta base.');
+  await deleteOwn();
+ }catch(e){
+  line('✘ No se pudo verificar la base de esta pestaña: '+e.message);
+  channel.postMessage({type:'other-verified',runId,tabId,ok:false,error:e.message});
+  await deleteOwn();
+ }
+}
+channel.onmessage=async ev=>{
+ const m=ev.data||{};if(m.runId!==runId)return;
+ if(m.type==='armed'){armedTabs.add(m.tabId);line('Pestañas preparadas: '+armedTabs.size);maybeStart()}
+ if(m.type==='leader-deleted'&&m.leaderId!==tabId&&!started){started=true;line('La pestaña coordinadora terminó su limpieza.');await verifyOtherSurvived()}
+ if(m.type==='other-verified'&&leader){line((m.ok?'✔ ':'✘ ')+'La otra pestaña comprobó su base temporal.'+(m.error?' — '+m.error:''));if(!m.ok)status('FALLÓ la comprobación entre pestañas.')}
+ if(m.type==='other-cleaned'&&leader){line((m.ok?'✔ ':'✘ ')+'La segunda pestaña limpió su propia base temporal.'+(m.error?' — '+m.error:''));status(m.ok?'RESULTADO: aislamiento entre pestañas comprobado.':'RESULTADO: limpieza de la segunda pestaña fallida.')}
+};
+$('arm').onclick=()=>{
+ if(armed)return;armed=true;$('arm').disabled=true;$('arm').textContent='Pestaña preparada';
+ armedTabs.add(tabId);channel.postMessage({type:'armed',runId,tabId});line('Preparada para la comprobación.');maybeStart();
+};
+$('cleanup').onclick=async()=>{
+ if(!confirm('Se eliminará únicamente tu base temporal: '+dbName+'. ¿Continuar?'))return;
+ await deleteOwn();
+};
+init().catch(e=>{status('No se pudo preparar esta prueba.');line('ERROR: '+e.message)});
+</script>
+</body></html>
