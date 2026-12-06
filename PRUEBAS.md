@@ -241,3 +241,38 @@ El aviso fue que Chrome no concedió almacenamiento persistente. La comprobació
 ### Registro manual de versiones y restauración comunicado por la persona responsable
 
 La persona responsable compartió el siguiente flujo de diario de Óxido y Ceniza: selección de dos proyectos (Golpe de Titanes y Óxido y Ceniza); creación de la versión #1 como desarrollo; verificación de una copia; marcado de la versión #1 como estable; creación de la versión #2 como punto de restauración previo; y creación de la versión #3 como restaurada desde #1. Esto confirma el registro del flujo de versiones y restauración. No constituye por sí solo una prueba de ejecución del videojuego ni certifica que el contenido de #1 sea funcionalmente estable.
+
+
+## Actualización de validación y comparación de producción (2026-12-06)
+
+Esta sección actualiza los estados anteriores de las pruebas de v0.3.0. Los resultados históricos de ejecuciones previas se conservan, pero no deben confundirse con los resultados más recientes.
+
+### Pruebas adicionales realizadas por la persona responsable en Chrome para Android
+
+- **Persistencia y protección:** después de conceder a Chrome la protección del almacenamiento, el autodiagnóstico informó **75 superadas, 0 fallidas, 0 avisos y 0 no comprobadas**. Se confirmó el cierre completo y reapertura de Chrome.
+- **Funcionamiento sin conexión:** con el teléfono sin conexión, se añadió el ZIP de datos de Óxido y Ceniza al proyecto y la aplicación informó que guardó y comprobó la versión #4. Esto demuestra ese flujo de importación/guardado durante la sesión offline; no demuestra que el videojuego se ejecute desde la aplicación.
+- **Copia ZIP física:** la persona responsable confirmó en dos ocasiones la creación, descarga, selección desde el teléfono y verificación correcta del ZIP.
+- **Concurrencia real entre dos pestañas:** el banco aislado PRUEBA_DOS_PESTANAS.html, en la rama de pruebas derivada del candidato, encontró 20 versiones con números 1–20, todos únicos y sin huecos. Resultado: **superada**. La base temporal se eliminó al terminar.
+- **Recuperación ante interrupciones simuladas:** el banco aislado PRUEBA_RECUPERACION_INTERRUPCIONES.html confirmó 16 comprobaciones: detección de fallos simulados, ausencia de bloques parciales, ausencia de versiones incompletas, contador sin avance parcial, conservación de la versión anterior, reintento correcto y recuperación de una marca antigua sin alterar una marca reciente. Resultado: **16/16 superadas**. La base temporal se eliminó al terminar.
+
+**Límites que permanecen:** no se probó llenar realmente el almacenamiento ni apagar físicamente el teléfono durante una escritura. Los fallos fueron inyectados de forma controlada y la recuperación de sesión se simuló con marcas temporales. Los resultados corresponden a la prueba en Chrome Android y no certifican todos los modelos de teléfono o navegadores.
+
+### Comparación directa entre GitHub Pages, main y el candidato
+
+El 6 de diciembre de 2026 se consultaron los archivos publicados en la URL de GitHub Pages, con respuesta HTTP 200, y se comparó su contenido exacto con los archivos de la rama main.
+
+| Archivo publicado | Coincide exactamente con main |
+|---|---|
+| app.js | Sí |
+| vcs.js | Sí |
+| selftest.js | Sí |
+| db.js | Sí |
+| zip.js | Sí |
+| manifest.json | Sí |
+| sw.js | Sí |
+
+Los siete archivos anteriores coincidieron byte por byte. La página publicada muestra el encabezado **O&C Developer Assistant v0.2.1** y app.js/sw.js declaran VER='0.2.1'. Por tanto, GitHub Pages está sirviendo la versión estable de main, no v0.3.0.
+
+La comparación de los archivos de aplicación del candidato con main confirma que index.html, app.js, vcs.js, selftest.js y sw.js son distintos en el candidato; db.js, zip.js y manifest.json conservan el mismo contenido. Esta diferencia es la esperada entre el Centro de Proyectos v0.3.0 y la versión estable v0.2.1.
+
+**Conclusión de seguridad de publicación:** no se modificaron main, GitHub Pages ni los datos de producción durante estas pruebas. El candidato continúa sin fusionar ni publicar. La actualización de Pages y la sustitución de producción siguen requiriendo aprobación explícita de la persona responsable.
