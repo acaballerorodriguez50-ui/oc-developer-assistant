@@ -9,6 +9,7 @@ export const logs=async n=>(await db.all('log')).slice(-n);
 export const projects=()=>db.all('projects');
 // Permite al autodiagnóstico verificar que usa exactamente la misma base seleccionada.
 export const dbName=()=>db.dbName();
+export const dbInstance=()=>db.instanceId();
 export async function newProject(name){name=String(name||'').trim().slice(0,60);if(!name)throw Error('Nombre vacío');const p={id:crypto.randomUUID(),name,created:Date.now(),seq:0};await db.tx(['projects'],o=>o.projects.put(p));await log('info','proyecto: '+name);return p}
 export const snaps=async pid=>(await db.tx(['snaps'],o=>o.snaps.byP(pid),'readonly')).sort((a,b)=>a.n-b.n);
 export async function commit(pid,files,msg,kind='dev'){
