@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pruebas de regresión · O&C v0.3.0</title>
+<style>
+:root{color-scheme:dark;font:16px/1.5 system-ui,sans-serif;background:#17130f;color:#eee0c2}
+*{box-sizing:border-box}body{max-width:680px;margin:auto;padding:18px}
+h1{font-size:1.45rem;color:#d9954d;margin:8px 0}
+p{margin:8px 0}.card{background:#2a221a;border:1px solid #60472e;border-radius:12px;padding:14px;margin:12px 0}
+a{display:block;min-height:50px;padding:13px 15px;margin:9px 0;border-radius:9px;background:#4a3522;border:1px solid #b87936;color:#fff0d4;text-decoration:none;font-weight:650}
+small{display:block;color:#c7b9b0;font-weight:400;margin-top:3px}
+.warn{border-color:#a66b35;background:#3a281b}
+</style>
+</head>
+<body>
+<h1>O&C · Pruebas de regresión v0.3.0</h1>
+<p>Estas pruebas utilizan el código de la rama de corrección atómica. No publican cambios ni modifican la versión estable.</p>
+<section class="card warn">
+<strong>Antes de empezar</strong>
+<p>Las pruebas crean proyectos desechables en bases temporales. Cada página comprueba primero que está aislada.</p>
+<p>Si aparece «AISLAMIENTO RECHAZADO», «FALLIDA» o un error de limpieza, detente y comparte el resultado. No intentes borrar datos manualmente.</p>
+<p>Ejecuta una prueba cada vez. Espera a que termine y confirme la limpieza antes de abrir la siguiente.</p>
+</section>
+<section class="card">
+<strong>Orden recomendado</strong>
+<a href="PRUEBA_GUARDIA_MODULOS_DUPLICADOS.html">0. Protección ante módulos duplicados<small>Reproduce el problema de importaciones distintas y comprueba la restauración, sin guardar datos.</small></a>
+<a href="PRUEBA_ATOMICIDAD.html">1. Guardado atómico<small>Comprueba que un fallo no deja contenido sin referencia.</small></a>
+<a href="PRUEBA_FALLOS_ALMACENAMIENTO_ATOMICO.html">2. Fallos de almacenamiento<small>Comprueba que no se crean versiones parciales y que se puede reintentar.</small></a>
+<a href="PRUEBA_CONTENIDO_SIN_REFERENCIA_ATOMICA.html">3. Contenido sin referencia<small>Vuelve a comprobar que no quedan bloques huérfanos.</small></a>
+<a href="PRUEBA_RECUPERACION_ATOMICA.html">4. Recuperación de interrupciones<small>Simula fallos y verifica la recuperación lógica.</small></a>
+<a href="PRUEBA_DOS_PESTANAS_ATOMICA.html" target="_blank" rel="noopener">5. Dos pestañas<small>Abre esta prueba en dos pestañas y sigue las instrucciones de la propia página.</small></a>
+<a href="PRUEBA_ESCALA_ATOMICA.html">6. Escala: 120 versiones<small>Comprueba historial, lectura y separación de proyectos con muchos archivos.</small></a>
+</section>
+<section class="card">
+<strong>Qué no demuestran estas pruebas</strong>
+<p>No simulan un apagado físico real, una cuota de almacenamiento agotada ni garantizan el comportamiento en todos los teléfonos. Esos límites se documentarán aparte.</p>
+</section>
+</body>
+</html>
