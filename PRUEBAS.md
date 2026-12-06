@@ -177,3 +177,8 @@ En Chromium aislado se ejecutó una prueba funcional adicional sobre los módulo
 ### Diagnóstico del botón «Copia ZIP» y límite del navegador aislado (2026-12-06)
 
 Se pulsó el botón real de la interfaz en Chromium y se observaron los eventos `Browser.downloadWillBegin` / `Page.downloadWillBegin`, con una URL `blob:` y nombre sugerido `Origen restauración_v4.zip`. Chromium informó un tamaño de 703 bytes y avanzó hasta 703/703 bytes, pero terminó el evento con estado `canceled`; no apareció ningún archivo en el directorio de descargas del entorno aislado. Repetir con los modos `allowAndName` y `allow` produjo el mismo resultado. La aplicación sí generó el ZIP y activó el flujo de descarga; el entorno de navegador remoto canceló la persistencia en disco. Por ello no se atribuye este resultado a un fallo confirmado de la aplicación ni se declara validada la descarga física. La prueba decisiva sigue siendo descargar y volver a seleccionar el archivo en Android.
+
+
+### Repetición de autodiagnóstico tras pruebas funcionales (2026-12-06)
+
+Se ejecutó nuevamente `run({ver:'0.3.0'})` sobre la rama actual en Chromium aislado, después de las pruebas de importación, restauración y uso de la interfaz. Resultado: **75 comprobaciones: 74 superadas, 0 fallidas y 1 aviso**. El único aviso es que el navegador aislado no concedió almacenamiento persistente; no es un fallo de una prueba funcional. En esta ejecución no hubo comprobaciones omitidas. Este resultado corresponde a este perfil/ejecución de Chromium y no sustituye las pruebas de HTTPS ni del teléfono Android.
