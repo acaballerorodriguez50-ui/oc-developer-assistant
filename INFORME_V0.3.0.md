@@ -1,9 +1,9 @@
 # Informe de entrega · O&C Developer Assistant v0.3.0 (Centro de Proyectos)
 
-**Estado: lista para REVISIÓN. No está terminada ni publicada.** No se ha probado en el Samsung real. No se ha tocado `main`.
+**Estado: EN REVISIÓN. No está terminada ni publicada.** Los últimos cambios de código se han aplicado a `work/v0.3.0-project-center`; todavía no se han ejecutado pruebas después de esos cambios ni en el Samsung real. `main` no se ha tocado.
 
-## Cómo se entrega
-No tuve permiso de escritura en GitHub (la cuenta no está vinculada a mi sesión y el token no es válido), así que **no hay nada subido a ninguna rama**. Leí la rama `work/v0.3.0-project-center` (= `main` v0.2.1 + `PLAN_V0.3.0.md`) y trabajé sobre una copia local. La entrega es un ZIP plano con los archivos modificados completos.
+## Estado de la rama
+La rama `work/v0.3.0-project-center` contiene ahora los archivos extraídos y las correcciones adicionales registradas en `CAMBIOS.md`. Los cambios se hicieron directamente en esa rama. `main` permanece en v0.2.1 y no se ha publicado ni desplegado v0.3.0.
 
 ## Archivos modificados (8)
 | Archivo | Qué cambió |
@@ -33,7 +33,9 @@ Si un proyecto no tiene versiones no se inventa actividad: dice «Aún no tiene 
 - **Aislamiento**: cada pantalla usa solo el id del proyecto abierto; al cambiar de proyecto se vacía lo anterior antes de mostrar nada. Dos proyectos con contenido idéntico no comparten estado de copia (probado).
 - **Formato**: sin cambios; v0.2.1 y v0.3.0 leen y escriben lo mismo.
 
-## Pruebas ejecutadas y resultados reales
+## Pruebas de la revisión anterior (NO corresponden al último código)
+Los resultados siguientes fueron comunicados para una revisión anterior, antes de las correcciones adicionales descritas en `CAMBIOS.md`. **No deben interpretarse como pruebas del código actual.**
+
 Entorno: **Chromium 158 de escritorio** (IndexedDB y service worker reales, vista móvil emulada 360×800, táctil) y Node 22. **No es Android ni el Galaxy A05.**
 
 | Prueba | Resultado |
@@ -51,6 +53,12 @@ La prueba de punta a punta usa datos reales creados con la app v0.2.1 (3 proyect
 - Autodiagnóstico con 5 proyectos: sin fallos y sin tocarlos.
 - Recarga → vuelve a Mis proyectos.
 - Móvil (360×800, 320×640, formulario, proyecto, horizontal 800×360): sin desbordamiento horizontal, todos los botones ≥ 44 px, texto de 16 px. Sin errores de página.
+
+## Validación pendiente del código actual
+- Volver a ejecutar el autodiagnóstico completo y confirmar la nueva prueba de copias entre proyectos gemelos.
+- Repetir pruebas de navegación, protección del almacenamiento y service worker en escritorio.
+- Probar instalación/actualización, selector de archivos, descargas, Atrás y modo sin conexión en el Samsung Galaxy A05.
+- Verificar que los archivos servidos por Pages coinciden con los de la rama antes de cualquier despliegue.
 
 ## NO comprobado
 - Nada en el Samsung real: instalación, rendimiento, selector de archivos, descargas, gesto/botón Atrás real de Android.
