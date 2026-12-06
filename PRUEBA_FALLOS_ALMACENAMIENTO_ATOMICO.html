@@ -25,7 +25,7 @@ $('start').onclick=async()=>{
  const check=(ok,label)=>{if(!ok)throw Error('FALLÓ: '+label);passed++;say('✔ '+label)};
  try{
   db.use(name);
-  if(typeof V.dbName!=='function'||V.dbName()!==db.dbName())throw Error('AISLAMIENTO RECHAZADO: no se ejecutó ninguna prueba ni se modificó ningún proyecto real.');
+  if(typeof V.dbName!=='function'||typeof V.dbInstance!=='function'||V.dbInstance()!==db.instanceId()||V.dbName()!==db.dbName())throw Error('AISLAMIENTO RECHAZADO: no se ejecutó ninguna prueba ni se modificó ningún proyecto real.');
   const p=await V.newProject('Proyecto temporal de almacenamiento');
   db.inject(1);
   let failed=false;
