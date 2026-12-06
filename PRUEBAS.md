@@ -276,3 +276,20 @@ Los siete archivos anteriores coincidieron byte por byte. La página publicada m
 La comparación de los archivos de aplicación del candidato con main confirma que index.html, app.js, vcs.js, selftest.js y sw.js son distintos en el candidato; db.js, zip.js y manifest.json conservan el mismo contenido. Esta diferencia es la esperada entre el Centro de Proyectos v0.3.0 y la versión estable v0.2.1.
 
 **Conclusión de seguridad de publicación:** no se modificaron main, GitHub Pages ni los datos de producción durante estas pruebas. El candidato continúa sin fusionar ni publicar. La actualización de Pages y la sustitución de producción siguen requiriendo aprobación explícita de la persona responsable.
+
+
+## Addendum · auditoría final y corrección de estado de copias (2026-12-06)
+
+Se revisaron estáticamente los módulos de interfaz, versiones, almacenamiento, ZIP, service worker y la documentación de la rama `candidate/v0.3.0-clean`. No se identificó en esta pasada un defecto crítico adicional en el código inspeccionado. Se detectó una presentación ambigua en las tarjetas de «Mis proyectos»: el resumen podía decir «Copia de seguridad comprobada» sin indicar que la copia correspondía a una versión anterior.
+
+**Corrección aplicada en `app.js`:**
+- Sin copia verificada: «Sin copia de seguridad comprobada».
+- Copia hasta la versión más reciente: indica expresamente el número de esa versión.
+- Copia anterior: muestra hasta qué versión llega y hasta cuál llega el proyecto.
+- Si se activa el umbral de aviso de `needsBackup` (cinco versiones de diferencia o más de siete días con cambios posteriores), muestra «Falta una copia al día».
+
+**Documentación corregida:** `LEEME.md`, `INSTRUCCIONES.md` y `CAMBIOS.md` ahora identifican la rama candidata real, distinguen la v0.2.1 publicada de la v0.3.0 no publicada y reflejan las pruebas Android y aisladas comunicadas. También se explica la limitación de ZIP antiguos sin `pid`/`sid`: pueden verificarse por coincidencia de contenido en el proyecto elegido, pero no prueban su procedencia original.
+
+**Límites de esta auditoría:** fue una revisión estática del código y de los informes existentes. No se ejecutó un nuevo navegador automatizado después del cambio de texto de las tarjetas, ni se volvió a ejecutar la batería Android. Las pruebas anteriores de 75/75, dos pestañas 20/20 y recuperación simulada 16/16 siguen siendo resultados de las revisiones que el usuario ejecutó; no deben presentarse como una nueva ejecución posterior a esta corrección. La comprobación visual final de las nuevas etiquetas queda pendiente.
+
+**Producción:** `main` y GitHub Pages permanecen en v0.2.1. No se fusionó ni publicó la candidata.
