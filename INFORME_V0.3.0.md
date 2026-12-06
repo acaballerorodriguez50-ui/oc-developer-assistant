@@ -214,3 +214,8 @@ Esta comprobación valida el camino técnico de vista previa en Chromium de escr
 ### Prueba personal de la persona responsable (2026-12-06)
 
 La persona responsable informa que probó la vista previa de v0.3.0 con conexión y sin conexión y que, según su criterio, la aplicación funciona correctamente. Esta es una confirmación práctica importante, pero no se recibió un resultado completo del autodiagnóstico ni una lista detallada de las operaciones realizadas. El informe no atribuye números de pruebas ni declara verificadas operaciones específicas que no se hayan descrito individualmente. La instantánea probada contiene los mismos ocho archivos principales que la rama actual. La validación automatizada, la revisión de código y la confirmación personal se mantienen diferenciadas. v0.3.0 continúa sin publicarse; `main` y GitHub Pages permanecen en v0.2.1.
+
+
+## Preparación de candidato limpio (2026-12-06)
+
+Se creó la rama `candidate/v0.3.0-clean` desde `main` (base `714d7e86cd3649cd16c2cab37e5fe1254dfa934f`) para preparar una entrega sin los ZIP de trabajo, capturas ni scripts temporales de pruebas que existen en la rama de desarrollo. Se trasladaron los archivos de aplicación revisados y la documentación necesaria. La comparación con `main` muestra la rama candidata **15 commits por delante y 0 por detrás**; los archivos de producción de `main` no se han modificado. Esta rama es solo candidata: no se ha fusionado, no se ha desplegado y GitHub Pages sigue sirviendo v0.2.1. La publicación requiere aprobación explícita.
