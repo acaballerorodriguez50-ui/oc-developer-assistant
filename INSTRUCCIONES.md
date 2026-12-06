@@ -4,7 +4,7 @@ Todo está pensado para hacerse desde el Samsung Galaxy A05 con Chrome, GitHub y
 
 **Estado de estas instrucciones.** Describen la **v0.2.1** (la versión estable de `main`). La persona responsable de proyecto probó v0.2.1 en su Samsung Galaxy A05 y confirmó: autodiagnóstico 69/69, persistencia, almacenamiento persistente concedido, ZIP descargado y verificado, y funcionamiento sin conexión. Claude no ha podido verificar esas pruebas por su cuenta. Si algo de lo que sigue no coincide con lo que ves, anótalo y cuéntamelo.
 
-**v0.3.0** (rama `work/v0.3.0-project-center`) está **en validación final**. La persona responsable ya informó que probó la vista previa con conexión y sin conexión y que funciona según su criterio. Falta documentar el resultado detallado de cada operación y del autodiagnóstico. Tiene otra pantalla inicial («Mis proyectos») y otros nombres de botones que los de estas instrucciones. No uses estas instrucciones de v0.2.1 para operar v0.3.0; consulta `INFORME_V0.3.0.md`.
+**v0.3.0** está en la rama candidata `candidate/v0.3.0-clean`, todavía sin publicar. La versión estable de GitHub Pages continúa siendo v0.2.1. La candidata ya pasó las pruebas Android y aisladas que se detallan en `PRUEBAS.md`, pero sigue pendiente la decisión de publicación. Su pantalla inicial es «Mis proyectos» y sus botones cambian; estas instrucciones paso a paso describen v0.2.1. Para v0.3.0 consulta `LEEME.md`, `PRUEBAS.md` e `INFORME_V0.3.0.md`. No reemplaces `main` ni GitHub Pages con la candidata sin aprobación explícita.
 
 ## 0. Antes de nada: protege tus datos
 Todo lo que guarda la app vive **dentro de Chrome en tu teléfono** (IndexedDB). Si borras los datos del sitio o desinstalas la app, **se pierden las versiones**. Antes de actualizar:
@@ -34,7 +34,7 @@ Todo lo que guarda la app vive **dentro de Chrome en tu teléfono** (IndexedDB).
 Si el aviso de actualización dice que falló al instalarse, la versión anterior sigue funcionando; normalmente es que falta algún archivo en GitHub: comprueba que subiste los 10 archivos de la app.
 
 ## 3. Prueba física en el teléfono
-Para **v0.2.1** la persona responsable informa de que ya la hizo (autodiagnóstico, persistencia, ZIP, sin conexión). Sigue siendo la secuencia a repetir para **v0.3.0**, que aún no se ha probado en el teléfono:
+Para **v0.2.1** la persona responsable informa de que ya la hizo (autodiagnóstico, persistencia, ZIP, sin conexión). Para **v0.3.0**, esta secuencia ya se realizó en la vista de prueba; consulta `PRUEBAS.md`. No hace falta repetirla salvo que una nueva corrección lo requiera:
 1. Autodiagnóstico → **Copiar resultado**. Las filas ○ y ⚠ son normales la primera vez.
 2. Guarda 2 versiones, marca una como estable y descarga su ZIP.
 3. **Verificar copia guardada** eligiendo el ZIP descargado.
@@ -44,7 +44,7 @@ Para **v0.2.1** la persona responsable informa de que ya la hizo (autodiagnósti
 ## 4. Copias de seguridad
 - **Copia ZIP** genera la copia y lanza la descarga. Estado "generada, no confirmada".
 - **Verificar copia guardada** (elige el archivo guardado) comprueba que es íntegro y coincide con una versión de ese proyecto. Solo entonces cuenta como copia hecha.
-- La app avisa si no hay copia verificada o si la actual está 5 o más versiones por delante (o más de 7 días).
+- La app informa hasta qué versión llega la copia comprobada. En la pantalla del proyecto, si hay versiones posteriores, indica que existen cambios posteriores sin copia. El aviso de antigüedad también se activa al alcanzar 5 versiones de diferencia o más de 7 días.
 - Guarda copias fuera de Chrome (otra carpeta, nube, otro dispositivo).
 - Un repositorio de pruebas bajo el mismo `usuario.github.io` **no** está aislado: comparte los datos guardados y la caché con los demás de ese dominio. Haz las copias ZIP verificadas antes de probar.
 
