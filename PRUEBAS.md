@@ -172,3 +172,8 @@ En Chromium aislado se ejecutó una prueba funcional adicional sobre los módulo
 - Se intentó restaurar en el proyecto destino una versión perteneciente al proyecto de origen. La operación fue rechazada.
 
 **Resultado:** 5 comprobaciones funcionales específicas superadas: importación íntegra, restauración íntegra, rechazo de ZIP corrupto sin escritura, aislamiento en restauración y conservación de los datos del proyecto destino. Estas pruebas usan datos desechables en Chromium y no sustituyen la validación con archivos reales de la carpeta Descargas ni con la base de datos del Samsung.
+
+
+### Diagnóstico del botón «Copia ZIP» y límite del navegador aislado (2026-12-06)
+
+Se pulsó el botón real de la interfaz en Chromium y se observaron los eventos `Browser.downloadWillBegin` / `Page.downloadWillBegin`, con una URL `blob:` y nombre sugerido `Origen restauración_v4.zip`. Chromium informó un tamaño de 703 bytes y avanzó hasta 703/703 bytes, pero terminó el evento con estado `canceled`; no apareció ningún archivo en el directorio de descargas del entorno aislado. Repetir con los modos `allowAndName` y `allow` produjo el mismo resultado. La aplicación sí generó el ZIP y activó el flujo de descarga; el entorno de navegador remoto canceló la persistencia en disco. Por ello no se atribuye este resultado a un fallo confirmado de la aplicación ni se declara validada la descarga física. La prueba decisiva sigue siendo descargar y volver a seleccionar el archivo en Android.
