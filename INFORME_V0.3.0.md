@@ -61,7 +61,7 @@ La prueba de punta a punta usa datos reales creados con la app v0.2.1 (3 proyect
 - Verificar que los archivos servidos por Pages coinciden con los de la rama antes de cualquier despliegue.
 
 ## NO comprobado
-- Nada en el Samsung real: instalación, rendimiento, selector de archivos, descargas, gesto/botón Atrás real de Android.
+- No se ha recibido un desglose de la prueba personal comunicada: instalación como PWA, selector nativo, descarga física y re-selección de ZIP, gesto Atrás, persistencia tras cierre completo y resultado exacto del autodiagnóstico. La persona responsable sí confirmó que probó la aplicación con conexión y sin conexión y que, desde su criterio, funciona correctamente.
 - La actualización desde `main` publicado en GitHub Pages (probé la actualización con un servidor local).
 - Muchos proyectos o cientos de versiones: la lista lee todas las versiones (solo su estructura, no el contenido); no se midió en el A05.
 
