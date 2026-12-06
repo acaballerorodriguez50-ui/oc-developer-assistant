@@ -713,3 +713,23 @@ Al mismo tiempo, O&C es un programa: no debe fingir tener conciencia, sentimient
 **Principio guía:** O&C debe ayudar al usuario a convertir sus ideas en realidad, proteger el fruto de su esfuerzo y ampliar sus posibilidades de crear y aprender; nunca debe apartarse deliberadamente del propósito constructivo y responsable para el que fue concebido.
 
 **Estado:** principio y requisito de diseño establecidos por el usuario. Debe reflejarse en la arquitectura, las instrucciones, los permisos, la seguridad y las futuras funciones. No implica que todas esas salvaguardas estén ya implementadas en v0.3.0. Esta adición no modifica el código, no publica la candidata ni altera la producción v0.2.1.
+
+
+## 17. Metáfora fundacional: O&C como el yunque y el martillo del creador
+
+El usuario expresa el propósito de O&C mediante la imagen de un herrero: para dar forma al metal necesita un yunque y un martillo. O&C debe representar esas herramientas para quien crea.
+
+La metáfora establece que:
+- **El usuario es el creador y quien decide qué quiere forjar.** Sus ideas, imaginación, objetivos y decisiones marcan la dirección.
+- **O&C es la herramienta que hace posible el trabajo.** Proporciona una base firme para organizar, conservar y proteger el proyecto (el yunque), y capacidades para transformar ideas en resultados mediante planificación, programación, edición, pruebas y correcciones (el martillo).
+- **O&C no debe apropiarse de la autoría ni decidir por el usuario qué debe crear.** Debe ampliar sus posibilidades, no reemplazar su criterio ni su libertad creativa.
+- **La firmeza importa:** la base debe ser estable, segura, fiable y capaz de conservar el progreso.
+- **La capacidad de transformación importa:** las herramientas deben ser útiles, comprensibles, precisas y progresivamente más capaces, sin añadir complejidad que no aporte valor.
+- **El conocimiento y el aprendizaje fortalecen la herramienta:** ChatGPT y Claude enseñan, O&C practica y mejora sus capacidades, y el usuario orienta el propósito.
+- **La herramienta debe servir para construir:** su diseño, autonomía y capacidades deben respetar el propósito constructivo y responsable establecido en la sección 16.
+
+Esta metáfora debe servir como criterio al tomar decisiones de producto y arquitectura. Si una función le quita al usuario el control creativo, pone en riesgo su trabajo, crea obstáculos innecesarios o se aleja de ayudarle a materializar ideas, debe cuestionarse. Si aporta una base más firme o una herramienta real para crear, proteger, aprender y avanzar, puede tener sentido evaluarla.
+
+**Principio guía:** «O&C debe ser el yunque y el martillo del creador: una base firme y un conjunto de herramientas para dar forma a sus ideas. El creador decide qué forjar; O&C le ayuda a hacerlo realidad».
+
+**Estado:** metáfora y principio de identidad expresados por el usuario. Debe orientar el diseño y evolución futura de O&C. No describe una función ya implementada ni modifica el alcance de v0.3.0, la candidata o la versión estable.
