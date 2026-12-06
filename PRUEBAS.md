@@ -212,3 +212,16 @@ La prueba usó `prompt` y `confirm` simulados para no bloquear la automatizació
 Se volvió a ejecutar desde el botón real «Autodiagnóstico» de la interfaz, sobre el código actual de la rama. Resultado exacto: **75 comprobaciones: 73 superadas, 0 fallidas, 1 aviso y 1 no comprobada**. El aviso fue que el navegador aislado no concedió almacenamiento persistente. La prueba de persistencia entre cargas quedó como «no comprobada» porque esta ejecución creó la marca y todavía no se hizo una segunda carga del navegador. Las otras 73 comprobaciones pasaron, incluyendo migración IndexedDB v1→v2, atomicidad, recuperación, ZIP, integridad, aislamiento de proyectos y Service Worker.
 
 Este resultado sustituye como ejecución más reciente a los recuentos anteriores: no deben mezclarse. El entorno fue Chrome 158 en Linux aislado, no GitHub Pages ni Android. No es una certificación de almacenamiento persistente ni de descarga física.
+
+
+### Preview HTTPS aislada preparada para la prueba Android (2026-12-06)
+
+Se encontró y probó un método de vista previa que **no modifica GitHub Pages ni la rama `main`**: servir el contenido de un commit fijo del repositorio mediante `rawcdn.githack.com`. URL de la instantánea revisada:
+
+`https://rawcdn.githack.com/acaballerorodriguez50-ui/oc-developer-assistant/ee4f6e385b589dda23557a0af07e861cb3d891ef/`
+
+En Chrome 158 aislado se comprobó: carga de la interfaz v0.3.0; contexto HTTPS seguro; carga HTTP 200 y MIME correcto de `app.js`, `db.js`, `vcs.js`, `zip.js`, `selftest.js`, `sw.js` y `manifest.json`; registro y activación del Service Worker dentro del alcance exclusivo de esa URL; caché `oc-dev-0.3.0`; y recarga de «Mis proyectos» con la red desactivada, conservando el controlador y la caché. La prueba offline pasó.
+
+El host muestra una pantalla de aviso de contenido externo la primera vez; hay que pulsar «Open the page» para continuar. El preview es una instantánea de commit, no se actualiza automáticamente. Usa un origen HTTPS distinto de GitHub Pages, por lo que el almacenamiento del navegador no comparte la misma base IndexedDB que la versión estable de producción. Aun así, para la primera prueba se deben crear solo proyectos desechables y **no introducir datos reales**. El proveedor es un servicio externo de terceros, no GitHub Pages.
+
+Esta comprobación valida el camino técnico de vista previa en Chromium de escritorio, no en Android. La prueba en Samsung sigue pendiente y se hará en una sola sesión guiada, incluyendo protección de almacenamiento, ZIP descargado y re-seleccionado, restauración y modo avión. No se ha publicado ni desplegado v0.3.0 en producción.
