@@ -19,7 +19,7 @@ button:disabled{opacity:.5}pre{white-space:pre-wrap;overflow-wrap:anywhere;backg
 <div class="card"><b>Resultado</b><pre id="out">Esperando…</pre></div>
 <script type="module">
 const $=id=>document.getElementById(id),out=$('out');
-const say=s=>{out.textContent+=s+'\\n'};
+const say=s=>{out.textContent+=s+'\n'};
 const pass=(ok,label,detail='')=>say((ok?'✔ ':'✘ ')+label+(detail?' — '+detail:''));
 const unique=()=>crypto.randomUUID().replaceAll('-','');
 const fetchText=async p=>{const r=await fetch(new URL(p,location.href),{cache:'no-store'});if(!r.ok)throw Error('No se pudo leer '+p+': HTTP '+r.status);return r.text()};
@@ -39,7 +39,7 @@ $('go').onclick=async()=>{
   const makeVcs=dbUrl=>{
    let s=vcsSrc.replace("import*as db from './db.js';",`import*as db from '${dbUrl}';`);
    s=s.replace("from './zip.js';",`from '${zipUrl}';`);
-   s+="\\nexport const __testClose=()=>db.close();export const __testName=()=>db.dbName();export const __testInstance=()=>db.instanceId();";
+   s+="\nexport const __testClose=()=>db.close();export const __testName=()=>db.dbName();export const __testInstance=()=>db.instanceId();";
    return makeBlob(s);
   };
   const makeSelf=(dbUrl,vcsUrl,fixedName=null)=>{
@@ -52,7 +52,7 @@ $('go').onclick=async()=>{
     if(!re.test(s))throw Error('No se encontró la línea que genera la base temporal en selftest.js');
     s=s.replace(re,`const nm='${fixedName}';`);
    }
-   s+="\\nexport const __dbName=()=>db.dbName();export const __vdbName=()=>V.dbName();export const __dbInstance=()=>db.instanceId();export const __vdbInstance=()=>V.dbInstance();export const __closeDb=()=>db.close();export const __closeV=()=>V.__testClose();";
+   s+="\nexport const __dbName=()=>db.dbName();export const __vdbName=()=>V.dbName();export const __dbInstance=()=>db.instanceId();export const __vdbInstance=()=>V.dbInstance();export const __closeDb=()=>db.close();export const __closeV=()=>V.__testClose();";
    return makeBlob(s);
   };
   const importBlob=async u=>import(u);
@@ -104,10 +104,10 @@ $('go').onclick=async()=>{
   await activeDb.drop();
   pass(activeDb.dbName()===mainName,'El módulo de prueba conserva el nombre principal aislado tras la limpieza');
   activeSelf=null;activeDb=null;
-  say('\\nRESULTADO: '+(out.textContent.split('\\n').filter(x=>x.startsWith('✘')).length===0?'COMPROBACIONES SUPERADAS':'HAY COMPROBACIONES FALLIDAS'));
+  say('\nRESULTADO: '+(out.textContent.split('\n').filter(x=>x.startsWith('✘')).length===0?'COMPROBACIONES SUPERADAS':'HAY COMPROBACIONES FALLIDAS'));
   say('NOTA: son pruebas controladas en bases temporales; no sustituyen la ejecución en Android.');
  }catch(e){
-  say('\\nERROR: '+(e?.stack||e?.message||String(e)));
+  say('\nERROR: '+(e?.stack||e?.message||String(e)));
   say('Detente aquí y comparte este resultado. No continúes con otras pruebas.');
  }finally{
   try{if(activeSelf){await activeSelf.__closeDb?.();await activeSelf.__closeV?.()}}catch{}
