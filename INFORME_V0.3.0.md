@@ -1,3 +1,5 @@
+> **Nota de actualización:** este informe conserva el historial de pruebas y revisiones. Las secciones históricas que describen pruebas pendientes, una rama de trabajo anterior o la ausencia de resultados Android corresponden a estados anteriores y quedan actualizadas por la sección «Consolidación final de resultados» al final de este documento. La candidata vigente es `candidate/v0.3.0-clean`; no está publicada ni fusionada. `main` y GitHub Pages siguen en v0.2.1.
+
 # Informe de entrega · O&C Developer Assistant v0.3.0 (Centro de Proyectos)
 
 **Estado: EN VALIDACIÓN FINAL. No está publicada.** La revisión independiente del código actual incluye autodiagnóstico de 75 comprobaciones (73 superadas, 0 fallidas, 1 aviso y 1 no comprobada), pruebas funcionales de UI, ZIP, restauración, aislamiento y Service Worker en Chromium. La persona responsable informa que probó la vista previa con conexión y sin conexión y que, según su criterio, funciona correctamente. No se recibió un desglose completo de las operaciones ni la salida exacta del autodiagnóstico del teléfono. `main` no se ha tocado.
@@ -268,3 +270,38 @@ La comparación de los archivos de aplicación del candidato con main confirma q
 Se completó una revisión estática adicional de `index.html`, `app.js`, `vcs.js`, `db.js`, `zip.js`, `sw.js`, `selftest.js` y la documentación. Se corrigió la etiqueta de copias en las tarjetas del Centro de Proyectos para distinguir entre copia de la versión actual y copia de una versión anterior. Se actualizaron `LEEME.md`, `INSTRUCCIONES.md`, `CAMBIOS.md` y `PRUEBAS.md` para eliminar referencias obsoletas a la rama de trabajo y dejar clara la condición de candidata no publicada.
 
 La revisión no encontró un fallo crítico nuevo en los fragmentos examinados. La persona responsable confirmó que la vista previa corregida funciona y que los nuevos mensajes de estado de las copias se muestran correctamente en «Mis proyectos»; la comprobación visual queda **superada**. No se afirma que la batería Android completa se haya repetido después de este cambio. Se mantiene la conclusión: candidato en revisión, no publicado; `main` y GitHub Pages siguen en v0.2.1.
+
+
+---
+
+## Consolidación final de resultados (2026-12-06)
+
+Esta sección es la referencia más reciente para el estado del candidato. Las anotaciones anteriores se conservan como historial y no deben interpretarse como pendientes actuales cuando hayan sido superadas por las pruebas que aquí se enumeran.
+
+### Pruebas confirmadas por la persona responsable en Chrome Android
+
+- Autodiagnóstico: **75 superadas, 0 fallidas, 0 avisos y 0 no comprobadas**.
+- Chrome concedió protección de almacenamiento.
+- Persistencia confirmada después de cerrar Chrome completamente y abrir de nuevo la aplicación.
+- ZIP creado, descargado al teléfono, seleccionado desde O&C y verificado correctamente en dos ocasiones.
+- Con el teléfono en modo avión, se añadieron los datos de Óxido y Ceniza desde su ZIP y O&C confirmó que la versión #4 quedó guardada y comprobada.
+- La presentación corregida de los estados de copias en las tarjetas fue abierta y confirmada visualmente por el usuario.
+
+El registro de Chrome Android no confirmó el modelo exacto del dispositivo. Por ello, estos resultados no se atribuyen específicamente al Samsung Galaxy A05. La validación específica de ese modelo documentada en este repositorio corresponde a v0.2.1.
+
+### Pruebas aisladas de resistencia
+
+- **Concurrencia entre pestañas:** 20 versiones creadas concurrentemente, números únicos y secuencia completa 1–20; resultado SUPERADA. Se usó una base temporal aislada, posteriormente eliminada.
+- **Interrupciones simuladas:** fallos detectados sin dejar bloques parciales ni versiones incompletas; versión anterior legible y reintento correcto creando la versión #2; resultado SUPERADA. La base temporal fue eliminada. No simula un corte físico real de energía.
+
+### Comparación con producción
+
+GitHub Pages continúa sirviendo v0.2.1. Siete recursos consultados de Pages coincidieron byte por byte con los correspondientes de `main`: `app.js`, `vcs.js`, `selftest.js`, `db.js`, `zip.js`, `manifest.json` y `sw.js`. Esta comparación no inspeccionó directamente la caché interna del teléfono.
+
+### Límites restantes
+
+No se ha probado llenar físicamente el almacenamiento ni apagar el teléfono en mitad de una escritura. Tampoco se midió rendimiento con proyectos grandes o cientos de versiones en el dispositivo. Git y sincronización remota no están implementados.
+
+### Estado de entrega
+
+La rama `candidate/v0.3.0-clean` contiene el candidato revisado y documentado. La comparación actual con `main` indica **43 commits por delante y 0 por detrás**. Esto no significa que esté publicada: no se ha fusionado con `main`, GitHub Pages no se ha actualizado y v0.2.1 sigue siendo producción. La publicación requiere aprobación explícita del usuario.
