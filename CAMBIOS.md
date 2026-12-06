@@ -1,12 +1,12 @@
 # Registro de cambios
 
-## v0.3.0 — Centro de Proyectos (en desarrollo, sin publicar)
+## v0.3.0 — Centro de Proyectos (candidata en revisión; no publicada)
 
 Cambia la pantalla inicial; no cambia el formato de datos (IndexedDB v2), `db.js`, `zip.js`, el manifiesto ni los iconos.
 
 - **index.html / app.js**: nueva pantalla «Mis proyectos» (tarjetas con nombre, nº de versiones, última actividad y estado de la copia de seguridad), botón «Crear videojuego», botón «Abrir proyecto» en cada tarjeta, pantalla de trabajo del proyecto y botón «Volver a Mis proyectos» (también funciona el botón Atrás de Android). Interfaz en español sencillo, oscura, con botones grandes. El desplegable de proyectos desaparece como navegación principal. Autodiagnóstico, registro y «Proteger mis datos» pasan a «Herramientas y revisión».
 - **vcs.js**: resumen de proyectos con `summaries()` y verificación de copias vinculada al proyecto de origen; una copia moderna con `pid` distinto se rechaza antes de registrar nada.
-- **selftest.js**: pruebas del centro de proyectos y una prueba adicional que intenta verificar una copia entre dos proyectos con contenido idéntico. El contador definitivo queda pendiente de ejecutar tras las últimas correcciones.
+- **selftest.js**: pruebas del centro de proyectos, protección del estado de copias y rechazo de verificaciones cruzadas entre proyectos con contenido idéntico. La batería actual ejecutada en Android reportó 75/75 superadas.
 - **sw.js**: versión `0.3.0`; URLs y solicitudes limitadas al alcance de esta instalación, sin consultar cachés ajenas.
 - No se implementa borrado de proyectos, Git, sincronización ni IA.
 
@@ -69,9 +69,9 @@ Ver `LEEME.md` de la versión anterior: BD v2 con migración, instantáneas inmu
 
 ## Revisión correctiva adicional de v0.3.0 (2026-12-06)
 
-Aplicada directamente en `work/v0.3.0-project-center`, sin modificar `main`:
+Aplicada en la rama candidata `candidate/v0.3.0-clean`, sin modificar `main`:
 - `vcs.js`: `confirmBackup` rechaza copias modernas cuyo `pid` no corresponde al proyecto destino antes de escribir el registro. Los ZIP antiguos sin `pid` mantienen la compatibilidad por coincidencia de contenido.
 - `selftest.js`: encabezado actualizado a v0.3.0 y nueva prueba de dos proyectos con contenido idéntico: el cruce debe rechazarse sin dejar una copia verificada en el proyecto equivocado.
 - `sw.js`: restringe caché, solicitudes y limpieza al alcance registrado de esta instalación; usa coincidencia exacta de solicitudes.
 - `app.js`: navegación protegida ante errores y mensajes diferenciados para protección concedida, denegada, no disponible o con error; se evita solicitarla silenciosamente al crear cada proyecto.
-- Estas correcciones **todavía no se han ejecutado en Chromium ni en Android**. Los resultados anteriores de pruebas corresponden a la revisión previa y no certifican este código actualizado.
+- Estas correcciones se probaron posteriormente en Chromium y en Chrome Android. Los resultados y sus límites están documentados en `PRUEBAS.md`.
