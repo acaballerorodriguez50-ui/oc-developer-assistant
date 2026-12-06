@@ -16,8 +16,8 @@ index.html · app.js · db.js · vcs.js · zip.js · selftest.js · sw.js · man
 - Copias ZIP vinculadas al proyecto y a la versión (el manifiesto lleva `pid` y `sid`); una copia ya no marca como verificada otra versión con el mismo contenido. Las copias de v0.2.0 siguen valiendo.
 - ZIP: comprobación de indicadores, cabecera local frente a la central, CRC local, superposición de entradas, rangos, ZIP64 y hash del árbol del manifiesto. Fecha DOS válida.
 - IndexedDB: una transacción que se cierra antes de tiempo da error en vez de un resultado vacío; la apertura bloqueada ya no deja conexiones abiertas; el borrado de bases solo funciona sobre bases temporales.
-- Autodiagnóstico: 69 comprobaciones con 4 estados (✔ superada, ✘ fallida, ⚠ aviso, ○ no comprobada). Corrige el falso positivo de persistencia, prueba la migración v1→v2, la atomicidad y la caché del service worker.
-- Service worker: usa solo su caché (`oc-dev-0.2.1`), no borra cachés de otras apps del mismo dominio, no recarga la página en la primera visita ni en mitad de una operación.
+- Autodiagnóstico de v0.3.0: 75 comprobaciones con 4 estados (✔ superada, ✘ fallida, ⚠ aviso, ○ no comprobada). Incluye las pruebas de la base v0.2.1 y las comprobaciones añadidas para el Centro de Proyectos.
+- Service worker v0.3.0: usa su caché `oc-dev-0.3.0`, limita solicitudes al alcance de la instalación, no borra cachés ajenas y contempla navegación sin conexión.
 
 ## Limitaciones conocidas
 - La importación de ZIP solo acepta copias creadas por O&C (sin compresión). ZIP de otros programas: pendiente.
