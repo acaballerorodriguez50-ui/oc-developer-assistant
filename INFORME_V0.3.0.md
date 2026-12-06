@@ -226,3 +226,38 @@ Se creó la rama `candidate/v0.3.0-clean` desde `main` (base `714d7e86cd3649cd16
 La persona responsable aportó la salida de Chrome 158 para Android 10: **73 superadas, 0 fallidas, 1 aviso y 1 no comprobada, de 75**. El Service Worker estaba activo y la caché `oc-dev-0.3.0` contenía 10 archivos. IndexedDB, SHA-256/CRC32, protección de rutas, transacciones, restauración, aislamiento de proyectos, migración v1→v2, integridad de snapshots, validación ZIP, verificación de copias y resumen de Mis proyectos pasaron. El aviso fue que el navegador no concedió almacenamiento persistente. La única comprobación no completada fue persistencia después de cerrar y reabrir completamente la app; se creó una marca para repetir el autodiagnóstico tras el reinicio. Por ello, no se declara todavía superada esa prueba.
 
 La persona responsable también compartió un diario de uso de Óxido y Ceniza: versión #1 de desarrollo, copia verificada, #1 marcada estable, #2 creada como punto previo a restaurar y #3 restaurada desde #1. El registro confirma el flujo de historial y restauración, pero no sustituye pruebas funcionales del videojuego.
+
+
+## Actualización de validación y comparación de producción (2026-12-06)
+
+Esta sección actualiza los estados anteriores de las pruebas de v0.3.0. Los resultados históricos de ejecuciones previas se conservan, pero no deben confundirse con los resultados más recientes.
+
+### Pruebas adicionales realizadas por la persona responsable en Chrome para Android
+
+- **Persistencia y protección:** después de conceder a Chrome la protección del almacenamiento, el autodiagnóstico informó **75 superadas, 0 fallidas, 0 avisos y 0 no comprobadas**. Se confirmó el cierre completo y reapertura de Chrome.
+- **Funcionamiento sin conexión:** con el teléfono sin conexión, se añadió el ZIP de datos de Óxido y Ceniza al proyecto y la aplicación informó que guardó y comprobó la versión #4. Esto demuestra ese flujo de importación/guardado durante la sesión offline; no demuestra que el videojuego se ejecute desde la aplicación.
+- **Copia ZIP física:** la persona responsable confirmó en dos ocasiones la creación, descarga, selección desde el teléfono y verificación correcta del ZIP.
+- **Concurrencia real entre dos pestañas:** el banco aislado PRUEBA_DOS_PESTANAS.html, en la rama de pruebas derivada del candidato, encontró 20 versiones con números 1–20, todos únicos y sin huecos. Resultado: **superada**. La base temporal se eliminó al terminar.
+- **Recuperación ante interrupciones simuladas:** el banco aislado PRUEBA_RECUPERACION_INTERRUPCIONES.html confirmó 16 comprobaciones: detección de fallos simulados, ausencia de bloques parciales, ausencia de versiones incompletas, contador sin avance parcial, conservación de la versión anterior, reintento correcto y recuperación de una marca antigua sin alterar una marca reciente. Resultado: **16/16 superadas**. La base temporal se eliminó al terminar.
+
+**Límites que permanecen:** no se probó llenar realmente el almacenamiento ni apagar físicamente el teléfono durante una escritura. Los fallos fueron inyectados de forma controlada y la recuperación de sesión se simuló con marcas temporales. Los resultados corresponden a la prueba en Chrome Android y no certifican todos los modelos de teléfono o navegadores.
+
+### Comparación directa entre GitHub Pages, main y el candidato
+
+El 6 de diciembre de 2026 se consultaron los archivos publicados en la URL de GitHub Pages, con respuesta HTTP 200, y se comparó su contenido exacto con los archivos de la rama main.
+
+| Archivo publicado | Coincide exactamente con main |
+|---|---|
+| app.js | Sí |
+| vcs.js | Sí |
+| selftest.js | Sí |
+| db.js | Sí |
+| zip.js | Sí |
+| manifest.json | Sí |
+| sw.js | Sí |
+
+Los siete archivos anteriores coincidieron byte por byte. La página publicada muestra el encabezado **O&C Developer Assistant v0.2.1** y app.js/sw.js declaran VER='0.2.1'. Por tanto, GitHub Pages está sirviendo la versión estable de main, no v0.3.0.
+
+La comparación de los archivos de aplicación del candidato con main confirma que index.html, app.js, vcs.js, selftest.js y sw.js son distintos en el candidato; db.js, zip.js y manifest.json conservan el mismo contenido. Esta diferencia es la esperada entre el Centro de Proyectos v0.3.0 y la versión estable v0.2.1.
+
+**Conclusión de seguridad de publicación:** no se modificaron main, GitHub Pages ni los datos de producción durante estas pruebas. El candidato continúa sin fusionar ni publicar. La actualización de Pages y la sustitución de producción siguen requiriendo aprobación explícita de la persona responsable.
