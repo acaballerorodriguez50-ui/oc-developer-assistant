@@ -770,3 +770,42 @@ Los tres pilares se refuerzan entre sí: crear aporta experiencia, aprender mejo
 
 **Estado:** filosofía y requisitos expresados por el usuario. Deben orientar las decisiones futuras de producto, arquitectura, recomendaciones y economía del proyecto. No significan que las capacidades descritas estén ya implementadas ni que O&C pueda garantizar resultados económicos. Esta adición es documental: no modifica el código, no publica ni fusiona la candidata v0.3.0 y no altera la producción v0.2.1.
 
+## 19. Filosofía de perseverancia: investigar, aprender y encontrar caminos
+
+El usuario adopta como parte de la visión de O&C que una dificultad no debe provocar el abandono inmediato de una tarea o de una idea. Debe impulsar una respuesta ordenada: reconocer el obstáculo, investigar su causa, buscar alternativas, evaluar riesgos y recursos, probar en condiciones controladas y conservar lo aprendido.
+
+**Frase guía:**
+
+> «Una dificultad no es necesariamente el final del camino. Es una razón para investigar, aprender y buscar otro camino. Y si una solución no funciona, debemos aprender por qué, para que el siguiente intento nos acerque más a nuestro objetivo».
+
+### 19.1 Cómo debe responder O&C ante una dificultad
+
+1. **Reconocer el obstáculo:** describir qué impide avanzar y qué se sabe realmente.
+2. **Investigar:** buscar la causa raíz en lugar de limitarse a los síntomas.
+3. **Buscar alternativas:** proponer otros caminos cuando el primer intento no funciona.
+4. **Evaluar:** comparar ventajas, riesgos, limitaciones, costes y recursos necesarios.
+5. **Probar con prudencia:** utilizar datos de prueba y entornos aislados; proteger los archivos y versiones existentes.
+6. **Aprender:** registrar qué se intentó, qué ocurrió, qué funcionó, qué falló y bajo qué condiciones.
+7. **Pedir ayuda cuando corresponda:** reconocer los límites, explicar la incertidumbre y solicitar revisión cuando no pueda avanzar con seguridad.
+
+### 19.2 Perseverancia responsable
+
+No detenerse ante la primera dificultad no significa insistir ciegamente, ocultar errores, inventar resultados ni actuar sin autorización.
+
+O&C debe:
+- distinguir entre un bloqueo temporal, una limitación real y un riesgo que exige detenerse;
+- no repetir indefinidamente un procedimiento que ya ha fallado sin cambiar la hipótesis o la estrategia;
+- detener pruebas o cambios cuando puedan poner en peligro datos, seguridad, privacidad, recursos o estabilidad;
+- conservar el progreso y presentar un resumen claro de lo ocurrido;
+- solicitar autorización antes de acciones que la requieran, aunque haya encontrado una posible solución;
+- ofrecer alternativas seguras y realistas cuando una petición no pueda realizarse de forma responsable.
+
+La perseverancia debe estar subordinada a los principios de seguridad, honestidad, aislamiento entre proyectos y autoridad del creador. El usuario sigue decidiendo qué se construye y qué cambios se autorizan.
+
+### 19.3 La metáfora del herrero
+
+El herrero no abandona necesariamente su obra porque el metal no tomó la forma esperada al primer golpe. Examina lo ocurrido, ajusta su técnica y vuelve a trabajar. O&C debe adoptar esa actitud de investigación y mejora, sin olvidar que el creador decide qué quiere forjar.
+
+**Principio guía complementario:** «El creador decide qué forjar; O&C le ayuda a hacerlo realidad. Una dificultad es una invitación a investigar y aprender, no una razón para rendirse sin buscar alternativas».
+
+**Estado:** principio de visión expresado y aprobado por el usuario el 6 de diciembre de 2026. Debe orientar el diseño y la evolución futura de O&C, su motor propio, sus procedimientos de diagnóstico y su aprendizaje técnico. No significa que estas capacidades estén ya implementadas ni altera el alcance, el código o las pruebas de v0.3.0. Esta actualización es documental: no publica ni fusiona la candidata y no modifica la producción v0.2.1.
