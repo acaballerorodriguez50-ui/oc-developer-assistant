@@ -80,14 +80,19 @@ async function writer(){
  log('Esta pestaña terminó en '+(Date.now()-start)+' ms.');
  await report();
 }
+function maybeStart(){
+ if(armedTabs.size>=2&&!started&&[...armedTabs].sort()[0]===tabId){
+  started=true;const at=Date.now()+1800;channel.postMessage({type:'start',at});runAt(at);
+ }
+}
 channel.onmessage=async ev=>{
  const m=ev.data||{};
- if(m.type==='armed'){armedTabs.add(m.tabId);log('Pestañas preparadas: '+armedTabs.size);if(armedTabs.size>=2&&!started&&[...armedTabs].sort()[0]===tabId){started=true;const at=Date.now()+1800;channel.postMessage({type:'start',at});runAt(at)}}
+ if(m.type==='armed'){armedTabs.add(m.tabId);log('Pestañas preparadas: '+armedTabs.size);maybeStart()}
  if(m.type==='start'&&!started){started=true;runAt(m.at)}
  if(m.type==='finished'){log('La otra pestaña terminó.');await report()}
 };
 function runAt(at){const delay=Math.max(0,at-Date.now());setTimeout(()=>writer().catch(e=>{status('ERROR durante la prueba');log('ERROR: '+e.message)}),delay)}
-$('arm').onclick=()=>{if(armed)return;armed=true;$('arm').disabled=true;$('arm').textContent='Pestaña preparada';armedTabs.add(tabId);channel.postMessage({type:'armed',tabId});log('Preparada para escritura simultánea.')};
+$('arm').onclick=()=>{if(armed)return;armed=true;$('arm').disabled=true;$('arm').textContent='Pestaña preparada';armedTabs.add(tabId);channel.postMessage({type:'armed',tabId});log('Preparada para escritura simultánea.');maybeStart()};
 $('refresh').onclick=report;
 $('cleanup').onclick=async()=>{
  if(!confirm('Confirma que ya cerraste la OTRA pestaña de prueba. Se eliminará únicamente '+dbName+'.'))return;
