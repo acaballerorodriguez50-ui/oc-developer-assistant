@@ -29,7 +29,7 @@ const existsDb=async n=>{if(!indexedDB.databases)return null;return(await indexe
 $('go').onclick=async()=>{
  $('go').disabled=true;out.textContent='';
  const urls=[];
- let activeDb=null,activeSelf=null,activeVcs=null;
+ let activeDb=null,activeSelf=null;
  const nonce=unique(),mainName='oc-selftest-guard-main-'+nonce,preName='oc-selftest-occupied-'+nonce,otherName='oc-selftest-other-'+nonce;
  try{
   const [dbSrc,vcsSrc,selfSrc]=await Promise.all([fetchText('db.js'),fetchText('vcs.js'),fetchText('selftest.js')]);
@@ -110,7 +110,8 @@ $('go').onclick=async()=>{
   await activeDb.drop();
   pass(activeDb.dbName()===mainName,'El módulo de prueba conserva el nombre principal aislado tras la limpieza');
   activeSelf=null;activeDb=null;
-  say('\nRESULTADO: '+(out.textContent.split('\n').filter(x=>x.startsWith('✘')).length===0?'COMPROBACIONES SUPERADAS':'HAY COMPROBACIONES FALLIDAS'));
+  const failures=out.textContent.split('\n').filter(x=>x.startsWith('✘')).length,warnings=out.textContent.split('\n').filter(x=>x.startsWith('⚠')).length;
+  say('\nRESULTADO: '+(failures?'HAY COMPROBACIONES FALLIDAS':warnings?'COMPROBACIONES SUPERADAS CON AVISOS':'COMPROBACIONES SUPERADAS'));
   say('NOTA: son pruebas controladas en bases temporales; no sustituyen la ejecución en Android.');
  }catch(e){
   say('\nERROR: '+(e?.stack||e?.message||String(e)));
@@ -118,7 +119,6 @@ $('go').onclick=async()=>{
  }finally{
   try{if(activeSelf){await activeSelf.__closeDb?.();await activeSelf.__closeV?.()}}catch{}
   try{if(activeDb)await activeDb.close()}catch{}
-  try{if(activeSelf){await activeSelf.__closeDb?.();await activeSelf.__closeV?.()}}catch{}
   for(const n of [preName,otherName,mainName])try{await deleteDb(n)}catch{}
   for(const u of urls)try{URL.revokeObjectURL(u)}catch{}
   $('go').disabled=false;
