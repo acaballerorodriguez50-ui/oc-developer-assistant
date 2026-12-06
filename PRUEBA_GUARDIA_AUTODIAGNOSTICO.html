@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pruebas de guardia del autodiagnóstico · O&C</title>
+<style>
+:root{color-scheme:dark;font:16px/1.5 system-ui;background:#171311;color:#f4eee9}
+body{max-width:760px;margin:auto;padding:20px}h1{font-size:1.35rem}
+.card{background:#28211d;border:1px solid #554238;border-radius:12px;padding:16px;margin:14px 0}
+button{font:inherit;padding:13px 18px;border:0;border-radius:9px;background:#c47b4b;color:#160f0c;font-weight:700}
+button:disabled{opacity:.5}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#100e0d;padding:14px;border-radius:9px;min-height:180px}
+.small{font-size:.9rem;color:#c7b9b0}
+</style>
+<h1>Pruebas de protección del autodiagnóstico</h1>
+<div class="card">
+<p>Estas comprobaciones ejecutan la guardia real de <code>selftest.js</code> en bases temporales con nombres exclusivos. No deben modificar los proyectos de la aplicación.</p>
+<p>Comprueban dos situaciones peligrosas: módulos de base de datos duplicados y una base temporal que ya contiene datos. También verifican que otra base temporal no se elimine por accidente.</p>
+<p class="small">Ejecuta esta página una sola vez y espera a que termine. Si aparece «ERROR» o «LIMPIEZA INCOMPLETA», detente y comparte el resultado; no borres bases manualmente.</p>
+<button id="go">Ejecutar comprobaciones</button>
+</div>
+<div class="card"><b>Resultado</b><pre id="out">Esperando…</pre></div>
+<script type="module">
+const $=id=>document.getElementById(id),out=$('out');
+const say=s=>{out.textContent+=s+'\\n'};
+const pass=(ok,label,detail='')=>say((ok?'✔ ':'✘ ')+label+(detail?' — '+detail:''));
+const unique=()=>crypto.randomUUID().replaceAll('-','');
+const fetchText=async p=>{const r=await fetch(new URL(p,location.href),{cache:'no-store'});if(!r.ok)throw Error('No se pudo leer '+p+': HTTP '+r.status);return r.text()};
+const makeBlob=s=>URL.createObjectURL(new Blob([s],{type:'text/javascript'}));
+const deleteDb=n=>new Promise((resolve,reject)=>{const r=indexedDB.deleteDatabase(n);r.onsuccess=()=>resolve(true);r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error('El borrado quedó bloqueado: '+n))});
+const existsDb=async n=>{if(!indexedDB.databases)return null;return(await indexedDB.databases()).some(x=>x.name===n)};
+$('go').onclick=async()=>{
+ $('go').disabled=true;out.textContent='';
+ const urls=[];
+ let activeDb=null,activeSelf=null,activeVcs=null;
+ try{
+  const [dbSrc,vcsSrc,selfSrc]=await Promise.all([fetchText('db.js'),fetchText('vcs.js'),fetchText('selftest.js')]);
+  const zipUrl=new URL('zip.js',location.href).href;
+  const nonce=unique(),mainName='oc-selftest-guard-main-'+nonce;
+  const dbCode=()=>dbSrc.replace("let name='oc-assistant',_db=null,failAt=0;",`let name='${mainName}',_db=null,failAt=0;`);
+  const makeDb=()=>makeBlob(dbCode());
+  const makeVcs=dbUrl=>{
+   let s=vcsSrc.replace("import*as db from './db.js';",`import*as db from '${dbUrl}';`);
+   s=s.replace("from './zip.js';",`from '${zipUrl}';`);
+   s+="\\nexport const __testClose=()=>db.close();export const __testName=()=>db.dbName();export const __testInstance=()=>db.instanceId();";
+   return makeBlob(s);
+  };
+  const makeSelf=(dbUrl,vcsUrl,fixedName=null)=>{
+   let s=selfSrc.replace("import*as db from './db.js';",`import*as db from '${dbUrl}';`);
+   s=s.replace("import*as V from './vcs.js';",`import*as V from '${vcsUrl}';`);
+   s=s.replace("from './zip.js';",`from '${zipUrl}';`);
+   s=s.replaceAll("db.use('oc-assistant');",`db.use('${mainName}');`);
+   if(fixedName){
+    const re=/const nm=db\.TEMP\+crypto\.randomUUID\(\)\.replaceAll\('-',''\);/;
+    if(!re.test(s))throw Error('No se encontró la línea que genera la base temporal en selftest.js');
+    s=s.replace(re,`const nm='${fixedName}';`);
+   }
+   s+="\\nexport const __dbName=()=>db.dbName();export const __vdbName=()=>V.dbName();export const __dbInstance=()=>db.instanceId();export const __vdbInstance=()=>V.dbInstance();export const __closeDb=()=>db.close();export const __closeV=()=>V.__testClose();";
+   return makeBlob(s);
+  };
+  const importBlob=async u=>import(u);
+
+  // 1) La guardia real debe detener el autodiagnóstico si vcs.js y selftest.js cargan db.js por separado.
+  const sDbUrl=makeDb(),vDbUrl=makeDb();urls.push(sDbUrl,vDbUrl);
+  const vUrl=makeVcs(vDbUrl);urls.push(vUrl);
+  const sUrl=makeSelf(sDbUrl,vUrl);urls.push(sUrl);
+  activeSelf=await importBlob(sUrl);
+  const mismatch=await activeSelf.run();
+  const mismatchRow=mismatch.rows.find(x=>x[0].startsWith('Aislamiento del autodiagnóstico'));
+  const stopped=!!mismatchRow&&mismatchRow[1]==='fail'&&mismatch.marker.includes('No se ejecutaron pruebas de escritura');
+  const restored=activeSelf.__dbName()===mainName&&activeSelf.__vdbName()===mainName;
+  const different=activeSelf.__dbInstance()!==activeSelf.__vdbInstance();
+  pass(stopped,'La guardia real detuvo la prueba antes de escribir ante módulos duplicados');
+  pass(different,'Las dos importaciones produjeron símbolos de instancia diferentes');
+  pass(restored,'Ambas instancias quedaron restauradas al nombre principal aislado');
+  await activeSelf.__closeDb();await activeSelf.__closeV();
+  await deleteDb(mainName);
+  activeSelf=null;
+
+  // 2) Con módulos compartidos, una base temporal preexistente debe bloquear la ejecución.
+  const sharedDbUrl=makeDb();urls.push(sharedDbUrl);
+  activeDb=await importBlob(sharedDbUrl);
+  const preName='oc-selftest-occupied-'+nonce,otherName='oc-selftest-other-'+nonce;
+  activeDb.use(otherName);
+  await activeDb.tx(['meta'],o=>o.meta.put({k:'other-sentinel',value:'debe sobrevivir'}));
+  await activeDb.close();activeDb.use(mainName);
+  activeDb.use(preName);
+  await activeDb.tx(['meta'],o=>o.meta.put({k:'occupied-sentinel',value:'debe bloquear el autodiagnóstico'}));
+  await activeDb.close();activeDb.use(mainName);
+  const sharedVUrl=makeVcs(sharedDbUrl);urls.push(sharedVUrl);
+  const occupiedSelfUrl=makeSelf(sharedDbUrl,sharedVUrl,preName);urls.push(occupiedSelfUrl);
+  activeSelf=await importBlob(occupiedSelfUrl);
+  const occupied=await activeSelf.run();
+  const occupiedRow=occupied.rows.find(x=>x[0]==='Base temporal vacía antes de las pruebas');
+  const refused=!!occupiedRow&&occupiedRow[1]==='fail'&&occupied.marker.includes('no se ejecutaron pruebas');
+  pass(refused,'La guardia rechazó la base temporal previamente ocupada');
+  const mainRestored=activeSelf.__dbName()===mainName&&activeSelf.__vdbName()===mainName;
+  pass(mainRestored,'La base principal aislada se restauró tras el rechazo');
+  const preDeleted=await existsDb(preName);
+  pass(preDeleted===false,'La base temporal ocupada se eliminó después de rechazarla',preDeleted===null?'API de listado no disponible': '');
+  activeDb.use(otherName);
+  const sentinel=await activeDb.get('meta','other-sentinel');
+  pass(sentinel?.value==='debe sobrevivir','La base temporal de otra ejecución permaneció intacta');
+  await activeDb.drop();
+  activeDb.use(mainName);
+  await activeSelf.__closeDb();await activeSelf.__closeV();
+  await activeDb.drop();
+  pass(activeDb.dbName()===mainName,'El módulo de prueba conserva el nombre principal aislado tras la limpieza');
+  activeSelf=null;activeDb=null;
+  say('\\nRESULTADO: '+(out.textContent.split('\\n').filter(x=>x.startsWith('✘')).length===0?'COMPROBACIONES SUPERADAS':'HAY COMPROBACIONES FALLIDAS'));
+  say('NOTA: son pruebas controladas en bases temporales; no sustituyen la ejecución en Android.');
+ }catch(e){
+  say('\\nERROR: '+(e?.stack||e?.message||String(e)));
+  say('Detente aquí y comparte este resultado. No continúes con otras pruebas.');
+ }finally{
+  try{if(activeSelf){await activeSelf.__closeDb?.();await activeSelf.__closeV?.()}}catch{}
+  try{if(activeDb){await activeDb.close();await activeDb.dropTemp?.(mainName)}}catch{}
+  for(const u of urls)try{URL.revokeObjectURL(u)}catch{}
+  $('go').disabled=false;
+ }
+};
+</script></html>
