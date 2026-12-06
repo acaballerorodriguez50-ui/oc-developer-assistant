@@ -2,6 +2,8 @@
 // drop()/dropTemp() solo funcionan sobre bases temporales del autodiagnóstico (prefijo TEMP).
 export const TEMP='oc-selftest-',VERSION=2;
 let name='oc-assistant',_db=null,failAt=0;
+const instanceToken=Symbol('oc-db-instance');
+export const instanceId=()=>instanceToken;
 export const dbName=()=>name;
 export const close=()=>{const p=_db;_db=null;return p?p.then(d=>d.close()).catch(()=>{}):Promise.resolve()};
 export const use=n=>{close();name=n};
