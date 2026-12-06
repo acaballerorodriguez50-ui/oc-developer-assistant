@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prueba aislada · Dos pestañas</title>
+<style>
+:root{color-scheme:dark;font:16px/1.5 system-ui,sans-serif;background:#17130f;color:#eee0c2}
+body{max-width:680px;margin:auto;padding:18px}h1{font-size:1.35rem;color:#d9954d}
+section{background:#2a221a;border:1px solid #60472e;border-radius:12px;padding:14px;margin:12px 0}
+button{display:block;width:100%;min-height:50px;margin:8px 0;padding:10px;border-radius:9px;border:1px solid #b87936;background:#4a3522;color:#fff0d4;font:inherit}
+button:disabled{opacity:.45}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#17130f;padding:12px;border-radius:8px;font-size:13px}
+.good{color:#9fda9f}.warn{color:#ffd27d}.bad{color:#ff9999}
+</style>
+</head>
+<body>
+<h1>O&C · Prueba de dos pestañas con transacción atómica · transacción atómica</h1>
+<section>
+<strong>Esta herramienta NO abre ni modifica tus proyectos reales.</strong>
+<p>Usa una base de datos temporal independiente (prefijo oc-selftest-). Crea un proyecto desechable y comprueba si dos pestañas pueden guardar versiones al mismo tiempo sin repetir números.</p>
+<p id="status">Preparando entorno…</p>
+</section>
+<section>
+<p><strong>Instrucciones:</strong></p>
+<ol>
+<li>Abre esta misma página en una segunda pestaña de Chrome.</li>
+<li>Espera a que ambas indiquen que el proyecto de prueba está listo.</li>
+<li>Pulsa «Preparar esta pestaña» en las dos.</li>
+<li>Cuando las dos estén preparadas, la prueba comenzará automáticamente.</li>
+</ol>
+<button id="arm" disabled>Preparar esta pestaña</button>
+<button id="refresh">Actualizar resultado</button>
+<button id="cleanup">Eliminar la base temporal (después de cerrar la otra pestaña)</button>
+</section>
+<section><strong>Resultado</strong><pre id="out">Esperando…</pre></section>
+<script type="module">
+import * as db from './db.js';
+import * as V from './vcs.js';
+const $=id=>document.getElementById(id);
+const channelName='oc-cross-tab-atomic-test-v1';
+const channel=new BroadcastChannel(channelName);
+const tabId=crypto.randomUUID();
+let runId=localStorage.getItem('oc-cross-tab-atomic-run');
+if(!runId){runId=crypto.randomUUID().replaceAll('-','');localStorage.setItem('oc-cross-tab-atomic-run',runId)}
+const dbName=db.TEMP+'cross-tab-'+runId;
+const projectKey='oc-cross-tab-atomic-project-'+runId;
+let pid=null,armed=false,started=false,finished=false;
+const armedTabs=new Set();
+const log=(s)=>{$('out').textContent+='\n'+s};
+function status(s){$('status').textContent=s}
+async function init(){
+ db.use(dbName);
+  if(typeof V.dbName!=='function'||V.dbName()!==db.dbName())throw Error('AISLAMIENTO RECHAZADO: la prueba se detuvo antes de acceder a proyectos.');
+ let ps=await V.projects();
+ if(!ps.length){const p=await V.newProject('PRUEBA DESECHABLE - '+runId.slice(0,6));pid=p.id;localStorage.setItem(projectKey,pid)}
+ else {pid=localStorage.getItem(projectKey);if(!pid||!ps.some(p=>p.id===pid)){pid=ps[0].id;localStorage.setItem(projectKey,pid)}}
+ status('Proyecto temporal listo. Base: '+dbName);
+ $('arm').disabled=false;
+ log('Pestaña: '+tabId.slice(0,8));
+ log('Proyecto temporal: '+pid);
+}
+async function report(){
+ try{
+  const snaps=await V.snaps(pid),ns=snaps.map(s=>s.n),unique=new Set(ns).size===ns.length;
+  const expected=20,complete=ns.length===expected&&unique&&ns.every((n,i)=>n===i+1);
+  status(complete?'PRUEBA SUPERADA: 20 versiones únicas y consecutivas.':'Resultado actual: '+ns.length+' versiones.');
+  $('out').textContent='Versiones encontradas: '+ns.length+'\nNúmeros: '+ns.join(', ')+'\nNúmeros únicos: '+unique+'\nSecuencia completa 1–20: '+complete+'\n\n'+(complete?'RESULTADO: SUPERADA':'RESULTADO: INCOMPLETO O REQUIERE INVESTIGACIÓN');
+ }catch(e){log('Error al leer resultado: '+e.message)}
+}
+async function writer(){
+ const start=Date.now();
+ for(let i=1;i<=10;i++){
+  const files={};
+  files['writer-'+tabId.slice(0,8)+'-'+i+'.txt']=new TextEncoder().encode('Pestaña '+tabId+' escritura '+i);
+  const s=await V.commit(pid,files,'Prueba dos pestañas '+tabId.slice(0,8)+' #'+i);
+  log('Guardada versión #'+s.n+' desde '+tabId.slice(0,8));
+ }
+ finished=true;
+ channel.postMessage({type:'finished',tabId});
+ log('Esta pestaña terminó en '+(Date.now()-start)+' ms.');
+ await report();
+}
+channel.onmessage=async ev=>{
+ const m=ev.data||{};
+ if(m.type==='armed'){armedTabs.add(m.tabId);log('Pestañas preparadas: '+armedTabs.size);if(armedTabs.size>=2&&!started&&[...armedTabs].sort()[0]===tabId){started=true;const at=Date.now()+1800;channel.postMessage({type:'start',at});runAt(at)}}
+ if(m.type==='start'&&!started){started=true;runAt(m.at)}
+ if(m.type==='finished'){log('La otra pestaña terminó.');await report()}
+};
+function runAt(at){const delay=Math.max(0,at-Date.now());setTimeout(()=>writer().catch(e=>{status('ERROR durante la prueba');log('ERROR: '+e.message)}),delay)}
+$('arm').onclick=()=>{if(armed)return;armed=true;$('arm').disabled=true;$('arm').textContent='Pestaña preparada';armedTabs.add(tabId);channel.postMessage({type:'armed',tabId});log('Preparada para escritura simultánea.')};
+$('refresh').onclick=report;
+$('cleanup').onclick=async()=>{
+ if(!confirm('Confirma que ya cerraste la OTRA pestaña de prueba. Se eliminará únicamente '+dbName+'.'))return;
+ try{await db.close();await db.dropTemp(dbName);localStorage.removeItem(projectKey);localStorage.removeItem('oc-cross-tab-atomic-run');status('Base temporal eliminada correctamente.');$('out').textContent='Limpieza completada. Recarga la página para iniciar una sesión nueva.'}
+ catch(e){status('No se pudo eliminar la base temporal.');log(e.message)}
+};
+init().catch(e=>{status('No se pudo preparar la prueba.');log(e.message)});
+</script>
+</body></html>
