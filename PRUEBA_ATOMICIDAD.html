@@ -9,7 +9,7 @@ $('go').onclick=async()=>{$('go').disabled=true;$('out').textContent='';const na
  const check=(ok,label)=>{checks.push(!!ok);say((ok?'✔ ':'✘ ')+label)};
  try{
   db.use(name);
-  if(typeof V.dbName!=='function'||V.dbName()!==db.dbName())throw Error('AISLAMIENTO RECHAZADO: no se ejecutó ninguna prueba ni se modificó ningún proyecto real.');
+  if(typeof V.dbName!=='function'||typeof V.dbInstance!=='function'||V.dbInstance()!==db.instanceId()||V.dbName()!==db.dbName())throw Error('AISLAMIENTO RECHAZADO: no se ejecutó ninguna prueba ni se modificó ningún proyecto real.');
   const p=await V.newProject('Proyecto temporal'),enc=new TextEncoder();
   const a=await V.commit(p.id,{'a.txt':enc.encode('contenido inicial')},'versión inicial');
   const before=await (async()=>{const q=await db.open();return new Promise((res,rej)=>{const t=q.transaction('blobs','readonly'),r=t.objectStore('blobs').getAllKeys();r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})})();
