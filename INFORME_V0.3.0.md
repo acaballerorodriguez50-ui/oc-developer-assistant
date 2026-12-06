@@ -120,3 +120,17 @@ En una nueva sesión de Chromium 158 aislada, con el código actual de la rama y
 **Limitación de descarga:** la API de descarga del navegador automatizado cancela el archivo al intentar guardarlo (`download.failure: canceled`). Por eso se verificó el Blob directamente mediante las funciones internas de la aplicación, no un archivo descargado desde Descargas. La selección manual de un ZIP descargado y su comprobación desde la interfaz siguen pendientes en Android.
 
 **Alcance:** estas pruebas se realizaron en Chromium 158 sobre localhost desechable. No modificaron GitHub Pages ni datos de producción. No equivalen a validación en Samsung Galaxy A05 ni en el origen HTTPS real de GitHub Pages.
+
+
+### Ejecución independiente adicional de interfaz (Chromium aislado, 2026-12-06)
+
+Se descargó la rama de desarrollo en un entorno temporal separado y se ejecutó con Google Chrome headless  en `http://127.0.0.1:8765/`. No se modificó GitHub Pages, `main` ni datos del usuario.
+
+- Sintaxis Node.js: `app.js`, `vcs.js`, `selftest.js`, `sw.js`, `db.js` y `zip.js`: **6/6 correctos**.
+- Autodiagnóstico en perfil nuevo: **75 comprobaciones; 73 superadas, 0 fallidas, 1 aviso y 1 no comprobada**. El aviso es que Chrome no concedió almacenamiento persistente; la no comprobada es la persistencia entre sesiones, porque esta ejecución fue una primera sesión independiente. No se atribuye como fallo de la aplicación.
+- Interfaz: se creó un proyecto desechable, se abrió, se volvió a «Mis proyectos» y el proyecto siguió apareciendo después de recargar.
+- Archivos: mediante el mecanismo de selección de archivos del navegador se añadió `hola.txt`; se creó la versión #1 y la interfaz mostró el archivo y su resumen.
+- Service worker: se registró y quedó controlando la página; la caché `oc-dev-0.3.0` apareció en Cache Storage.
+- Offline: al desactivar la red del navegador y recargar, «Mis proyectos» y el proyecto de prueba volvieron a mostrarse.
+
+**Pendiente:** el navegador headless de esta sesión no produjo un archivo en la carpeta de descargas al activar «Copia ZIP». Por tanto, esta ejecución no confirma una descarga externa real ni su relectura mediante el selector. La restauración/selección de un ZIP descargado y las pruebas en GitHub Pages HTTPS y Samsung Galaxy A05 siguen pendientes.
