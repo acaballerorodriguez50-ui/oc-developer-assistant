@@ -594,3 +594,30 @@ La autonomía no elimina la dirección del usuario:
 **Objetivo de largo plazo:** que O&C, como herramienta propiedad del usuario, pueda seguir desarrollando proyectos con su propio motor y conocimientos incluso cuando los asistentes externos no estén disponibles, y que aproveche la colaboración de ChatGPT y Claude para mejorar sus capacidades mientras ambos estén accesibles.
 
 **Estado:** decisión de visión y arquitectura futura. No es una función implementada en v0.3.0 ni una capacidad autónoma actualmente comprobada. Debe planificarse y construirse por etapas posteriores, con pruebas reales en el dispositivo y sin alterar la candidata v0.3.0 ni la producción v0.2.1.
+
+
+### 15.6 Reanudación y traspaso de trabajo cuando vuelvan los modelos externos
+
+Cuando ChatGPT o Claude vuelvan a estar disponibles, O&C debe poder informarles de forma estructurada sobre todo el trabajo realizado durante su ausencia y preparar una reanudación segura. La continuidad no debe depender de que el usuario reconstruya manualmente lo ocurrido ni de que los modelos recuerden conversaciones que no presenciaron.
+
+El informe o paquete de reanudación debe incluir, según corresponda:
+- objetivo original y principios/instrucciones del usuario aplicables;
+- tareas aprobadas y criterios de aceptación;
+- cambios realizados por O&C, con archivos afectados y motivos;
+- decisiones tomadas y alternativas descartadas;
+- código generado o modificado y su procedencia;
+- pruebas ejecutadas, entorno, resultados y evidencias;
+- errores encontrados, intentos de corrección y resultados;
+- asuntos pendientes, bloqueos, riesgos e incertidumbres;
+- estado de versiones, copias y posibilidad de restauración;
+- qué acciones todavía requieren aprobación del usuario.
+
+Al regresar, ChatGPT y Claude podrán revisar el informe, inspeccionar los cambios y contrastarlos entre sí y con los principios del proyecto. Deben poder señalar errores, proponer mejoras y continuar la implementación de las ideas e instrucciones que el usuario haya planteado y aprobado.
+
+O&C debe mantener una bitácora cronológica y un estado de trabajo actualizado para evitar pérdida de contexto. El paquete debe ser exportable y comprensible por distintos modelos, sin depender de un proveedor concreto. Solo se compartirán archivos o datos del proyecto necesarios y autorizados.
+
+**Regla de control:** la revisión de los modelos externos no convierte automáticamente en aprobados los cambios autónomos de O&C. Los cambios deben quedar identificados y revisables; cualquier modificación posterior de archivos reales, cambio de alcance o publicación seguirá requiriendo las autorizaciones establecidas por el usuario.
+
+**Objetivo:** que el trabajo sea continuo entre O&C, ChatGPT y Claude. O&C avanza cuando los modelos no están disponibles; cuando regresan, les entrega el contexto y las evidencias para que los tres puedan aprender de lo ocurrido y continuar desarrollando las ideas del usuario sin perder los principios que gobiernan el proyecto.
+
+**Estado:** requisito de diseño futuro, todavía no implementado ni probado como flujo automatizado.
