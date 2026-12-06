@@ -303,4 +303,4 @@ No se ha probado llenar físicamente el almacenamiento ni apagar el teléfono en
 
 ### Estado de entrega
 
-La rama `candidate/v0.3.0-clean` contiene el candidato revisado y documentado. La comparación actual con `main` indica **54 commits por delante y 0 por detrás**. Esto no significa que esté publicada: no se ha fusionado con `main`, GitHub Pages no se ha actualizado y v0.2.1 sigue siendo producción. La publicación requiere aprobación explícita del usuario.
+La rama `candidate/v0.3.0-clean` contiene el candidato revisado y documentado. La comparación vigente con `main` indica que la candidata está por delante y **0 commits por detrás**. El número de commits adelantados cambia con cada actualización documental y debe consultarse directamente en GitHub. Esto no significa que esté publicada: no se ha fusionado con `main`, GitHub Pages no se ha actualizado y v0.2.1 sigue siendo producción. La publicación requiere aprobación explícita del usuario.
