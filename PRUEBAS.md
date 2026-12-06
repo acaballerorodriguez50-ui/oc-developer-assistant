@@ -196,3 +196,12 @@ Se ejecutó una prueba automatizada adicional sobre la interfaz, no solo sobre l
 Después se generó una copia ZIP de esa versión mediante la API de la aplicación y se inyectó como archivo sintético en el control `#zi`: el manejador de la interfaz importó la copia y creó la versión #2. Finalmente se inyectó el mismo ZIP en `#vi`: el manejador de comprobación lo aceptó y mostró que coincidía con la versión #1. Resultado: **3 flujos de interfaz superados** (añadir archivo, recuperar ZIP y comprobar copia guardada). La pantalla terminó mostrando 2 versiones y 1 archivo en la última.
 
 **Alcance:** la prueba ejercita los manejadores `change` y la lógica de la interfaz con objetos `File` sintéticos en Chromium; no abre el selector nativo del sistema ni demuestra la descarga física del archivo en Descargas. La prueba con selector real y archivo descargado continúa reservada para Android.
+
+
+### Prueba adicional de acciones del Centro de Proyectos (Chromium aislado, 2026-12-06)
+
+Se ejercitó la interfaz de extremo a extremo con un proyecto desechable: crear videojuego, abrir su tarjeta, añadir dos versiones distintas, marcar dos versiones para comparar, ejecutar «Comparar dos versiones», restaurar una versión anterior y volver a «Mis proyectos».
+
+Resultados observados: el comparador informó correctamente `#1 → #2` y `Añadidos: b.txt`; la restauración creó el punto de restauración previo y una nueva versión (el proyecto pasó de 2 a 4 versiones), conservando el contenido esperado; el resumen de la tarjeta se actualizó a 4 versiones y 1 archivo en la última; el botón «Volver a Mis proyectos» regresó al listado y el proyecto siguió visible. **Todos los pasos de esta secuencia pasaron.**
+
+La prueba usó `prompt` y `confirm` simulados para no bloquear la automatización, y datos desechables en un perfil aislado. No sustituye la prueba táctil en Android ni comprueba el selector nativo del sistema.
