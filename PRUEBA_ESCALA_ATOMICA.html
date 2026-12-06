@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prueba de escala con transacción atómica · O&C v0.3.0</title>
+<style>
+:root{color-scheme:dark;font:16px system-ui;background:#171311;color:#f4eee9}body{max-width:760px;margin:auto;padding:20px}
+h1{font-size:1.35rem}p{line-height:1.5}.card{background:#28211d;border:1px solid #554238;border-radius:12px;padding:16px;margin:14px 0}
+button{font:inherit;padding:13px 18px;border:0;border-radius:9px;background:#c47b4b;color:#160f0c;font-weight:700}
+button:disabled{opacity:.5}#log{white-space:pre-wrap;overflow-wrap:anywhere;background:#100e0d;padding:14px;border-radius:9px;min-height:180px}
+.small{font-size:.9rem;color:#c7b9b0}.ok{color:#8fdb9a}.bad{color:#ff9b8e}
+</style>
+<h1>Prueba aislada de escala — O&C Developer Assistant v0.3.0</h1>
+<div class="card">
+<p>Esta prueba crea una base de datos temporal independiente. No abre, modifica ni borra tus proyectos reales. Al terminar intenta borrar únicamente esa base temporal.</p>
+<p><b>Qué comprobará:</b> 120 versiones en un proyecto, lectura de versiones antiguas y recientes, un segundo proyecto con 40 archivos, resúmenes y separación entre proyectos.</p>
+<p class="small">Carga estimada de datos de prueba: alrededor de 1,3 MB. No usa los archivos de Óxido y Ceniza.</p>
+<button id="start">Iniciar prueba aislada</button>
+<button id="cancel" disabled>Cancelar prueba</button>
+</div>
+<div class="card"><b>Resultado</b><pre id="log">Esperando para comenzar…</pre></div>
+<script type="module">
+import * as db from './db.js';
+import * as V from './vcs.js';
+const $=id=>document.getElementById(id);
+let stop=false,running=false;
+const say=s=>{$('log').textContent+=s+'\n'};
+const bytes=(size,seed)=>{const a=new Uint8Array(size);let x=seed>>>0;for(let i=0;i<size;i++){x=(x*1664525+1013904223)>>>0;a[i]=x>>>24}return a};
+const equal=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+$('start').onclick=async()=>{
+ if(running)return;running=true;stop=false;$('start').disabled=true;$('cancel').disabled=false;$('log').textContent='';
+ const name='oc-selftest-scale-atomic-v030-'+crypto.randomUUID();
+ let passed=0;
+ const check=(ok,label)=>{if(!ok)throw Error('FALLÓ: '+label);passed++;say('✔ '+label)};
+ try{
+  // El identificador aleatorio evita colisiones; no hace falta enumerar ni borrar bases de otras sesiones.
+  db.use(name);
+   if(typeof V.dbName!=='function'||typeof V.dbInstance!=='function'||V.dbInstance()!==db.instanceId()||V.dbName()!==db.dbName())throw Error('AISLAMIENTO RECHAZADO: la prueba se detuvo antes de acceder a proyectos.');
+  const p1=await V.newProject('Proyecto de escala A');
+  const files=Object.create(null);
+  for(let i=0;i<24;i++)files['assets/recurso-'+String(i).padStart(2,'0')+'.bin']=bytes(8192,100+i);
+  let latest=null;
+  for(let n=1;n<=120;n++){
+   if(stop)throw Error('Prueba cancelada por el usuario');
+   files['assets/recurso-00.bin']=bytes(8192,10000+n);
+   latest=await V.commit(p1.id,files,'Prueba de escala '+n);
+   if(n%20===0){say('… '+n+'/120 versiones guardadas');await new Promise(r=>setTimeout(r,0))}
+  }
+  const snaps=await V.snaps(p1.id);
+  check(snaps.length===120,'Se guardaron 120 versiones');
+  check(snaps.every((s,i)=>s.n===i+1),'Numeración continua del 1 al 120');
+  const first=await V.read(snaps[0].id),last=await V.read(latest.id);
+  check(equal(first['assets/recurso-00.bin'],bytes(8192,10001)),'La primera versión conserva su contenido original');
+  check(equal(last['assets/recurso-00.bin'],bytes(8192,10120)),'La versión 120 conserva el contenido más reciente');
+  check(Object.keys(last).length===24,'La última versión conserva los 24 archivos');
+  const p2=await V.newProject('Proyecto de escala B'),filesB=Object.create(null);
+  for(let i=0;i<40;i++)filesB['datos/archivo-'+String(i).padStart(2,'0')+'.bin']=bytes(8192,500+i);
+  const s2=await V.commit(p2.id,filesB,'Proyecto con muchos archivos');
+  const readB=await V.read(s2.id);
+  check(Object.keys(readB).length===40,'El segundo proyecto conserva sus 40 archivos');
+  check((await V.snaps(p2.id)).length===1,'El segundo proyecto mantiene su historial independiente');
+  check((await V.snaps(p1.id)).length===120,'El primer proyecto conserva sus 120 versiones');
+  const summaries=await V.summaries();
+  check(summaries.find(x=>x.id===p1.id)?.versions===120,'El resumen informa 120 versiones en el proyecto A');
+  check(summaries.find(x=>x.id===p2.id)?.files===40,'El resumen informa 40 archivos en el proyecto B');
+  check(Object.keys(await V.read(snaps[59].id)).length===24,'Una versión intermedia se puede leer correctamente');
+  say('\nRESULTADO: '+passed+' comprobaciones superadas.');
+  say('La prueba no mide almacenamiento lleno real ni rendimiento de proyectos de tamaño extremo.');
+ }catch(e){say('\n'+(stop?'CANCELADA':'ERROR')+': '+(e?.message||e))}
+ finally{
+  try{await db.drop();say('✔ Base temporal eliminada')}catch(e){say('⚠ No se pudo confirmar la eliminación automática: '+e.message+' — no continúes; informa de este resultado.')}
+  running=false;$('start').disabled=false;$('cancel').disabled=true;
+ }
+};
+$('cancel').onclick=()=>{stop=true;$('cancel').disabled=true;say('Solicitud de cancelación recibida; se detendrá entre versiones y se limpiará la base temporal.')};
+</script></html>
