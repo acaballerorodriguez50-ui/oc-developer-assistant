@@ -99,3 +99,12 @@ Se descargó el código actual de `work/v0.3.0-project-center` y se ejecutó en 
 - Vista adaptable: 320×640 y 360×800 sin desbordamiento horizontal; también se inspeccionó 800×360.
 
 **Alcance y límites:** es una ejecución independiente en navegador de escritorio, no una prueba Android. El service worker no quedó activo en este entorno, por lo que no se validó su instalación/actualización ni el modo sin conexión. La persistencia entre sesiones requiere una segunda ejecución y no se declara comprobada. Aún faltan pruebas reales en Samsung Galaxy A05, instalación PWA, selector de archivos, descargas y verificación de ZIP descargado en el teléfono.
+
+
+### Continuación de pruebas aisladas (segunda sesión)
+
+- Se recargó la aplicación y se repitió el autodiagnóstico. La marca creada en la ejecución anterior fue reconocida como perteneciente a una sesión anterior: **persistencia entre recargas/sesiones del contexto de prueba comprobada**.
+- Se añadió un archivo `hola.txt` al proyecto desechable. La app guardó la versión #1, verificó el contenido y mostró el resumen correcto (1 versión, 1 archivo).
+- Se inició la generación de `Proyecto de prueba aislado_v1.zip`; la app indicó que la copia se generó y que la descarga había comenzado. El navegador automatizado canceló la descarga al finalizar el evento, por lo que **no se pudo verificar un archivo ZIP descargado real**. El estado de copia permaneció correctamente como no comprobado.
+- Intento de registrar `sw.js`: el navegador de automatización devolvió HTTP 404 al flujo interno de registro, aunque la ruta del archivo respondía 200 a una petición fetch ordinaria. Es una limitación del servidor/proxy de pruebas; no permite concluir que el service worker de la app falle. Instalación, activación y funcionamiento offline quedan pendientes en un servidor HTTPS real.
+- No se usaron datos reales ni se tocó la instalación de producción.
