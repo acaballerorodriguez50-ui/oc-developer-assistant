@@ -12,7 +12,7 @@ export async function run(opts={}){const r=[],add=(n,s,d='')=>r.push([n,s,d]);
  // No borrar automáticamente otras bases temporales: podrían pertenecer a otra pestaña o prueba activa.
  // Seleccionar primero una base temporal y comprobar el aislamiento ANTES de cualquier escritura.
  const nm=db.TEMP+crypto.randomUUID().replaceAll('-','');db.use(nm);
- if(typeof V.dbName!=='function'||V.dbName()!==db.dbName()){
+ if(typeof V.dbName!=='function'||typeof V.dbInstance!=='function'||V.dbInstance()!==db.instanceId()||V.dbName()!==db.dbName()){
   // La guardia puede fallar precisamente porque hay dos instancias del módulo.
   // Restaurar aquí la instancia usada por la interfaz antes de salir.
   db.use('oc-assistant');
