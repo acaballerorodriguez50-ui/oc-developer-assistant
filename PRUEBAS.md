@@ -108,3 +108,15 @@ Se descargó el código actual de `work/v0.3.0-project-center` y se ejecutó en 
 - Se inició la generación de `Proyecto de prueba aislado_v1.zip`; la app indicó que la copia se generó y que la descarga había comenzado. El navegador automatizado canceló la descarga al finalizar el evento, por lo que **no se pudo verificar un archivo ZIP descargado real**. El estado de copia permaneció correctamente como no comprobado.
 - Intento de registrar `sw.js`: el navegador de automatización devolvió HTTP 404 al flujo interno de registro, aunque la ruta del archivo respondía 200 a una petición fetch ordinaria. Es una limitación del servidor/proxy de pruebas; no permite concluir que el service worker de la app falle. Instalación, activación y funcionamiento offline quedan pendientes en un servidor HTTPS real.
 - No se usaron datos reales ni se tocó la instalación de producción.
+
+
+### Service worker y arranque sin conexión: prueba localhost completada
+
+En una prueba posterior sobre `http://127.0.0.1:8765/` (localhost seguro y aislado), una vez incorporados los iconos reales del repositorio:
+
+- El service worker `sw.js` se instaló y activó correctamente; quedó controlando la página.
+- Se creó la caché `oc-dev-0.3.0` con los diez recursos previstos: raíz, `index.html`, `manifest.json`, `app.js`, `db.js`, `vcs.js`, `zip.js`, `selftest.js`, `icon-192.png` e `icon-512.png`. Los diez elementos devolvieron respuesta 200 desde Cache Storage.
+- Con la conexión del navegador desactivada, se recargó la aplicación y la pantalla «Mis proyectos» volvió a mostrarse. Esto confirma navegación offline básica en este Chromium aislado.
+- Se inició la exportación del ZIP de un proyecto de prueba. La aplicación informó «Copia generada y descarga iniciada», pero el navegador de automatización canceló la descarga (failure: canceled). La aplicación mantuvo correctamente la copia como «sin comprobar». **No se considera una descarga ni un ZIP externo verificado.**
+
+Esta prueba valida la instalación del service worker y el arranque offline básico en localhost. No sustituye GitHub Pages HTTPS ni el Samsung A05. El proxy de automatización canceló la descarga, por lo que queda pendiente verificar el ZIP descargado y reimportarlo/verificarlo.
