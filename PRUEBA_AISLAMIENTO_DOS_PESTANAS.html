@@ -41,7 +41,7 @@ const dbName=db.TEMP+'tab-isolation-'+runId+'-'+tabId.slice(0,8);
 let pid=null,sid=null,armed=false,started=false,leader=false,cleaned=false;
 const armedTabs=new Set();
 function status(s){$('status').textContent=s}
-function line(s){$('out').textContent+='\\n'+s}
+function line(s){$('out').textContent+='\n'+s}
 function maybeStart(){
  if(armedTabs.size>=2&&!started&&[...armedTabs].sort()[0]===tabId){
   started=true;leader=true;status('Esta pestaña coordina la prueba.');line('Se detectaron dos pestañas preparadas.');deleteOwn();
