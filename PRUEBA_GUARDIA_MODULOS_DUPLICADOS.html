@@ -1,0 +1,25 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prueba de guardia de módulos · O&C</title>
+<style>body{font:16px system-ui;max-width:680px;margin:auto;padding:20px;background:#171311;color:#f4eee9}section{background:#28211d;padding:16px;border-radius:12px;margin:14px 0}button{padding:13px 18px;font:inherit;border:0;border-radius:9px;background:#c47b4b;color:#160f0c;font-weight:700}pre{white-space:pre-wrap;background:#100e0d;padding:14px;border-radius:9px}</style>
+<h2>Prueba de protección ante módulos duplicados</h2><section><p>Esta prueba reproduce deliberadamente el problema antiguo: importa una segunda copia de db.js con un parámetro de URL. No crea proyectos ni guarda datos.</p><button id="go">Comprobar protección</button></section><section><b>Resultado</b><pre id="out">Esperando…</pre></section>
+<script type="module">
+import * as dbMain from './db.js';
+import * as dbDuplicated from './db.js?guard-regression=1';
+import * as V from './vcs.js';
+const $=document.getElementById('out');
+document.getElementById('go').onclick=()=>{
+ const original=dbDuplicated.dbName(),temp=dbDuplicated.TEMP+'guard-'+crypto.randomUUID().replaceAll('-','');
+ dbDuplicated.use(temp);
+ const detected=typeof V.dbInstance==='function'&&V.dbInstance()!==dbDuplicated.instanceId()&&V.dbName()!==dbDuplicated.dbName();
+ dbDuplicated.use('oc-assistant');
+ const restored=dbDuplicated.dbName()==='oc-assistant';
+ const shared=V.dbInstance()===dbMain.instanceId()&&V.dbName()===dbMain.dbName();
+ $.textContent=[
+  (detected?'✔':'✘')+' La instancia duplicada se detectó como distinta',
+  (restored?'✔':'✘')+' La instancia duplicada volvió a oc-assistant',
+  (shared?'✔':'✘')+' La aplicación principal conserva su base original',
+  'Base principal: '+V.dbName(),
+  'Base temporal creada: no; solo se cambió el nombre en memoria',
+  '\nRESULTADO: '+(detected&&restored&&shared?'SUPERADA':'FALLIDA')+' · sin escrituras'
+ ].join('\n');
+};
+</script></html>
