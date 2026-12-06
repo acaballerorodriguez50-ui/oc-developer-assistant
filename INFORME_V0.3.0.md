@@ -171,3 +171,12 @@ Se ejecutó nuevamente `run({ver:'0.3.0'})` sobre la rama actual en Chromium ais
 ### Auditoría estática final de la interfaz (2026-12-06)
 
 Se compararon las referencias literales a elementos del DOM en `app.js` con los identificadores de `index.html`: **31 referencias y 0 identificadores ausentes**. El HTML contiene 32 identificadores. Los 13 botones declarados directamente en HTML tienen identificador. Se comprobó que la aplicación registra el service worker mediante ruta relativa `sw.js` y declara el manifiesto `manifest.json`, coherente con su publicación bajo una subruta. Sintaxis Node comprobada nuevamente: `app.js`, `vcs.js`, `selftest.js` y `sw.js`, **4/4 correctos**. Esta revisión estática no sustituye la interacción real con todos los controles en Android.
+
+
+### Prueba de flujos reales del selector de archivos en la interfaz (Chromium aislado, 2026-12-06)
+
+Se ejecutó una prueba automatizada adicional sobre la interfaz, no solo sobre las funciones internas. Se creó un proyecto desechable desde «Crear videojuego», se abrió su tarjeta y se disparó el `change` real del control `#fi` con un archivo sintético `hello.txt`. La interfaz guardó la versión #1 y mostró «Añadidos (1): hello.txt».
+
+Después se generó una copia ZIP de esa versión mediante la API de la aplicación y se inyectó como archivo sintético en el control `#zi`: el manejador de la interfaz importó la copia y creó la versión #2. Finalmente se inyectó el mismo ZIP en `#vi`: el manejador de comprobación lo aceptó y mostró que coincidía con la versión #1. Resultado: **3 flujos de interfaz superados** (añadir archivo, recuperar ZIP y comprobar copia guardada). La pantalla terminó mostrando 2 versiones y 1 archivo en la última.
+
+**Alcance:** la prueba ejercita los manejadores `change` y la lógica de la interfaz con objetos `File` sintéticos en Chromium; no abre el selector nativo del sistema ni demuestra la descarga física del archivo en Descargas. La prueba con selector real y archivo descargado continúa reservada para Android.
