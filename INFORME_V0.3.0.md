@@ -80,3 +80,10 @@ Primero hay que repetir las pruebas de escritorio después de las correcciones a
 
 ## Siguiente paso real
 Probarla en el Samsung. Hasta entonces no la declaro terminada.
+
+
+## Ejecución independiente posterior a las correcciones (2026-12-06)
+
+En un Chromium 158 aislado: sintaxis Node.js correcta en 6/6 archivos JavaScript principales; autodiagnóstico actual **72 superadas, 0 fallidas, 1 aviso y 2 no comprobadas (75 en total)**. La prueba de interfaz creó un proyecto desechable, lo abrió, regresó a la lista y confirmó que seguía allí tras recargar. No hubo errores JavaScript y no hubo desbordamiento horizontal en 320×640 ni 360×800. El caso de copia entre proyectos gemelos superó el autodiagnóstico.
+
+El aviso corresponde a almacenamiento persistente no concedido. Las dos comprobaciones pendientes son persistencia entre sesiones y service worker; este último no se activó en el navegador de prueba. Por tanto, no se validó funcionamiento offline ni ciclo de actualización del service worker. Esta ejecución no sustituye la prueba en Samsung Galaxy A05, ni comprueba selector/descarga de archivos en Android.
