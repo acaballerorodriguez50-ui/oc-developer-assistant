@@ -1,9 +1,9 @@
-<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Reprueba transacción atómica · O&C</title>
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prueba de transacción atómica · O&C</title>
 <style>body{font:16px system-ui;max-width:720px;margin:auto;padding:20px;background:#171311;color:#f4eee9}section{background:#28211d;padding:16px;border-radius:12px;margin:14px 0}button{padding:13px 18px;font:inherit;border:0;border-radius:9px;background:#c47b4b;color:#160f0c;font-weight:700}pre{white-space:pre-wrap;background:#100e0d;padding:14px;border-radius:9px}</style>
-<h2>Reprueba de guardado atómico</h2><section><p>Esta página fuerza una nueva carga del módulo de versiones actualizado. Usa una base temporal y no toca tus proyectos.</p><button id="go">Iniciar prueba</button></section><section><b>Resultado</b><pre id="out">Esperando…</pre></section>
+<h2>Prueba de guardado atómico</h2><section><p>Esta página comprueba los módulos compartidos sin parámetros de revisión. Usa una base temporal y no toca tus proyectos.</p><button id="go">Iniciar prueba</button></section><section><b>Resultado</b><pre id="out">Esperando…</pre></section>
 <script type="module">
-import * as db from './db.js?revision=atomic-abort-1';
-import * as V from './vcs.js?revision=bee66d6d2c8947ab7ccef464713116a7b39b26e1';
+import * as db from './db.js';
+import * as V from './vcs.js';
 const $=id=>document.getElementById(id),say=t=>$('out').textContent+=t+'\n';
 const keys=async name=>new Promise((res,rej)=>{const q=indexedDB.open(name,2);q.onsuccess=()=>{const d=q.result,t=d.transaction('blobs','readonly'),r=t.objectStore('blobs').getAllKeys();r.onsuccess=()=>{const a=r.result;d.close();res(a)};r.onerror=()=>{d.close();rej(r.error)}};q.onerror=()=>rej(q.error)});
 $('go').onclick=async()=>{$('go').disabled=true;$('out').textContent='';const name='oc-selftest-atomic-v030-'+crypto.randomUUID();try{
