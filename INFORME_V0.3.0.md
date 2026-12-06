@@ -87,3 +87,8 @@ Probarla en el Samsung. Hasta entonces no la declaro terminada.
 En un Chromium 158 aislado: sintaxis Node.js correcta en 6/6 archivos JavaScript principales; autodiagnóstico actual **72 superadas, 0 fallidas, 1 aviso y 2 no comprobadas (75 en total)**. La prueba de interfaz creó un proyecto desechable, lo abrió, regresó a la lista y confirmó que seguía allí tras recargar. No hubo errores JavaScript y no hubo desbordamiento horizontal en 320×640 ni 360×800. El caso de copia entre proyectos gemelos superó el autodiagnóstico.
 
 El aviso corresponde a almacenamiento persistente no concedido. Las dos comprobaciones pendientes son persistencia entre sesiones y service worker; este último no se activó en el navegador de prueba. Por tanto, no se validó funcionamiento offline ni ciclo de actualización del service worker. Esta ejecución no sustituye la prueba en Samsung Galaxy A05, ni comprueba selector/descarga de archivos en Android.
+
+
+### Pruebas adicionales aisladas (segunda sesión)
+
+La marca de persistencia creada en la primera ejecución fue reconocida tras recargar y repetir el autodiagnóstico. Se añadió `hola.txt`: se guardó y verificó la versión #1 con 1 archivo. Se inició la generación de ZIP, pero el navegador de automatización canceló la descarga; no se pudo verificar el archivo descargado y la app lo dejó correctamente como no comprobado. El registro del service worker no pudo completarse porque el proxy de automatización respondió 404 al mecanismo de registro; requiere validación posterior en HTTPS real. Sin acceso a datos de producción.
