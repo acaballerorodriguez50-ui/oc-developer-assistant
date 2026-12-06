@@ -92,3 +92,15 @@ El aviso corresponde a almacenamiento persistente no concedido. Las dos comproba
 ### Pruebas adicionales aisladas (segunda sesión)
 
 La marca de persistencia creada en la primera ejecución fue reconocida tras recargar y repetir el autodiagnóstico. Se añadió `hola.txt`: se guardó y verificó la versión #1 con 1 archivo. Se inició la generación de ZIP, pero el navegador de automatización canceló la descarga; no se pudo verificar el archivo descargado y la app lo dejó correctamente como no comprobado. El registro del service worker no pudo completarse porque el proxy de automatización respondió 404 al mecanismo de registro; requiere validación posterior en HTTPS real. Sin acceso a datos de producción.
+
+
+### Service worker: instalación y arranque offline en localhost
+
+En una prueba posterior sobre `http://127.0.0.1:8765/` (localhost seguro y aislado), una vez incorporados los iconos reales del repositorio:
+
+- El service worker `sw.js` se instaló y activó correctamente; quedó controlando la página.
+- Se creó la caché `oc-dev-0.3.0` con los diez recursos previstos: raíz, `index.html`, `manifest.json`, `app.js`, `db.js`, `vcs.js`, `zip.js`, `selftest.js`, `icon-192.png` e `icon-512.png`. Los diez elementos devolvieron respuesta 200 desde Cache Storage.
+- Con la conexión del navegador desactivada, se recargó la aplicación y la pantalla «Mis proyectos» volvió a mostrarse. Esto confirma navegación offline básica en este Chromium aislado.
+- Se inició la exportación del ZIP de un proyecto de prueba. La aplicación informó «Copia generada y descarga iniciada», pero el navegador de automatización canceló la descarga (failure: canceled). La aplicación mantuvo correctamente la copia como «sin comprobar». **No se considera una descarga ni un ZIP externo verificado.**
+
+Esta prueba valida la instalación del service worker y el arranque offline básico en localhost. No sustituye GitHub Pages HTTPS ni el Samsung A05. El proxy de automatización canceló la descarga, por lo que queda pendiente verificar el ZIP descargado y reimportarlo/verificarlo.
