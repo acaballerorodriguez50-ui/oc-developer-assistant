@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>O&C · Prueba aislada de interrupciones</title>
+<style>
+:root{color-scheme:dark;font:16px/1.5 system-ui,sans-serif;background:#17130f;color:#eee0c2}
+body{max-width:720px;margin:auto;padding:18px}h1{font-size:1.35rem;color:#d9954d}
+section{background:#2a221a;border:1px solid #60472e;border-radius:12px;padding:14px;margin:12px 0}
+button{display:block;width:100%;min-height:50px;margin:8px 0;padding:10px;border-radius:9px;border:1px solid #b87936;background:#4a3522;color:#fff0d4;font:inherit}
+button:disabled{opacity:.45}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#17130f;padding:12px;border-radius:8px;font-size:13px}
+.good{color:#9fda9f}.warn{color:#ffd27d}.bad{color:#ff9999}
+</style>
+</head>
+<body>
+<h1>O&C · Prueba de recuperación con transacción atómica</h1>
+<section>
+<strong>Prueba segura: no utiliza la base de datos de la aplicación ni tus proyectos reales.</strong>
+<p>Crea una base temporal independiente con prefijo <code>oc-selftest-</code>. Simula fallos de escritura controlados y comprueba que las operaciones incompletas no creen versiones parciales. También simula una marca de operación abandonada de una sesión anterior.</p>
+<p><strong>No apagues el teléfono, no llenes el almacenamiento y no cierres Chrome durante la prueba.</strong></p>
+<p id="status">Preparando entorno…</p>
+</section>
+<section>
+<p><strong>Pasos:</strong></p>
+<ol>
+<li>Abre esta página en una sola pestaña de Chrome.</li>
+<li>Espera a que diga «Base temporal lista».</li>
+<li>Pulsa «Ejecutar pruebas» y espera el resultado.</li>
+<li>Cuando termine, pulsa «Eliminar datos temporales».</li>
+</ol>
+<button id="run" disabled>Ejecutar pruebas</button>
+<button id="cleanup" disabled>Eliminar datos temporales</button>
+</section>
+<section><strong>Resultado</strong><pre id="out">Esperando…</pre></section>
+<script type="module">
+import * as db from './db.js';
+import * as V from './vcs.js';
+const $=id=>document.getElementById(id);
+const enc=new TextEncoder(),dec=new TextDecoder();
+const runId=crypto.randomUUID().replaceAll('-','');
+const dbName=db.TEMP+'interrupt-'+runId;
+let pid=null,running=false,done=false;
+const results=[];
+function status(s){$('status').textContent=s}
+function line(s){$('out').textContent=results.join('\n')+'\n'+s}
+function record(name,ok,detail=''){results.push((ok?'SUPERADA: ':'FALLIDA: ')+name+(detail?' — '+detail:''));$('out').textContent=results.join('\n')}
+function assert(name,condition,detail=''){record(name,!!condition,detail);if(!condition)throw Error(name)}
+async function init(){
+ db.use(dbName);
+  if(typeof V.dbName!=='function'||V.dbName()!==db.dbName())throw Error('AISLAMIENTO RECHAZADO: la prueba se detuvo antes de acceder a proyectos.');
+ const p=await V.newProject('PRUEBA DESECHABLE '+runId.slice(0,6));pid=p.id;
+ status('Base temporal lista. Puedes ejecutar las pruebas.');
+ $('run').disabled=false;$('cleanup').disabled=false;
+ $('out').textContent='Base: '+dbName+'\nProyecto temporal creado.\nNingún proyecto real será utilizado.';
+}
+async function run(){
+ if(running||done)return;running=true;$('run').disabled=true;results.length=0;$('out').textContent='Iniciando…';
+ try{
+  const baseline=await V.commit(pid,{'base.txt':enc.encode('contenido original')},'Versión inicial de prueba');
+  assert('Se creó una versión inicial',baseline.n===1,'versión #'+baseline.n);
+
+  const a=enc.encode('contenido temporal A'),b=enc.encode('contenido temporal B');
+  const ha=await V.sha(a),hb=await V.sha(b);
+  let failed=false;
+  try{db.inject(2);await V.commit(pid,{'fallo-a.txt':a,'fallo-b.txt':b},'Debe fallar dentro de la transacción de archivos')}
+  catch(e){failed=true;record('El fallo simulado fue detectado',true,e.message)}
+  db.inject(0);
+  assert('La escritura interrumpida no dejó el primer archivo parcial',!(await db.get('blobs',ha)),'primer bloque ausente');
+  assert('La escritura interrumpida no dejó el segundo archivo parcial',!(await db.get('blobs',hb)),'segundo bloque ausente');
+  assert('La interrupción no creó una versión', (await V.snaps(pid)).length===1,'sigue existiendo solo la versión inicial');
+  assert('El proyecto original sigue legible',dec.decode((await V.read(baseline.id))['base.txt'])==='contenido original');
+
+  const c=enc.encode('contenido para fallo de versión');
+  let snapFailed=false;
+  try{db.inject(2);await V.commit(pid,{'fallo-version.txt':c},'Debe fallar al crear la versión')}
+  catch(e){snapFailed=true;record('El fallo al guardar la versión fue detectado',true,e.message)}
+  db.inject(0);
+  const afterFail=await V.snaps(pid),project= (await V.projects()).find(x=>x.id===pid);
+  assert('No quedó una versión incompleta',snapFailed&&afterFail.length===1,'solo permanece #1');
+  assert('El contador del proyecto no avanzó parcialmente',project.seq===1,'contador '+project.seq);
+  assert('La versión anterior conserva su contenido',dec.decode((await V.read(baseline.id))['base.txt'])==='contenido original');
+
+  const retry=await V.commit(pid,{'fallo-version.txt':c},'Reintento después del fallo simulado');
+  assert('Se pudo reintentar el guardado',retry.n===2,'nueva versión #'+retry.n);
+  assert('La secuencia final no tiene huecos',(await V.snaps(pid)).map(s=>s.n).join(',')==='1,2','versiones 1 y 2');
+
+  const now=Date.now();
+  await db.tx(['meta'],o=>Promise.all([
+   o.meta.put({k:'test-stale-'+runId,op:'restore',pid,sid:baseline.id,st:'start',t:now-60000,boot:'sesion-anterior-simulada'}),
+   o.meta.put({k:'test-recent-'+runId,op:'restore',pid,sid:retry.id,st:'start',t:now-5000,boot:'sesion-anterior-simulada'})
+  ]));
+  const recovered=await V.recover();
+  const stale=await db.get('meta','test-stale-'+runId),recent=await db.get('meta','test-recent-'+runId);
+  assert('Se detectó la operación abandonada de una sesión anterior',recovered===1,'marcas recuperadas: '+recovered);
+  assert('La operación antigua quedó marcada como interrumpida',stale.st==='interrupted','estado: '+stale.st);
+  assert('No se marcó como interrumpida una operación demasiado reciente',recent.st==='start','estado: '+recent.st);
+  assert('Las versiones siguen siendo legibles tras la recuperación',(await V.read(retry.id))['fallo-version.txt'] instanceof Uint8Array);
+
+  done=true;status('PRUEBAS TERMINADAS. Revisa el resultado y elimina los datos temporales.');
+  record('RESULTADO GLOBAL',results.every(x=>x.startsWith('SUPERADA: ')),'todas las comprobaciones registradas');
+ }catch(e){
+  status('La prueba se detuvo. No continúes con más escrituras.');
+  record('ERROR GENERAL',false,e&&e.message?e.message:String(e));
+ }finally{running=false;$('run').disabled=done}
+}
+$('run').onclick=run;
+$('cleanup').onclick=async()=>{
+ if(running){alert('Espera a que termine la prueba.');return}
+ if(!confirm('Se eliminará únicamente la base temporal '+dbName+'. ¿Continuar?'))return;
+ try{await db.close();await db.dropTemp(dbName);status('Limpieza completada.');$('out').textContent+='\n\nLIMPIEZA COMPLETADA: base temporal eliminada.';$('cleanup').disabled=true;$('run').disabled=true}
+ catch(e){status('No se pudo eliminar la base temporal.');record('Limpieza',false,e.message)}
+};
+init().catch(e=>{status('No se pudo preparar la prueba.');record('Preparación',false,e.message)});
+</script>
+</body></html>
