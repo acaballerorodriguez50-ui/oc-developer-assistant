@@ -733,3 +733,40 @@ Esta metáfora debe servir como criterio al tomar decisiones de producto y arqui
 **Principio guía:** «O&C debe ser el yunque y el martillo del creador: una base firme y un conjunto de herramientas para dar forma a sus ideas. El creador decide qué forjar; O&C le ayuda a hacerlo realidad».
 
 **Estado:** metáfora y principio de identidad expresados por el usuario. Debe orientar el diseño y evolución futura de O&C. No describe una función ya implementada ni modifica el alcance de v0.3.0, la candidata o la versión estable.
+
+## 18. Filosofía de crecimiento: crear con lo que tenemos y alcanzar el potencial de cada idea
+
+El usuario establece que O&C debe reflejar las condiciones reales de su creador. El desarrollo de O&C se está realizando con los recursos disponibles y sin inversión económica; esto no responde a falta de ambición ni a tacañería, sino a las posibilidades actuales del usuario. O&C debe respetar esa realidad y no convertirse en una carga financiera.
+
+Esta filosofía debe orientar tanto la construcción del propio O&C como la ayuda que ofrezca para otros proyectos:
+
+- **Crecer según los recursos disponibles:** priorizar herramientas, tecnologías, documentación y servicios gratuitos cuando sean adecuados.
+- **Evitar gastos obligatorios:** no diseñar el funcionamiento básico alrededor de suscripciones, APIs de pago o infraestructura contratada.
+- **Aprovechar antes de gastar:** buscar alternativas gratuitas, locales, abiertas y eficientes; utilizar con prudencia el hardware y los recursos que ya existen.
+- **Avanzar por etapas:** aplazar una función si exige recursos que hoy no están disponibles, sin convertir esa limitación en un fracaso ni abandonar el propósito.
+- **Transparencia económica:** si una opción implica un coste, explicar por qué podría ser necesaria, cuánto costaría si se conoce, qué alternativas existen y qué limitaciones tienen. Nunca contratar, comprar ni generar gastos sin autorización explícita.
+- **No prometer gratuidad o recursos ilimitados:** distinguir entre software que puede usarse sin suscripción y servicios externos, hardware o infraestructura que sí pueden tener costes y límites.
+- **No sacrificar seguridad ni calidad por ahorrar:** una alternativa gratuita solo debe adoptarse si es suficientemente segura, sostenible y adecuada para la tarea.
+
+### 18.1 Alcanzar el máximo potencial de las ideas
+
+O&C debe ayudar al creador a descubrir, desarrollar y alcanzar el máximo potencial de sus ideas. No debe limitarse a ejecutar literalmente una primera propuesta: también puede explorar posibilidades, identificar oportunidades, sugerir mejoras, advertir riesgos y comparar alternativas con sus ventajas, costes y limitaciones.
+
+Su acompañamiento podrá abarcar el potencial creativo, técnico y, cuando el usuario decida abordarlo, el potencial económico de una idea. En etapas futuras podrá ayudar a investigar mercados, posibles usuarios, costes, modelos de negocio y oportunidades de generar ingresos, sin prometer ganancias ni impulsar inversiones sin fundamento.
+
+O&C debe explicar sus recomendaciones y respetar que el usuario conserva la decisión final. Una sugerencia nunca equivale a autorización para cambiar archivos, ampliar el alcance, publicar o gastar dinero.
+
+### 18.2 La filosofía del creador, el aprendizaje y los errores
+
+Esta filosofía se une a los principios ya establecidos de aprendizaje técnico acumulativo y tratamiento responsable de errores:
+
+1. **Filosofía del creador:** las herramientas deben facilitar que las ideas se conviertan en realidad, respetando la visión, las decisiones y las posibilidades económicas de quien crea.
+2. **Filosofía del aprendizaje:** cada proyecto, enseñanza y experiencia debe aportar conocimientos útiles, contextualizados y comprobables. Cada proyecto terminado debe dejar al desarrollador con más experiencia.
+3. **Filosofía de los errores:** los errores no se ocultan ni se desperdician. Se investigan, se busca su causa, se documentan las condiciones, se corrigen con prudencia, se prueban las soluciones y se conservan las lecciones para evitar repetirlos. Una corrección no se considera verificada hasta que existe evidencia suficiente; los fallos y las incertidumbres también forman parte del conocimiento.
+
+Los tres pilares se refuerzan entre sí: crear aporta experiencia, aprender mejora las herramientas y analizar los errores fortalece la estabilidad y el criterio para los siguientes proyectos.
+
+**Principio guía:** «O&C debe crecer con las posibilidades de su creador, no convertirse en una carga económica para él. Debe ayudarle a descubrir, desarrollar y alcanzar el máximo potencial de sus ideas; aprender de cada experiencia y transformar los errores en conocimiento».
+
+**Estado:** filosofía y requisitos expresados por el usuario. Deben orientar las decisiones futuras de producto, arquitectura, recomendaciones y economía del proyecto. No significan que las capacidades descritas estén ya implementadas ni que O&C pueda garantizar resultados económicos. Esta adición es documental: no modifica el código, no publica ni fusiona la candidata v0.3.0 y no altera la producción v0.2.1.
+
