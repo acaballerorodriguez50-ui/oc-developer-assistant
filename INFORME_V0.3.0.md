@@ -134,3 +134,12 @@ Se descargó la rama de desarrollo en un entorno temporal separado y se ejecutó
 - Offline: al desactivar la red del navegador y recargar, «Mis proyectos» y el proyecto de prueba volvieron a mostrarse.
 
 **Pendiente:** el navegador headless de esta sesión no produjo un archivo en la carpeta de descargas al activar «Copia ZIP». Por tanto, esta ejecución no confirma una descarga externa real ni su relectura mediante el selector. La restauración/selección de un ZIP descargado y las pruebas en GitHub Pages HTTPS y Samsung Galaxy A05 siguen pendientes.
+
+
+### Compatibilidad de datos y ZIP: verificación independiente (2026-12-06)
+
+Se compararon los módulos `db.js` de `main` (v0.2.1) y de esta rama v0.3.0. Ambos conservan `IndexedDB VERSION=2`, el nombre de base `oc-assistant` y los mismos almacenes (`projects`, `snaps`, `blobs`, `log`, `marks`, `backups`, `meta`). No hay una migración adicional v2→v3 en v0.3.0; la migración histórica v1→v2 permanece igual. Esto reduce el riesgo de incompatibilidad de esquema, pero no sustituye una prueba con una copia real de los datos de un teléfono.
+
+En Chromium aislado se generó un ZIP desde una versión de prueba, se leyó de nuevo con el lector ZIP, se comprobó el manifiesto y `confirmBackup` registró la copia como `verified`. La prueba creó después otro proyecto y trató de verificar allí la misma copia: la operación fue rechazada con el mensaje esperado y el segundo proyecto quedó sin copia verificada. El ZIP contenía `files/hola.txt` y `MANIFEST.json` (726 bytes en esta ejecución).
+
+**Alcance:** esta prueba verifica generación/lectura/verificación interna y separación entre proyectos, no el diálogo real de descarga del navegador ni la re-selección desde la carpeta Descargas. Sigue pendiente probar con datos existentes reales de v0.2.1, HTTPS de GitHub Pages y el Samsung Galaxy A05 antes de aprobar la versión.
