@@ -30,10 +30,10 @@ $('go').onclick=async()=>{
  $('go').disabled=true;out.textContent='';
  const urls=[];
  let activeDb=null,activeSelf=null,activeVcs=null;
+ const nonce=unique(),mainName='oc-selftest-guard-main-'+nonce,preName='oc-selftest-occupied-'+nonce,otherName='oc-selftest-other-'+nonce;
  try{
   const [dbSrc,vcsSrc,selfSrc]=await Promise.all([fetchText('db.js'),fetchText('vcs.js'),fetchText('selftest.js')]);
   const zipUrl=new URL('zip.js',location.href).href;
-  const nonce=unique(),mainName='oc-selftest-guard-main-'+nonce;
   const dbCode=()=>dbSrc.replace("let name='oc-assistant',_db=null,failAt=0;",`let name='${mainName}',_db=null,failAt=0;`);
   const makeDb=()=>makeBlob(dbCode());
   const makeVcs=dbUrl=>{
@@ -77,7 +77,6 @@ $('go').onclick=async()=>{
   // 2) Con módulos compartidos, una base temporal preexistente debe bloquear la ejecución.
   const sharedDbUrl=makeDb();urls.push(sharedDbUrl);
   activeDb=await importBlob(sharedDbUrl);
-  const preName='oc-selftest-occupied-'+nonce,otherName='oc-selftest-other-'+nonce;
   activeDb.use(otherName);
   await activeDb.tx(['meta'],o=>o.meta.put({k:'other-sentinel',value:'debe sobrevivir'}));
   await activeDb.close();activeDb.use(mainName);
@@ -94,7 +93,8 @@ $('go').onclick=async()=>{
   const mainRestored=activeSelf.__dbName()===mainName&&activeSelf.__vdbName()===mainName;
   pass(mainRestored,'La base principal aislada se restauró tras el rechazo');
   const preDeleted=await existsDb(preName);
-  pass(preDeleted===false,'La base temporal ocupada se eliminó después de rechazarla',preDeleted===null?'API de listado no disponible': '');
+  if(preDeleted===null)say('⚠ No se pudo comprobar automáticamente la eliminación de la base ocupada: el navegador no ofrece indexedDB.databases().');
+  else pass(preDeleted===false,'La base temporal ocupada se eliminó después de rechazarla');
   activeDb.use(otherName);
   const sentinel=await activeDb.get('meta','other-sentinel');
   pass(sentinel?.value==='debe sobrevivir','La base temporal de otra ejecución permaneció intacta');
@@ -111,7 +111,9 @@ $('go').onclick=async()=>{
   say('Detente aquí y comparte este resultado. No continúes con otras pruebas.');
  }finally{
   try{if(activeSelf){await activeSelf.__closeDb?.();await activeSelf.__closeV?.()}}catch{}
-  try{if(activeDb){await activeDb.close();await activeDb.dropTemp?.(mainName)}}catch{}
+  try{if(activeDb)await activeDb.close()}catch{}
+  try{if(activeSelf){await activeSelf.__closeDb?.();await activeSelf.__closeV?.()}}catch{}
+  for(const n of [preName,otherName,mainName])try{await deleteDb(n)}catch{}
   for(const u of urls)try{URL.revokeObjectURL(u)}catch{}
   $('go').disabled=false;
  }
