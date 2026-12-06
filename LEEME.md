@@ -1,8 +1,8 @@
 # O&C Developer Assistant v0.3.0 (en desarrollo, sin publicar)
 
-> **Rama `work/v0.3.0-project-center`.** Añade el Centro de Proyectos («Mis proyectos»). La versión estable publicada sigue siendo la v0.2.1 de `main`. Informe de esta entrega: `INFORME_V0.3.0.md`. El resto de este documento describe la base v0.2.1.
+> **Rama candidata `candidate/v0.3.0-clean`.** Añade el Centro de Proyectos («Mis proyectos»). La versión estable publicada sigue siendo la v0.2.1 de `main`. Informe de esta entrega: `INFORME_V0.3.0.md`. El resto de este documento describe la base v0.2.1.
 
-Estado: **EN VALIDACIÓN FINAL.** La persona responsable informa que probó la vista previa de v0.3.0 con conexión y sin conexión y que, desde su criterio, funciona correctamente. La rama actual coincide en sus ocho archivos principales con la instantánea probada. No se ha recibido el resultado completo del autodiagnóstico ni el desglose de todas las operaciones realizadas; por ello, no se declara superada toda la batería de pruebas Android. La versión estable publicada sigue siendo v0.2.1. Detalle en `PRUEBAS.md`.
+Estado: **CANDIDATO EN REVISIÓN FINAL; NO PUBLICADO.** La rama `candidate/v0.3.0-clean` contiene el Centro de Proyectos y las correcciones registradas en `CAMBIOS.md`. En Chrome Android, el usuario confirmó 75/75 comprobaciones del autodiagnóstico, protección de almacenamiento concedida, persistencia entre sesiones, pruebas sin conexión y descarga/verificación de ZIP. También superó pruebas aisladas de dos pestañas (20 versiones consecutivas) y recuperación ante interrupciones simuladas (16/16). Estas pruebas cubren escenarios concretos, no todos los navegadores ni un apagado físico. GitHub Pages y `main` siguen en v0.2.1. La publicación requiere aprobación explícita. Consulta `PRUEBAS.md` e `INFORME_V0.3.0.md`.
 
 Versión de estabilización: corrige los hallazgos de la auditoría de v0.2.0 sin quitar funciones ni cambiar la arquitectura. Informe en `AUDITORIA.md`, cambios en `CAMBIOS.md`, pasos en `INSTRUCCIONES.md`.
 
@@ -23,18 +23,16 @@ index.html · app.js · db.js · vcs.js · zip.js · selftest.js · sw.js · man
 - La importación de ZIP solo acepta copias creadas por O&C (sin compresión). ZIP de otros programas: pendiente.
 - Android no deja elegir carpetas: los archivos se añaden sueltos; las carpetas se conservan al importar un ZIP de O&C.
 - Importar una copia ZIP crea una versión nueva; no reconstruye el historial completo.
-- Solo se probó la concurrencia dentro de una pestaña, no entre dos.
+- Se probó concurrencia de dos pestañas en Chrome Android: 20 versiones consecutivas, sin duplicados ni huecos, en ese escenario concreto.
 - El registro de operaciones crece sin límite (sin poda automática).
 - El navegador no confirma que una descarga se guardó: por eso existe "Verificar copia guardada".
 - Cada versión nueva de la app exige cambiar `VER` en `sw.js` para renovar la caché.
 - Sin Git, sin sincronización, sin IA, sin Game Tester (ver arquitectura).
 
-## Probar en Android
-1. Sube los archivos de la carpeta plana al repositorio de GitHub Pages (reemplazando los de v0.2.0; los datos guardados en el navegador se conservan).
-2. Abre la web, pulsa "Actualizar ahora" si aparece, instala la app.
-3. Nuevo proyecto → Proteger almacenamiento → Autodiagnóstico → Copiar resultado.
-4. Guarda 2 versiones, marca una estable, verifica la copia ZIP descargada, activa modo avión y reabre.
-5. Cierra la app por completo, ábrela y repite el autodiagnóstico (la fila de persistencia pasa a ✔ solo si la marca es de otra sesión).
+## Validación Android y publicación
+La persona responsable ya ejecutó en la vista de prueba las comprobaciones descritas en `PRUEBAS.md`, incluidas persistencia, protección, ZIP, modo avión, concurrencia de dos pestañas y recuperación simulada. No es necesario repetirlas sin motivo.
+
+**No subas todavía estos archivos a `main` ni reemplaces GitHub Pages.** La rama candidata no está publicada. La versión estable sigue siendo v0.2.1 y cualquier publicación requiere aprobación explícita.
 
 ## Arquitectura futura (nada de esto existe aún)
 Cada módulo vivirá en `js/modules/<nombre>/` y se registrará en un bus común sin tocar el núcleo (`db`, `vcs`, `zip`). Datos de cada proyecto separados por `pid`.
