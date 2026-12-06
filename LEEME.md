@@ -23,6 +23,7 @@ index.html · app.js · db.js · vcs.js · zip.js · selftest.js · sw.js · man
 - La importación de ZIP solo acepta copias creadas por O&C (sin compresión). ZIP de otros programas: pendiente.
 - Android no deja elegir carpetas: los archivos se añaden sueltos; las carpetas se conservan al importar un ZIP de O&C.
 - Importar una copia ZIP crea una versión nueva; no reconstruye el historial completo.
+- Las copias antiguas de O&C sin `pid` ni `sid` se pueden comprobar por coincidencia de contenido con una versión del proyecto elegido, pero no demuestran por sí solas su procedencia original. Las copias nuevas incluyen esos identificadores.
 - Se probó concurrencia de dos pestañas en Chrome Android: 20 versiones consecutivas, sin duplicados ni huecos, en ese escenario concreto.
 - El registro de operaciones crece sin límite (sin poda automática).
 - El navegador no confirma que una descarga se guardó: por eso existe "Verificar copia guardada".
