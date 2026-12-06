@@ -26,16 +26,20 @@ export async function run(opts={}){const r=[],add=(n,s,d='')=>r.push([n,s,d]);
   const counts=await Promise.all(stores.map(async s=>(await db.all(s)).length));
   occupied=stores.filter((s,i)=>counts[i]!==0);
  }catch(x){
-  try{await db.drop()}catch{}
+  // No borrar una base cuyo contenido no pudimos inspeccionar: podría contener datos útiles.
+  try{await db.close()}catch{}
   db.use('oc-assistant');
   add('Base temporal vacía antes de las pruebas','fail','No se pudo comprobar la base temporal: '+x.message+'. No se ejecutaron pruebas de escritura.');
-  return{rows:r,marker:'No se pudo verificar la base temporal; no se ejecutaron pruebas.',notChecked:NOT_CHECKED};
+  add('Base temporal conservada tras error de lectura','warn','No se eliminó porque no fue posible verificar su contenido.');
+  return{rows:r,marker:'No se pudo verificar la base temporal; no se ejecutaron pruebas y la base se conservó.',notChecked:NOT_CHECKED};
  }
  if(occupied.length){
-  try{await db.drop()}catch{}
+  // Conservar la base ocupada: no podemos asumir que sus datos sean desechables.
+  try{await db.close()}catch{}
   db.use('oc-assistant');
   add('Base temporal vacía antes de las pruebas','fail','Se encontraron datos previos en: '+occupied.join(', ')+'. No se ejecutaron pruebas de escritura.');
-  return{rows:r,marker:'Base temporal no vacía; no se ejecutaron pruebas.',notChecked:NOT_CHECKED};
+  add('Base temporal ocupada conservada','warn','No se borró ningún dato. La base queda disponible para inspección.');
+  return{rows:r,marker:'Base temporal no vacía; no se ejecutaron pruebas y la base se conservó.',notChecked:NOT_CHECKED};
  }
  add('Aislamiento del autodiagnóstico: módulos y base temporal coinciden','ok','Todas las pruebas de escritura se ejecutarán en una base temporal aislada');
  add('Base temporal vacía antes de las pruebas','ok','Las siete áreas de almacenamiento están vacías');
