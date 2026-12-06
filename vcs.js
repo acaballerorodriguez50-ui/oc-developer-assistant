@@ -1,5 +1,5 @@
 // Versiones. Las instantáneas son inmutables (solo se añaden); "estable" es una marca aparte que no se puede quitar.
-import*as db from './db.js?revision=atomic-abort-1';import{zip,unzip,checkPath,checkCollisions,keyOf,nul,LIM}from './zip.js';
+import*as db from './db.js';import{zip,unzip,checkPath,checkCollisions,keyOf,nul,LIM}from './zip.js';
 const enc=new TextEncoder(),dec=new TextDecoder(),FMT=2,own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k),BOOT=crypto.randomUUID(),isHash=h=>typeof h==='string'&&/^[0-9a-f]{64}$/.test(h);
 const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
 export const sha=async b=>hex(await crypto.subtle.digest('SHA-256',b));
@@ -7,6 +7,8 @@ export const th=t=>sha(enc.encode(JSON.stringify(Object.keys(t).sort().map(k=>[k
 export const log=(lv,m)=>db.tx(['log'],o=>o.log.add({t:Date.now(),lv,m:String(m).slice(0,300)})).catch(()=>{});
 export const logs=async n=>(await db.all('log')).slice(-n);
 export const projects=()=>db.all('projects');
+// Permite al autodiagnóstico verificar que usa exactamente la misma base seleccionada.
+export const dbName=()=>db.dbName();
 export async function newProject(name){name=String(name||'').trim().slice(0,60);if(!name)throw Error('Nombre vacío');const p={id:crypto.randomUUID(),name,created:Date.now(),seq:0};await db.tx(['projects'],o=>o.projects.put(p));await log('info','proyecto: '+name);return p}
 export const snaps=async pid=>(await db.tx(['snaps'],o=>o.snaps.byP(pid),'readonly')).sort((a,b)=>a.n-b.n);
 export async function commit(pid,files,msg,kind='dev'){
