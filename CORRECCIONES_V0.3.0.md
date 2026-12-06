@@ -1,8 +1,8 @@
 > **Aviso de contexto histórico:** este documento registra una pasada de correcciones anterior. Sus frases «no está terminada», «no hecho en Galaxy A05» y las pruebas pendientes describen el estado de aquella revisión, no el estado consolidado actual de la candidata. Los resultados posteriores y sus límites están registrados en `PRUEBAS.md` e `INFORME_V0.3.0.md`. La candidata no está publicada; `main` y Pages siguen en v0.2.1.
 
-# Correcciones de la segunda pasada · v0.3.0 (EN REVISIÓN)
+# Registro histórico de correcciones de la segunda pasada · v0.3.0
 
-**Esta versión no está terminada ni lista para publicar.** Sigue en revisión hasta probarla en el Samsung Galaxy A05. No se ha publicado nada, no se ha tocado `main`, el formato IndexedDB v2 no cambia y no se han añadido funciones fuera del alcance de v0.3.0.
+**Estado de aquella revisión:** la candidata todavía no estaba terminada ni lista para publicar y faltaban pruebas en Android. Este estado fue actualizado por las validaciones posteriores registradas en `PRUEBAS.md` e `INFORME_V0.3.0.md`. No se ha publicado nada, no se ha tocado `main`, el formato IndexedDB v2 no cambia y no se han añadido funciones fuera del alcance de v0.3.0.
 
 ## 1. Qué se corrigió y por qué
 | Archivo | Cambio | Motivo |
