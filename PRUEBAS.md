@@ -86,3 +86,16 @@ Estos puntos Claude no los pudo probar. Los que la persona responsable confirmó
 
 ## Cómo repetir las pruebas
 Las herramientas están en `herramientas_de_prueba_v0.2.1.zip`: requieren Node y Playwright con Chromium (no se ejecutan en Android). Los scripts tienen rutas de la sesión de trabajo y hay que ajustarlas.
+
+
+## Ejecución independiente posterior a las correcciones (2026-12-06)
+
+Se descargó el código actual de `work/v0.3.0-project-center` y se ejecutó en un navegador Chromium 158 aislado, servido desde un origen de prueba desechable. No se accedió a la instalación del usuario, a sus datos ni a GitHub Pages de producción.
+
+- Comprobación de sintaxis Node.js: `app.js`, `vcs.js`, `selftest.js`, `sw.js`, `db.js` y `zip.js`: **6/6 correctos**.
+- Autodiagnóstico actual: **75 comprobaciones; 72 superadas, 0 fallidas, 1 aviso y 2 no comprobadas**. El aviso es que el navegador de prueba no concedió almacenamiento persistente. Las dos no comprobadas son persistencia entre sesiones (se crea la marca para una segunda ejecución) y service worker (el entorno de prueba no lo activó). No se deben contar como aprobadas.
+- La prueba incluye la nueva protección contra verificar una copia de un proyecto gemelo en otro proyecto; superó el caso.
+- Prueba manual de interfaz: crear proyecto, mostrar su tarjeta, abrirlo, volver a «Mis proyectos» y recargar. El proyecto de prueba permaneció listado después de recargar. No se observaron errores JavaScript de página.
+- Vista adaptable: 320×640 y 360×800 sin desbordamiento horizontal; también se inspeccionó 800×360.
+
+**Alcance y límites:** es una ejecución independiente en navegador de escritorio, no una prueba Android. El service worker no quedó activo en este entorno, por lo que no se validó su instalación/actualización ni el modo sin conexión. La persistencia entre sesiones requiere una segunda ejecución y no se declara comprobada. Aún faltan pruebas reales en Samsung Galaxy A05, instalación PWA, selector de archivos, descargas y verificación de ZIP descargado en el teléfono.
