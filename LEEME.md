@@ -2,7 +2,7 @@
 
 > **Rama `work/v0.3.0-project-center`.** Añade el Centro de Proyectos («Mis proyectos»). La versión estable publicada sigue siendo la v0.2.1 de `main`. Informe de esta entrega: `INFORME_V0.3.0.md`. El resto de este documento describe la base v0.2.1.
 
-Estado: **NO validada en Android.** Probada en Chromium de escritorio (IndexedDB, service worker y SHA-256 reales) y en Node. Hasta que el autodiagnóstico se ejecute en el Galaxy A05 no debe considerarse funcional en el teléfono. Detalle en `PRUEBAS.md`.
+Estado: **NO validada en Android.** La revisión anterior se probó en Chromium de escritorio y Node, pero después se aplicaron correcciones adicionales en `app.js`, `vcs.js`, `selftest.js` y `sw.js`. **El código actual todavía no ha repetido las pruebas de escritorio ni se ha probado en el Galaxy A05.** No debe considerarse validado. Detalle en `PRUEBAS.md`.
 
 Versión de estabilización: corrige los hallazgos de la auditoría de v0.2.0 sin quitar funciones ni cambiar la arquitectura. Informe en `AUDITORIA.md`, cambios en `CAMBIOS.md`, pasos en `INSTRUCCIONES.md`.
 
