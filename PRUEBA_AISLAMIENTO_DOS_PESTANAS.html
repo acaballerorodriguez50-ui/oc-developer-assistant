@@ -38,7 +38,7 @@ let runId=localStorage.getItem(runKey);
 if(!runId){runId=crypto.randomUUID().replaceAll('-','');localStorage.setItem(runKey,runId)}
 const tabId=crypto.randomUUID().replaceAll('-','');
 const dbName=db.TEMP+'tab-isolation-'+runId+'-'+tabId.slice(0,8);
-let pid=null,sid=null,armed=false,started=false,leader=false,cleaned=false;
+let pid=null,sid=null,armed=false,started=false,leader=false,cleaned=false,leaderDeleteOk=null,otherVerified=null,otherCleaned=null;
 const armedTabs=new Set();
 function status(s){$('status').textContent=s}
 function line(s){$('out').textContent+='\n'+s}
@@ -61,14 +61,14 @@ async function init(){
 async function deleteOwn(){
  if(cleaned)return;
  try{
-  await db.drop();db.use('oc-assistant');cleaned=true;
+  await db.drop();db.use('oc-assistant');cleaned=true;if(leader)leaderDeleteOk=true;
   line('✔ Esta pestaña eliminó únicamente su propia base temporal.');
   if(leader)channel.postMessage({type:'leader-deleted',runId,leaderId:tabId,ok:true});
   else channel.postMessage({type:'other-cleaned',runId,tabId,ok:true});
   status('Tu base temporal ya fue eliminada.');
  }catch(e){
   line('✘ No se pudo eliminar la base propia: '+e.message);
-  if(leader)channel.postMessage({type:'leader-deleted',runId,leaderId:tabId,ok:false,error:e.message});
+  if(leader){leaderDeleteOk=false;channel.postMessage({type:'leader-deleted',runId,leaderId:tabId,ok:false,error:e.message})}
   else channel.postMessage({type:'other-cleaned',runId,tabId,ok:false,error:e.message});
   status('La limpieza requiere revisión.');
  }
@@ -88,12 +88,13 @@ async function verifyOtherSurvived(){
   await deleteOwn();
  }
 }
+function finishIfReady(){if(otherVerified!==null&&otherCleaned!==null){const ok=leaderDeleteOk===true&&otherVerified===true&&otherCleaned===true;status(ok?'RESULTADO: aislamiento entre pestañas comprobado.':'RESULTADO: FALLIDO; revisa las comprobaciones anteriores.')}}
 channel.onmessage=async ev=>{
  const m=ev.data||{};if(m.runId!==runId)return;
  if(m.type==='armed'){armedTabs.add(m.tabId);line('Pestañas preparadas: '+armedTabs.size);maybeStart()}
- if(m.type==='leader-deleted'&&m.leaderId!==tabId&&!started){started=true;line('La pestaña coordinadora terminó su limpieza.');await verifyOtherSurvived()}
- if(m.type==='other-verified'&&leader){line((m.ok?'✔ ':'✘ ')+'La otra pestaña comprobó su base temporal.'+(m.error?' — '+m.error:''));if(!m.ok)status('FALLÓ la comprobación entre pestañas.')}
- if(m.type==='other-cleaned'&&leader){line((m.ok?'✔ ':'✘ ')+'La segunda pestaña limpió su propia base temporal.'+(m.error?' — '+m.error:''));status(m.ok?'RESULTADO: aislamiento entre pestañas comprobado.':'RESULTADO: limpieza de la segunda pestaña fallida.')}
+ if(m.type==='leader-deleted'&&m.leaderId!==tabId&&!started){started=true;line(m.ok?'La pestaña coordinadora terminó su limpieza.':'La limpieza de la pestaña coordinadora informó un error: '+(m.error||''));await verifyOtherSurvived()}
+ if(m.type==='other-verified'&&leader){otherVerified=!!m.ok;line((m.ok?'✔ ':'✘ ')+'La otra pestaña comprobó su base temporal.'+(m.error?' — '+m.error:''));finishIfReady()}
+ if(m.type==='other-cleaned'&&leader){otherCleaned=!!m.ok;line((m.ok?'✔ ':'✘ ')+'La segunda pestaña limpió su propia base temporal.'+(m.error?' — '+m.error:''));finishIfReady()}
 };
 $('arm').onclick=()=>{
  if(armed)return;armed=true;$('arm').disabled=true;$('arm').textContent='Pestaña preparada';
