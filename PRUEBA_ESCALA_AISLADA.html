@@ -28,11 +28,14 @@ const equal=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
 $('start').onclick=async()=>{
  if(running)return;running=true;stop=false;$('start').disabled=true;$('cancel').disabled=false;$('log').textContent='';
  const name='oc-selftest-scale-v030-'+crypto.randomUUID();
- let created=false,passed=0;
+ let passed=0;
  const check=(ok,label)=>{if(!ok)throw Error('FALLÓ: '+label);passed++;say('✔ '+label)};
  try{
+  if(!indexedDB.databases)throw Error('Este navegador no permite comprobar las bases temporales anteriores; prueba con una versión actual de Chrome.');
+  const old=(await indexedDB.databases()).map(x=>x.name).filter(x=>x&&x.startsWith('oc-selftest-scale-v030-'));
+  for(const oldName of old)await db.dropTemp(oldName);
   db.use(name);
-  const p1=await V.newProject('Proyecto de escala A');created=true;
+  const p1=await V.newProject('Proyecto de escala A');
   const files=Object.create(null);
   for(let i=0;i<24;i++)files['assets/recurso-'+String(i).padStart(2,'0')+'.bin']=bytes(8192,100+i);
   let latest=null;
