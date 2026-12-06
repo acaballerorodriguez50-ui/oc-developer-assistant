@@ -261,3 +261,10 @@ Los siete archivos anteriores coincidieron byte por byte. La página publicada m
 La comparación de los archivos de aplicación del candidato con main confirma que index.html, app.js, vcs.js, selftest.js y sw.js son distintos en el candidato; db.js, zip.js y manifest.json conservan el mismo contenido. Esta diferencia es la esperada entre el Centro de Proyectos v0.3.0 y la versión estable v0.2.1.
 
 **Conclusión de seguridad de publicación:** no se modificaron main, GitHub Pages ni los datos de producción durante estas pruebas. El candidato continúa sin fusionar ni publicar. La actualización de Pages y la sustitución de producción siguen requiriendo aprobación explícita de la persona responsable.
+
+
+## Addendum de auditoría final · 2026-12-06
+
+Se completó una revisión estática adicional de `index.html`, `app.js`, `vcs.js`, `db.js`, `zip.js`, `sw.js`, `selftest.js` y la documentación. Se corrigió la etiqueta de copias en las tarjetas del Centro de Proyectos para distinguir entre copia de la versión actual y copia de una versión anterior. Se actualizaron `LEEME.md`, `INSTRUCCIONES.md`, `CAMBIOS.md` y `PRUEBAS.md` para eliminar referencias obsoletas a la rama de trabajo y dejar clara la condición de candidata no publicada.
+
+La revisión no encontró un fallo crítico nuevo en los fragmentos examinados. La interfaz corregida todavía necesita una comprobación visual posterior al cambio; no se afirma que la batería Android se haya repetido. Se mantiene la conclusión: candidato en revisión, no publicado; `main` y GitHub Pages siguen en v0.2.1.
