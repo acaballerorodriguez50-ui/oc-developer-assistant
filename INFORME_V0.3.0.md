@@ -74,13 +74,9 @@ La prueba de punta a punta usa datos reales creados con la app v0.2.1 (3 proyect
 - El Autodiagnóstico está en «Herramientas y revisión», que empieza plegado.
 
 ## Cómo probar
-**Seguridad primero:** haz una copia ZIP verificada de cada proyecto importante (como en `INSTRUCCIONES.md`, paso 0).
+**No despliegues esta rama en GitHub Pages todavía.** Aunque `main` siga intacta, Pages publica desde `main`; esta rama no tiene un entorno de prueba propio. Crear otro repositorio bajo el mismo usuario y dominio `github.io` tampoco aísla el origen: se podrían compartir IndexedDB y service workers.
 
-1. En GitHub, abre el desplegable de ramas y elige **`work/v0.3.0-project-center`** (no `main`).
-2. **Add file → Upload files** y sube los 8 archivos del ZIP (reemplazan a los del mismo nombre).
-3. En «Commit changes» elige **«Commit directly to the work/v0.3.0-project-center branch»**. **Nunca a `main`.**
-4. GitHub Pages publica desde `main`, así que **esta rama no se verá en el teléfono por sí sola**. Para probarla sin publicar nada, usa un repositorio de pruebas aparte con su propio Pages (o dime y lo preparo). Ojo: los repositorios del mismo usuario comparten los datos guardados del navegador; v0.3.0 los lee y escribe igual que v0.2.1, pero por eso conviene la copia previa.
-5. En la app de pruebas: pulsa «Actualizar ahora» si aparece, comprueba que tus proyectos están en «Mis proyectos», crea uno nuevo, entra y sal, y ejecuta el Autodiagnóstico (abre «Herramientas y revisión»). Pégame el resultado.
+Primero hay que repetir las pruebas de escritorio después de las correcciones actuales. Después diseñaremos un entorno realmente aislado para el Samsung. Antes de probar con datos reales, realiza y verifica copias ZIP de los proyectos importantes. No subas estos archivos a `main` ni reemplaces la versión publicada.
 
 ## Siguiente paso real
 Probarla en el Samsung. Hasta entonces no la declaro terminada.
