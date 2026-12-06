@@ -166,3 +166,8 @@ Se pulsó el botón real de la interfaz en Chromium y se observaron los eventos 
 ### Repetición de autodiagnóstico tras pruebas funcionales (2026-12-06)
 
 Se ejecutó nuevamente `run({ver:'0.3.0'})` sobre la rama actual en Chromium aislado, después de las pruebas de importación, restauración y uso de la interfaz. Resultado: **75 comprobaciones: 74 superadas, 0 fallidas y 1 aviso**. El único aviso es que el navegador aislado no concedió almacenamiento persistente; no es un fallo de una prueba funcional. En esta ejecución no hubo comprobaciones omitidas. Este resultado corresponde a este perfil/ejecución de Chromium y no sustituye las pruebas de HTTPS ni del teléfono Android.
+
+
+### Auditoría estática final de la interfaz (2026-12-06)
+
+Se compararon las referencias literales a elementos del DOM en `app.js` con los identificadores de `index.html`: **31 referencias y 0 identificadores ausentes**. El HTML contiene 32 identificadores. Los 13 botones declarados directamente en HTML tienen identificador. Se comprobó que la aplicación registra el service worker mediante ruta relativa `sw.js` y declara el manifiesto `manifest.json`, coherente con su publicación bajo una subruta. Sintaxis Node comprobada nuevamente: `app.js`, `vcs.js`, `selftest.js` y `sw.js`, **4/4 correctos**. Esta revisión estática no sustituye la interacción real con todos los controles en Android.
