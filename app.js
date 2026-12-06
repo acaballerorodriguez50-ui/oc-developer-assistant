@@ -5,7 +5,9 @@ const guard=f=>async(...a)=>{if(busy)return out('Espera un momento: hay otra ope
 addEventListener('error',e=>V.log('error',e.message));addEventListener('unhandledrejection',e=>V.log('error',e.reason&&e.reason.message));
 const net=()=>$('net').textContent='Versión '+VER+' · '+(navigator.onLine?'Con conexión':'Sin conexión')+' · La app funciona también sin internet';
 addEventListener('online',net);addEventListener('offline',net);net();
-async function status(){let t='';try{const e=await navigator.storage.estimate();t=`Espacio usado: ${(e.usage/1048576).toFixed(1)} MB · `+((await navigator.storage.persisted())?'datos protegidos ✔':'datos NO protegidos (abre «Herramientas» y pulsa «Proteger mis datos»)')}catch{t='No se pudo consultar el espacio guardado'}$('st').textContent=t}
+async function status(){let t='';try{const e=await navigator.storage.estimate();t=`Espacio usado: ${(e.usage/1048576).toFixed(1)} MB · `+((await navigator.storage.persisted())?'protección de almacenamiento concedida ✔':'protección de almacenamiento no concedida')}catch{t='No se pudo consultar el espacio guardado'}$('st').textContent=t}
+async function requestProtection(){try{if(!navigator.storage?.persist)return{state:'unsupported'};return{state:await navigator.storage.persist()?'yes':'no'}}catch(e){return{state:'error',message:e?.message||'Error desconocido'}}}
+const safe=fn=>async(...args)=>{try{return await fn(...args)}catch(e){out('No se pudo completar: '+(e?.message||'error inesperado'));V.log('error',e?.message||e)}};
 // ---- Fechas y textos sencillos ----
 const D=(t,c='',x='')=>Object.assign(document.createElement(t),{className:c,textContent:x});
 const fmt=t=>new Date(t).toLocaleString('es',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
@@ -23,15 +25,15 @@ async function renderHome(newId){const my=++seq,ss=await V.summaries(),items=[];
   c.append(D('h2','',s.name),D('p','dato',s.versions?`${nver(s.versions)} · ${narch(s.files)} en la última`:'Aún no tiene versiones'),
    D('p','dato',s.last?'Última actividad: '+when(s.last):s.created?'Creado: '+fmt(s.created)+' · sin actividad todavía':'Sin actividad todavía'));
   if(bs)c.append(D('p','dato mut',V.needsBackup(bs)?'⚠ Falta una copia de seguridad al día':'✔ Copia de seguridad comprobada'));
-  c.append(b);c.onclick=()=>openProject(s.id);items.push(c)}
+  c.append(b);c.onclick=safe(()=>openProject(s.id));items.push(c)}
  $('cards').replaceChildren(...items);if(newId){const n=$('cards').querySelector('.nuevo');if(n)n.scrollIntoView({block:'center'})}}
 async function openProject(id,fromPop){if(busy)return out('Espera un momento: hay otra operación en curso.');
  pid=id;out('');for(const e of['wname','wsum','wsum2','bk','ls'])$(e).replaceChildren(); // nada del proyecto anterior queda a la vista
  if(!fromPop)history.pushState({v:'work',id},'');show('work');await renderWork()}
 async function goHome(){if(busy)return out('Espera un momento: hay otra operación en curso.');pid=null;++seq;out('');show('home');await renderHome();await status()}
-$('back').onclick=()=>{if(history.state&&history.state.v==='work')history.back();else goHome()};
-addEventListener('popstate',e=>{const s=e.state;if(busy){history.pushState({v:'work',id:pid},'');return out('Espera un momento: hay otra operación en curso.')}
- if(s&&s.v==='work'&&s.id)openProject(s.id,true);else goHome()});
+$('back').onclick=safe(()=>{if(history.state&&history.state.v==='work')history.back();else return goHome()});
+addEventListener('popstate',e=>safe(async()=>{const s=e.state;if(busy){history.pushState({v:'work',id:pid},'');return out('Espera un momento: hay otra operación en curso.')}
+ if(s&&s.v==='work'&&s.id)await openProject(s.id,true);else await goHome()})());
 history.replaceState(null,'');
 async function renderWork(){const my=++seq,id=pid,ss=(await V.summaries()).find(x=>x.id===id);if(my!==seq||pid!==id)return;
  if(!ss){out('Ese proyecto ya no está disponible.');return goHome()}
@@ -58,9 +60,9 @@ $('newBtn').onclick=()=>{out('');$('newForm').hidden=false;$('newBtn').hidden=tr
 $('newNo').onclick=closeForm;$('newName').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('newOk').click()}};
 $('newOk').onclick=guard(async()=>{const name=$('newName').value.trim();if(!name)return out('Escribe un nombre para el videojuego.');
  if((await V.summaries()).some(s=>same(s.name)===same(name)))return out(`Ya tienes un videojuego llamado «${name}». Elige otro nombre para no confundirlos.`);
- const p=await V.newProject(name);navigator.storage?.persist?.();closeForm();await renderHome(p.id);await status();out(`✔ Videojuego «${p.name}» creado. Toca «Abrir proyecto» en su tarjeta para añadir sus archivos.`)});
+ const p=await V.newProject(name);closeForm();await renderHome(p.id);await status();out(`✔ Videojuego «${p.name}» creado. Toca «Abrir proyecto» en su tarjeta para añadir sus archivos.`)});
 $('msgX').onclick=()=>out('');
-$('pe').onclick=guard(async()=>{const ok=await navigator.storage.persist();out(ok?'Listo: tus datos están protegidos.':'Chrome todavía no lo permite. Instala la app (menú ⋮ → Añadir a pantalla de inicio) y vuelve a intentarlo.');await status()});
+$('pe').onclick=guard(async()=>{const r=await requestProtection();out(r.state==='yes'?'Listo: Chrome concedió la protección del almacenamiento.':r.state==='no'?'Chrome no concedió la protección. Instala la app desde el menú ⋮ y vuelve a intentarlo.':r.state==='unsupported'?'Este navegador no ofrece la protección de almacenamiento.':'No se pudo solicitar la protección: '+r.message);await status()});
 const need=x=>()=>pid?$(x).click():out('Abre primero un proyecto.');$('im').onclick=need('fi');$('iz').onclick=need('zi');$('vf').onclick=need('vi');
 $('fi').onchange=guard(async e=>{const fs=[...e.target.files],id=pid;e.target.value='';if(!fs.length||!id)return;
  const l=await V.snaps(id),base=l.length?await V.read(l[l.length-1].id):Object.create(null),inc=[];
