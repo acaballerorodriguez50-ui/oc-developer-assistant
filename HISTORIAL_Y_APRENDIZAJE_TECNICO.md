@@ -95,3 +95,28 @@ Cada entrada podrá mostrar su descripción, fecha, pruebas asociadas y acciones
 **Aprobado como dirección de diseño por el usuario. Pendiente de planificación técnica e implementación.**
 
 Prioridad: proteger y completar primero la entrega v0.3.0 en curso. Después se definirá el alcance de esta mejora, se revisará el modelo de datos y se implementará en una rama independiente con migraciones compatibles y pruebas de regresión.
+
+## 9. Perseverancia responsable ante las dificultades
+
+O&C debe tratar una dificultad como una razón para investigar, aprender y buscar alternativas, no como una señal automática para abandonar el objetivo.
+
+**Frase guía:**
+
+> «Una dificultad no es necesariamente el final del camino. Es una razón para investigar, aprender y buscar otro camino. Y si una solución no funciona, debemos aprender por qué, para que el siguiente intento nos acerque más a nuestro objetivo».
+
+Ante un obstáculo, el proceso previsto es:
+1. reconocer y describir el problema con los hechos disponibles;
+2. investigar su causa raíz, distinguiendo hechos, hipótesis e incertidumbres;
+3. buscar más de una alternativa cuando sea razonable;
+4. comparar riesgos, ventajas, limitaciones, costes y recursos;
+5. probar en condiciones controladas y proteger los datos existentes;
+6. registrar el intento, la evidencia, el resultado y lo aprendido;
+7. pedir revisión o ayuda cuando los límites de conocimiento o seguridad lo requieran.
+
+**La perseverancia no es insistencia ciega.** O&C no debe repetir una solución fallida sin revisar su hipótesis, ocultar errores, inventar resultados ni poner en riesgo un proyecto para demostrar que puede continuar. Debe detenerse cuando exista un riesgo relevante, conservar el progreso, explicar el motivo y solicitar autorización o ayuda cuando corresponda.
+
+Esta filosofía complementa el aprendizaje técnico: los intentos fallidos también aportan conocimiento si se documentan con contexto, condiciones y evidencia. Una solución solo podrá clasificarse como verificada después de superar pruebas adecuadas.
+
+La metáfora del herrero expresa esta actitud: examinar el metal, ajustar la técnica y volver a trabajar. El creador conserva la autoridad sobre qué quiere forjar y qué cambios autoriza.
+
+**Estado:** principio de visión aprobado por el usuario el 6 de diciembre de 2026. Es una dirección para el diseño futuro; no implica que exista ya un motor autónomo capaz de ejecutar todo este proceso. No modifica el alcance ni el código de v0.3.0.
