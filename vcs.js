@@ -69,7 +69,10 @@ export async function makeBackup(sid){const s=await db.get('snaps',sid);if(!s)th
  const rec={id:sid+'|'+await sha(u8),pid:s.pid,sid,n:s.n,th:man.th,state:'generated',tsGen:Date.now(),size:u8.length};await db.tx(['backups'],o=>o.backups.put(rec));return{blob,rec}}
 export const markDownloaded=id=>db.tx(['backups'],async o=>{const r=await o.backups.get(id);if(r&&r.state==='generated'){r.state='downloaded';r.tsDl=Date.now();await o.backups.put(r)}});
 // Vincula la copia a UNA versión de ESTE proyecto: por identificador exacto (sid), si no por número (n) y, si no, la más reciente con ese contenido.
-export async function confirmBackup(pid,u8){const{man}=await verifyZip(u8),zs=await sha(u8),l=await snaps(pid),c=l.filter(x=>x.th===man.th);
+export async function confirmBackup(pid,u8){const{man}=await verifyZip(u8);
+ // Una copia moderna pertenece a un proyecto concreto. Rechazar el cruce ANTES de escribir el registro.
+ if(man.pid!==undefined&&man.pid!==pid)throw Error('Esta copia pertenece a otro proyecto y no se puede verificar en este');
+ const zs=await sha(u8),l=await snaps(pid),c=l.filter(x=>x.th===man.th);
  if(!c.length)throw Error('Esta copia no corresponde a ninguna versión de este proyecto (puedes importarla)');
  const s=(typeof man.sid==='string'&&c.find(x=>x.id===man.sid))||c.find(x=>x.n===man.n)||c[c.length-1];
  const rec={id:s.id+'|'+zs,pid,sid:s.id,n:s.n,th:man.th,state:'verified',tsVer:Date.now(),size:u8.length};await db.tx(['backups'],o=>o.backups.put(rec));await log('info','copia verificada #'+s.n);return rec}
