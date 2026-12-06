@@ -9,7 +9,7 @@ export async function run(opts={}){const r=[],add=(n,s,d='')=>r.push([n,s,d]);
  const T=async(n,f)=>{try{const v=await f();if(v&&v.skip)add(n,'skip',v.skip);else add(n,v===false?'fail':'ok',typeof v==='string'?v:'')}catch(x){add(n,'fail',x.message)}};
  const X=async(n,f,rx)=>{try{await f();add(n,'fail','debía fallar y no falló')}catch(x){add(n,!rx||rx.test(x.message)?'ok':'fail',x.message)}};
  const nav=globalThis.navigator,sleep=ms=>new Promise(r=>setTimeout(r,ms));
- let leftovers=0;try{if(indexedDB.databases)for(const d of await indexedDB.databases())if(d.name&&d.name.startsWith(db.TEMP)){try{await db.dropTemp(d.name);leftovers++}catch{}}}catch{}
+ // No borrar automáticamente otras bases temporales: podrían pertenecer a otra pestaña o prueba activa.
  // Seleccionar primero una base temporal y comprobar el aislamiento ANTES de cualquier escritura.
  const nm=db.TEMP+crypto.randomUUID().replaceAll('-','');db.use(nm);
  if(typeof V.dbName!=='function'||V.dbName()!==db.dbName()){
@@ -170,6 +170,6 @@ export async function run(opts={}){const r=[],add=(n,s,d='')=>r.push([n,s,d]);
   await T('Datos siguen tras cerrar y reabrir la base (misma sesión)',async()=>{const n0=(await V.snaps(P)).length;await db.close();const l=await V.snaps(P);if(l.length!==n0||n0<10)return false;await V.read(l[l.length-1].id);return `${n0} versiones leídas y verificadas`});
  }catch(x){add('Error inesperado en la batería','fail',x.message)}
  finally{let derr='';try{await db.drop()}catch(x){derr=x.message}db.use('oc-assistant');
-  if(indexedDB.databases){try{const left=(await indexedDB.databases()).filter(d=>d.name&&d.name.startsWith(db.TEMP)).map(d=>d.name);add('Bases temporales eliminadas al terminar',left.length||derr?'fail':'ok',left.length?'quedan: '+left.join(', '):derr||(leftovers?`también se limpiaron ${leftovers} de ejecuciones anteriores`:''))}catch(x){add('Bases temporales eliminadas al terminar','skip',x.message)}}
+  if(indexedDB.databases){try{const left=(await indexedDB.databases()).filter(d=>d.name&&d.name.startsWith(db.TEMP)).map(d=>d.name),other=left.filter(n=>n!==nm);if(derr||left.includes(nm))add('Base temporal de esta ejecución eliminada','fail',derr||'la base temporal propia sigue existiendo');else add('Base temporal de esta ejecución eliminada','ok');if(other.length)add('Otras bases temporales','warn','No se borraron automáticamente para no interrumpir otras pestañas o pruebas: '+other.join(', '))}catch(x){add('Comprobación de bases temporales','skip',x.message)}}
   else add('Bases temporales eliminadas al terminar',derr?'fail':'skip',derr||'el navegador no permite listar bases de datos: no se pudo comprobar')}
  return{rows:r,marker,notChecked:NOT_CHECKED}}
