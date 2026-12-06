@@ -16,7 +16,7 @@ export async function run(opts={}){const r=[],add=(n,s,d='')=>r.push([n,s,d]);
   // La guardia puede fallar precisamente porque hay dos instancias del módulo.
   // Restaurar aquí la instancia usada por la interfaz antes de salir.
   db.use('oc-assistant');
-  add('Aislamiento del autodiagnóstico: módulos y base temporal coinciden','fail','La prueba se detuvo antes de escribir: vcs.js y selftest.js no comparten la misma base de datos. Actualiza la aplicación y vuelve a intentarlo.');
+  add('Aislamiento del autodiagnóstico: módulos y base temporal coinciden','fail','La prueba se detuvo antes de escribir: vcs.js y selftest.js no comparten la misma instancia y base de datos. Actualiza la aplicación y vuelve a intentarlo.');
   return{rows:r,marker:'No se ejecutaron pruebas de escritura ni se modificaron proyectos: falló la comprobación de aislamiento.',notChecked:NOT_CHECKED};
  }
  // La base temporal debe estar vacía antes de ejecutar pruebas.
