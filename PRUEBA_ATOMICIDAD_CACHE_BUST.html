@@ -7,7 +7,7 @@ import * as V from './vcs.js';
 const $=id=>document.getElementById(id),say=t=>$('out').textContent+=t+'\n';
 const keys=async name=>new Promise((res,rej)=>{const q=indexedDB.open(name,2);q.onsuccess=()=>{const d=q.result,t=d.transaction('blobs','readonly'),r=t.objectStore('blobs').getAllKeys();r.onsuccess=()=>{const a=r.result;d.close();res(a)};r.onerror=()=>{d.close();rej(r.error)}};q.onerror=()=>rej(q.error)});
 $('go').onclick=async()=>{$('go').disabled=true;$('out').textContent='';const name='oc-selftest-atomic-v030-'+crypto.randomUUID();try{
- db.use(name);const p=await V.newProject('Proyecto temporal');const enc=new TextEncoder();
+ db.use(name);if(typeof V.dbName!=='function'||V.dbName()!==db.dbName())throw Error('AISLAMIENTO RECHAZADO: no se ejecutó ninguna prueba ni se modificó ningún proyecto real.');const p=await V.newProject('Proyecto temporal');const enc=new TextEncoder();
  const a=await V.commit(p.id,{'a.txt':enc.encode('contenido inicial')},'versión inicial');
  const before=await keys(name);say('Contenido almacenado antes del fallo: '+before.length);
  db.inject(2);let failed=false;try{await V.commit(p.id,{'a.txt':enc.encode('contenido nuevo y distinto')},'fallo dentro de transacción')}catch(e){failed=true;say('Error detectado: '+e.message)}finally{db.inject(0)}
