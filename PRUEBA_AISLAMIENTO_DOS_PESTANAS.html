@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prueba de aislamiento entre pestañas · O&C</title>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prueba de autodiagnóstico entre pestañas · O&C</title>
 <style>
 :root{color-scheme:dark;font:16px/1.5 system-ui;background:#171311;color:#f4eee9}
 body{max-width:720px;margin:auto;padding:20px}h1{font-size:1.35rem}
@@ -9,11 +9,11 @@ button{display:block;width:100%;min-height:50px;margin:8px 0;padding:10px;border
 button:disabled{opacity:.45}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#100e0d;padding:12px;border-radius:8px;font-size:13px}
 </style></head>
 <body>
-<h1>O&C · Aislamiento de bases temporales entre dos pestañas</h1>
+<h1>O&C · Aislamiento del autodiagnóstico entre dos pestañas</h1>
 <section>
-<strong>Esta prueba utiliza dos bases temporales diferentes.</strong>
-<p>Comprueba que cuando una pestaña elimina su propia base temporal, la base de la otra pestaña sigue existiendo y conserva sus archivos.</p>
-<p><b>No utiliza tus proyectos reales.</b> Cada pestaña crea un proyecto desechable y una base temporal independiente.</p>
+<strong>Esta prueba ejecuta el autodiagnóstico real en una pestaña mientras la otra mantiene abierta su propia base temporal.</strong>
+<p>Comprueba que el autodiagnóstico elimina solamente su base de prueba y no borra los datos temporales que utiliza la otra pestaña.</p>
+<p><b>No utiliza los proyectos reales.</b> El autodiagnóstico se ejecuta con una base principal de prueba aislada y cada pestaña crea su propia base temporal.</p>
 <p id="status">Preparando esta pestaña…</p>
 </section>
 <section>
@@ -21,7 +21,8 @@ button:disabled{opacity:.45}pre{white-space:pre-wrap;overflow-wrap:anywhere;back
 <li>Abre esta misma página en una segunda pestaña de Chrome.</li>
 <li>Espera a que ambas indiquen «Base temporal lista».</li>
 <li>Pulsa «Preparar esta pestaña» en las dos pestañas.</li>
-<li>La prueba continuará automáticamente. No cierres ninguna pestaña hasta ver el resultado.</li>
+<li>Una pestaña ejecutará el autodiagnóstico. La otra comprobará que sus datos siguen intactos.</li>
+<li>No cierres ninguna pestaña hasta ver el resultado final.</li>
 </ol>
 <button id="arm" disabled>Preparar esta pestaña</button>
 <button id="cleanup">Eliminar únicamente mi base temporal</button>
@@ -31,20 +32,21 @@ button:disabled{opacity:.45}pre{white-space:pre-wrap;overflow-wrap:anywhere;back
 import * as db from './db.js';
 import * as V from './vcs.js';
 const $=id=>document.getElementById(id);
-const channelName='oc-tab-isolation-atomic-v1';
-const channel=new BroadcastChannel(channelName);
-const runKey='oc-tab-isolation-run-v1';
+const channel=new BroadcastChannel('oc-selftest-two-tab-isolation-v2');
+const runKey='oc-selftest-two-tab-run-v2';
 let runId=localStorage.getItem(runKey);
 if(!runId){runId=crypto.randomUUID().replaceAll('-','');localStorage.setItem(runKey,runId)}
 const tabId=crypto.randomUUID().replaceAll('-','');
 const dbName=db.TEMP+'tab-isolation-'+runId+'-'+tabId.slice(0,8);
-let pid=null,sid=null,armed=false,started=false,leader=false,cleaned=false,leaderDeleteOk=null,otherVerified=null,otherCleaned=null;
+const mainName=db.TEMP+'tab-main-'+runId;
+let pid=null,sid=null,armed=false,started=false,leader=false,cleaned=false;
+let leaderCleanOk=null,otherVerified=null,otherCleaned=null;
 const armedTabs=new Set();
 function status(s){$('status').textContent=s}
-function line(s){$('out').textContent+='\n'+s}
+function line(s){$('out').textContent+='\\n'+s}
 function maybeStart(){
  if(armedTabs.size>=2&&!started&&[...armedTabs].sort()[0]===tabId){
-  started=true;leader=true;status('Esta pestaña coordina la prueba.');line('Se detectaron dos pestañas preparadas.');deleteOwn();
+  started=true;leader=true;status('Esta pestaña ejecutará el autodiagnóstico.');line('Dos pestañas preparadas. Comienza la prueba coordinada.');runAutodiagnostic();
  }
 }
 async function init(){
@@ -58,51 +60,91 @@ async function init(){
  line('Base exclusiva: '+dbName);
  line('Proyecto temporal y archivo de control guardados.');
 }
-async function deleteOwn(){
- if(cleaned)return;
+async function runAutodiagnostic(){
+ let blobUrl=null,result=null,guardOk=false,restoreOk=false,cleanOk=false,errorText='';
  try{
-  await db.drop();db.use('oc-assistant');cleaned=true;if(leader)leaderDeleteOk=true;
-  line('✔ Esta pestaña eliminó únicamente su propia base temporal.');
-  if(leader)channel.postMessage({type:'leader-deleted',runId,leaderId:tabId,ok:true});
-  else channel.postMessage({type:'other-cleaned',runId,tabId,ok:true});
-  status('Tu base temporal ya fue eliminada.');
- }catch(e){
-  line('✘ No se pudo eliminar la base propia: '+e.message);
-  if(leader){leaderDeleteOk=false;channel.postMessage({type:'leader-deleted',runId,leaderId:tabId,ok:false,error:e.message})}
-  else channel.postMessage({type:'other-cleaned',runId,tabId,ok:false,error:e.message});
-  status('La limpieza requiere revisión.');
+  const response=await fetch(new URL('selftest.js',location.href),{cache:'no-store'});
+  if(!response.ok)throw Error('No se pudo leer selftest.js: HTTP '+response.status);
+  let source=await response.text();
+  source=source.replace("import*as db from './db.js';",`import*as db from '${new URL('db.js',location.href).href}';`);
+  source=source.replace("import*as V from './vcs.js';",`import*as V from '${new URL('vcs.js',location.href).href}';`);
+  source=source.replace("from './zip.js';",`from '${new URL('zip.js',location.href).href}';`);
+  source=source.replaceAll("db.use('oc-assistant');",`db.use('${mainName}');`);
+  if(source.includes("db.use('oc-assistant');"))throw Error('No se pudo aislar el nombre de la base principal del autodiagnóstico.');
+  blobUrl=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
+  const Self=await import(blobUrl);
+  status('Autodiagnóstico en ejecución. No cierres esta pestaña.');
+  result=await Self.run();
+  const identity=result.rows.find(x=>x[0]==='Aislamiento del autodiagnóstico: módulos y base temporal coinciden');
+  guardOk=!!identity&&identity[1]==='ok';
+  restoreOk=db.dbName()===mainName&&V.dbName()===mainName;
+  const cleanupRow=result.rows.find(x=>x[0]==='Base temporal de esta ejecución eliminada'||x[0]==='Bases temporales eliminadas al terminar');
+  cleanOk=!!cleanupRow&&cleanupRow[1]!=='fail';
+  line('Autodiagnóstico ejecutado: '+result.rows.filter(x=>x[1]==='ok').length+' superadas, '+result.rows.filter(x=>x[1]==='fail').length+' fallidas, '+result.rows.filter(x=>x[1]==='warn').length+' avisos, '+result.rows.filter(x=>x[1]==='skip').length+' no comprobadas.');
+  line((guardOk?'✔ ':'✘ ')+'La guardia de módulos y base temporal pasó.');
+  line((restoreOk?'✔ ':'✘ ')+'La base principal aislada quedó restaurada al terminar.');
+  line((cleanOk?'✔ ':'✘ ')+'El autodiagnóstico informó que limpió su propia base temporal.');
+ }catch(e){errorText=e?.message||String(e);line('✘ ERROR del autodiagnóstico: '+errorText)}
+ finally{
+  if(blobUrl)URL.revokeObjectURL(blobUrl);
+  try{
+   await db.close();
+   await db.dropTemp(dbName);
+   await db.dropTemp(mainName);
+   db.use('oc-assistant');
+   cleaned=true;
+   leaderCleanOk=guardOk&&restoreOk&&cleanOk&&!errorText;
+  }catch(e){leaderCleanOk=false;line('✘ Limpieza de las bases de esta pestaña: '+e.message)}
+  channel.postMessage({type:'leader-done',runId,leaderId:tabId,ok:leaderCleanOk,error:errorText});
+  status(leaderCleanOk?'Autodiagnóstico terminado. Esperando la comprobación de la otra pestaña.':'El autodiagnóstico o su limpieza necesita revisión.');
  }
 }
 async function verifyOtherSurvived(){
  try{
-  const snaps=await V.snaps(pid);
-  const files=snaps.length?await V.read(sid):null;
+  const snaps=await V.snaps(pid),files=snaps.length?await V.read(sid):null;
   const ok=snaps.length===1&&files&&new TextDecoder().decode(files['marca.txt'])==='Datos exclusivos de '+tabId;
-  line((ok?'✔ ':'✘ ')+'La base propia sobrevivió a la eliminación ejecutada por la otra pestaña.');
+  line((ok?'✔ ':'✘ ')+'La base temporal de esta pestaña sobrevivió al autodiagnóstico de la otra.');
   channel.postMessage({type:'other-verified',runId,tabId,ok});
-  if(!ok)status('FALLÓ: la otra pestaña pudo afectar esta base.');
-  await deleteOwn();
+  if(!ok)status('FALLÓ: el autodiagnóstico de la otra pestaña afectó esta base.');
  }catch(e){
-  line('✘ No se pudo verificar la base de esta pestaña: '+e.message);
+  line('✘ No se pudo comprobar la base de esta pestaña: '+e.message);
   channel.postMessage({type:'other-verified',runId,tabId,ok:false,error:e.message});
-  await deleteOwn();
+ }
+ try{
+  await db.drop();db.use('oc-assistant');cleaned=true;
+  line('✔ Esta pestaña eliminó después su propia base temporal.');
+  channel.postMessage({type:'other-cleaned',runId,tabId,ok:true});
+ }catch(e){
+  line('✘ No se pudo eliminar la base propia: '+e.message);
+  channel.postMessage({type:'other-cleaned',runId,tabId,ok:false,error:e.message});
  }
 }
-function finishIfReady(){if(otherVerified!==null&&otherCleaned!==null){const ok=leaderDeleteOk===true&&otherVerified===true&&otherCleaned===true;status(ok?'RESULTADO: aislamiento entre pestañas comprobado.':'RESULTADO: FALLIDO; revisa las comprobaciones anteriores.')}}
+function finishIfReady(){
+ if(otherVerified!==null&&otherCleaned!==null){
+  const ok=leaderCleanOk===true&&otherVerified===true&&otherCleaned===true;
+  status(ok?'RESULTADO: autodiagnóstico aislado entre dos pestañas.':'RESULTADO: FALLIDO; revisa las comprobaciones anteriores.');
+ }
+}
 channel.onmessage=async ev=>{
  const m=ev.data||{};if(m.runId!==runId)return;
  if(m.type==='armed'){armedTabs.add(m.tabId);line('Pestañas preparadas: '+armedTabs.size);maybeStart()}
- if(m.type==='leader-deleted'&&m.leaderId!==tabId&&!started){started=true;line(m.ok?'La pestaña coordinadora terminó su limpieza.':'La limpieza de la pestaña coordinadora informó un error: '+(m.error||''));await verifyOtherSurvived()}
- if(m.type==='other-verified'&&leader){otherVerified=!!m.ok;line((m.ok?'✔ ':'✘ ')+'La otra pestaña comprobó su base temporal.'+(m.error?' — '+m.error:''));finishIfReady()}
- if(m.type==='other-cleaned'&&leader){otherCleaned=!!m.ok;line((m.ok?'✔ ':'✘ ')+'La segunda pestaña limpió su propia base temporal.'+(m.error?' — '+m.error:''));finishIfReady()}
+ if(m.type==='leader-done'&&m.leaderId!==tabId&&!started){
+  started=true;leaderCleanOk=!!m.ok;
+  line(m.ok?'La pestaña coordinadora terminó el autodiagnóstico y su limpieza.':'La pestaña coordinadora informó de un error: '+(m.error||''));
+  await verifyOtherSurvived();
+ }
+ if(m.type==='other-verified'&&leader){otherVerified=!!m.ok;line((m.ok?'✔ ':'✘ ')+'La otra pestaña confirmó que sus datos sobrevivieron.'+(m.error?' — '+m.error:''));finishIfReady()}
+ if(m.type==='other-cleaned'&&leader){otherCleaned=!!m.ok;line((m.ok?'✔ ':'✘ ')+'La otra pestaña limpió su propia base.'+(m.error?' — '+m.error:''));finishIfReady()}
 };
 $('arm').onclick=()=>{
  if(armed)return;armed=true;$('arm').disabled=true;$('arm').textContent='Pestaña preparada';
- armedTabs.add(tabId);channel.postMessage({type:'armed',runId,tabId});line('Preparada para la comprobación.');maybeStart();
+ armedTabs.add(tabId);channel.postMessage({type:'armed',runId,tabId});line('Preparada para la prueba coordinada.');maybeStart();
 };
 $('cleanup').onclick=async()=>{
  if(!confirm('Se eliminará únicamente tu base temporal: '+dbName+'. ¿Continuar?'))return;
- await deleteOwn();
+ if(cleaned)return;
+ try{await db.drop();db.use('oc-assistant');cleaned=true;status('Tu base temporal fue eliminada.')}
+ catch(e){status('No se pudo eliminar la base temporal.');line('ERROR de limpieza: '+e.message)}
 };
 init().catch(e=>{status('No se pudo preparar esta prueba.');line('ERROR: '+e.message)});
 </script>
