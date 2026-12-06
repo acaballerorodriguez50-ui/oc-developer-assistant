@@ -69,7 +69,10 @@ export async function makeBackup(sid){const s=await db.get('snaps',sid);if(!s)th
  const rec={id:sid+'|'+await sha(u8),pid:s.pid,sid,n:s.n,th:man.th,state:'generated',tsGen:Date.now(),size:u8.length};await db.tx(['backups'],o=>o.backups.put(rec));return{blob,rec}}
 export const markDownloaded=id=>db.tx(['backups'],async o=>{const r=await o.backups.get(id);if(r&&r.state==='generated'){r.state='downloaded';r.tsDl=Date.now();await o.backups.put(r)}});
 // Vincula la copia a UNA versión de ESTE proyecto: por identificador exacto (sid), si no por número (n) y, si no, la más reciente con ese contenido.
-export async function confirmBackup(pid,u8){const{man}=await verifyZip(u8),zs=await sha(u8),l=await snaps(pid),c=l.filter(x=>x.th===man.th);
+export async function confirmBackup(pid,u8){const{man}=await verifyZip(u8);
+ // Una copia moderna pertenece a un proyecto concreto. Rechazar el cruce ANTES de escribir el registro.
+ if(man.pid!==undefined&&man.pid!==pid)throw Error('Esta copia pertenece a otro proyecto y no se puede verificar en este');
+ const zs=await sha(u8),l=await snaps(pid),c=l.filter(x=>x.th===man.th);
  if(!c.length)throw Error('Esta copia no corresponde a ninguna versión de este proyecto (puedes importarla)');
  const s=(typeof man.sid==='string'&&c.find(x=>x.id===man.sid))||c.find(x=>x.n===man.n)||c[c.length-1];
  const rec={id:s.id+'|'+zs,pid,sid:s.id,n:s.n,th:man.th,state:'verified',tsVer:Date.now(),size:u8.length};await db.tx(['backups'],o=>o.backups.put(rec));await log('info','copia verificada #'+s.n);return rec}
@@ -89,3 +92,11 @@ export async function mergeFiles(base,inc){const files=nul(),idx=new Map(),seen=
   if(ex===undefined)added.push(name);else if(await sha(files[ex])===await sha(b)){unchanged.push(name);continue}else replaced.push(name);
   files[name]=b}
  return{files,added,replaced,unchanged}}
+// Resumen de cada proyecto para «Mis proyectos». Solo lectura: no cambia el esquema ni escribe nada.
+// versions = nº de versiones; last = fecha de la última versión (null si no hay ninguna: no se inventa);
+// files = archivos de la última versión. Tolera datos antiguos sin nombre, sin fecha o sin árbol.
+export async function summaries(){const ps=await projects(),all=await db.all('snaps'),by=new Map();
+ for(const s of all){if(!s||typeof s.pid!=='string')continue;let a=by.get(s.pid);if(!a)by.set(s.pid,a=[]);a.push(s)}
+ return ps.map(p=>{const l=(by.get(p.id)||[]).sort((a,b)=>(a.n||0)-(b.n||0)),h=l[l.length-1];
+  return{id:p.id,name:typeof p.name==='string'&&p.name.trim()?p.name:'Sin nombre',created:Number.isFinite(p.created)?p.created:null,versions:l.length,files:h&&h.tree?Object.keys(h.tree).length:0,last:h&&Number.isFinite(h.ts)?h.ts:null}})
+ .sort((a,b)=>(b.last||b.created||0)-(a.last||a.created||0))}
