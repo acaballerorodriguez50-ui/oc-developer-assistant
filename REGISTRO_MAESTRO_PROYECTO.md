@@ -520,3 +520,77 @@ Cada actualización futura debe:
 - actualizar el estado actual y el siguiente punto de control.
 
 Este registro debe ser una memoria fiable del proyecto, no un catálogo de promesas.
+
+
+## 15. Propiedad, autonomía y continuidad del trabajo
+
+El usuario establece como objetivo que O&C Developer Assistant sea una herramienta de su propiedad y que su capacidad de continuar el trabajo no dependa de mantener activas sus suscripciones gratuitas a ChatGPT o Claude.
+
+Esta intención complementa la colaboración multimodelo: no se busca elegir entre trabajar con los modelos externos o trabajar de forma autónoma. Se buscan ambas capacidades.
+
+### 15.1 Tres participantes trabajando en conjunto
+
+Cuando estén disponibles y el usuario lo permita, los tres participantes deben colaborar activamente:
+- **ChatGPT:** análisis, planificación, explicación, diseño técnico, programación y revisión.
+- **Claude:** análisis, programación, propuestas de implementación y revisión especializada.
+- **O&C:** motor propio que participa en el análisis, genera y modifica código, ejecuta comprobaciones, aprende de resultados documentados y coordina el trabajo.
+
+La colaboración no debe limitarse a que un modelo sustituya a otro después de alcanzar su cuota. Los tres deben poder aportar desde el principio, con tareas coordinadas y responsabilidades registradas. Las propuestas de cada participante deben poder revisarse y contrastarse; ninguna respuesta se considera correcta solo por su autoría.
+
+### 15.2 Continuidad autónoma de O&C
+
+Cuando ChatGPT, Claude o ambos no estén disponibles —por cuotas, límites, conexión, indisponibilidad o decisión del usuario— O&C deberá poder continuar con las tareas que su propio motor y las herramientas locales disponibles puedan realizar.
+
+Ejemplos de trabajo autónomo previsto:
+- organizar y dividir tareas ya aprobadas;
+- consultar la memoria y la biblioteca técnica;
+- reutilizar componentes y soluciones previamente verificadas, adaptándolos al contexto;
+- generar código a partir de especificaciones, patrones y ejemplos disponibles;
+- realizar análisis estático y revisar cambios;
+- ejecutar pruebas locales dentro de un entorno seguro;
+- detectar errores, intentar correcciones acotadas y volver a probar;
+- documentar resultados, incertidumbres y tareas pendientes;
+- preparar un paquete de contexto para reanudar la colaboración externa cuando vuelva a estar disponible.
+
+O&C debe distinguir entre tareas que puede completar con confianza y tareas nuevas o complejas que requieren razonamiento externo, intervención humana, permisos adicionales o herramientas que no tiene. En esos casos debe guardar el progreso, explicar el bloqueo y dejar la tarea preparada para retomarla, en lugar de inventar una solución o declarar éxito.
+
+### 15.3 Propiedad no significa recursos ilimitados
+
+La propiedad del programa significa que el usuario puede utilizar, conservar y desarrollar O&C sin que el uso básico del programa dependa de una suscripción a un proveedor de modelos. No significa capacidad computacional infinita ni elimina límites externos.
+
+La autonomía real estará condicionada por:
+- procesador, memoria, almacenamiento, batería y temperatura del dispositivo;
+- herramientas de programación y entornos de ejecución instalados o disponibles;
+- conexión a Internet cuando una tarea dependa de servicios remotos;
+- cuotas, costes, términos y disponibilidad de APIs o modelos externos, si se utilizan;
+- permisos concedidos por el usuario y medidas de seguridad;
+- complejidad de la tarea y capacidades efectivamente implementadas y probadas en el motor propio.
+
+Se priorizará una base local y útil, compatible con el equipo disponible, sin obligar al usuario a contratar servicios. Las funciones que requieran más recursos podrán ofrecer alternativas opcionales, pero nunca deben presentarse como gratuitas o ilimitadas si dependen de infraestructura externa.
+
+### 15.4 Aprender de los modelos sin depender permanentemente de ellos
+
+O&C podrá incorporar enseñanzas, ejemplos, técnicas, revisiones y soluciones aportadas por ChatGPT y Claude a su biblioteca de conocimiento y a sus herramientas de programación.
+
+Ese aprendizaje debe ser explícito, trazable y verificable:
+- conservar la procedencia y el contexto de cada aportación;
+- separar código sugerido de código probado;
+- registrar pruebas, resultados, límites y nivel de confianza;
+- evitar copiar soluciones sin comprender sus supuestos;
+- no afirmar que O&C ha adquirido toda la capacidad de razonamiento de un modelo externo;
+- no modificar automáticamente sus propios componentes centrales ni reentrenar modelos sin un diseño, permisos y validaciones específicas.
+
+La meta es que O&C aumente progresivamente el conjunto de tareas que puede realizar de forma independiente, no prometer que desde el inicio igualará a Claude o ChatGPT en cualquier problema.
+
+### 15.5 Seguridad, control y continuidad
+
+La autonomía no elimina la dirección del usuario:
+- O&C solo trabajará dentro de las tareas y permisos autorizados;
+- las modificaciones importantes de proyectos reales, las acciones destructivas y la publicación requieren aprobación según las reglas del proyecto;
+- el código generado debe probarse en un entorno aislado cuando sea posible;
+- cada cambio debe poder revisarse, registrarse y recuperarse;
+- si no puede completar una tarea de forma segura, debe detener esa parte, conservar el progreso y explicar por qué.
+
+**Objetivo de largo plazo:** que O&C, como herramienta propiedad del usuario, pueda seguir desarrollando proyectos con su propio motor y conocimientos incluso cuando los asistentes externos no estén disponibles, y que aproveche la colaboración de ChatGPT y Claude para mejorar sus capacidades mientras ambos estén accesibles.
+
+**Estado:** decisión de visión y arquitectura futura. No es una función implementada en v0.3.0 ni una capacidad autónoma actualmente comprobada. Debe planificarse y construirse por etapas posteriores, con pruebas reales en el dispositivo y sin alterar la candidata v0.3.0 ni la producción v0.2.1.
