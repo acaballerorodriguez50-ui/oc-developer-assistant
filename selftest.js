@@ -10,6 +10,14 @@ export async function run(opts={}){const r=[],add=(n,s,d='')=>r.push([n,s,d]);
  const X=async(n,f,rx)=>{try{await f();add(n,'fail','debía fallar y no falló')}catch(x){add(n,!rx||rx.test(x.message)?'ok':'fail',x.message)}};
  const nav=globalThis.navigator,sleep=ms=>new Promise(r=>setTimeout(r,ms));
  let leftovers=0;try{if(indexedDB.databases)for(const d of await indexedDB.databases())if(d.name&&d.name.startsWith(db.TEMP)){try{await db.dropTemp(d.name);leftovers++}catch{}}}catch{}
+ // Seleccionar primero una base temporal y comprobar el aislamiento ANTES de cualquier escritura.
+ const nm=db.TEMP+Date.now();db.use(nm);
+ if(typeof V.dbName!=='function'||V.dbName()!==db.dbName()){
+  add('Aislamiento del autodiagnóstico: módulos y base temporal coinciden','fail','La prueba se detuvo antes de escribir: vcs.js y selftest.js no comparten la misma base de datos. Actualiza la aplicación y vuelve a intentarlo.');
+  return{rows:r,marker:'No se ejecutaron pruebas de escritura ni se modificaron proyectos: falló la comprobación de aislamiento.',notChecked:NOT_CHECKED};
+ }
+ add('Aislamiento del autodiagnóstico: módulos y base temporal coinciden','ok','Todas las pruebas de escritura se ejecutarán en una base temporal aislada');
+
  await T('IndexedDB y SHA-256 disponibles',()=>!!globalThis.indexedDB&&!!crypto.subtle);
  await T('Algoritmos: CRC32 y SHA-256 con vectores conocidos',async()=>crc(e.encode('123456789'))===0xCBF43926&&await V.sha(e.encode('abc'))==='ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
  try{const p=await nav.storage.persisted();add('Almacenamiento persistente concedido',p?'ok':'warn',p?'':'NO concedido: el navegador podría borrar los datos si falta espacio. Abre «Herramientas» y pulsa «Proteger mis datos», o instala la app')}catch{add('Almacenamiento persistente concedido','skip','API no disponible')}
@@ -19,6 +27,7 @@ export async function run(opts={}){const r=[],add=(n,s,d='')=>r.push([n,s,d]);
   else if(m.boot===BOOT)add('Persistencia tras cerrar y reabrir la app','skip','NO comprobada: la marca se creó en esta misma sesión. Cierra la app por completo, ábrela y repite')
   else{await db.tx(['meta'],o=>o.meta.put({k:'selftest-marker-ok',t:Date.now(),boot:BOOT}));add('Persistencia tras cerrar y reabrir la app','ok','marca de una sesión anterior, guardada el '+new Date(m.t).toLocaleString())}}
  catch(x){add('Persistencia tras cerrar y reabrir la app','fail',x.message)}
+ finally{db.use(nm)}
  // Service worker
  const ctl=nav.serviceWorker&&nav.serviceWorker.controller;
  if(!ctl)add('Service worker: activo, de esta versión y con la caché completa','skip','sin service worker que controle la página (primera visita, conexión no segura o navegador sin soporte)');
@@ -27,7 +36,6 @@ export async function run(opts={}){const r=[],add=(n,s,d='')=>r.push([n,s,d]);
   if(opts.ver&&info.ver!==opts.ver)throw Error(`El service worker activo es v${info.ver} y la app v${opts.ver}: pulsa "Actualizar ahora" o reabre la app`);
   const c=await caches.open(info.cache),miss=[];for(const f of info.files)if(!await c.match(f))miss.push(f);
   if(miss.length)throw Error('Faltan en la caché: '+miss.join(', '));return `caché ${info.cache}: ${info.files.length} archivos`});
- const nm=db.TEMP+Date.now();db.use(nm);
  try{const P=(await V.newProject('t')).id,Q=(await V.newProject('u')).id;
   const a=await V.commit(P,F({'a.txt':'uno\ndos','src/b.js':'x','doc/c.md':'#'}),'v1');
   await T('Commit verificado con carpetas',()=>a.n===1&&Object.keys(a.tree).length===3);
