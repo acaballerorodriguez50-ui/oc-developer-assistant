@@ -143,3 +143,16 @@ Se compararon los módulos `db.js` de `main` (v0.2.1) y de esta rama v0.3.0. Amb
 En Chromium aislado se generó un ZIP desde una versión de prueba, se leyó de nuevo con el lector ZIP, se comprobó el manifiesto y `confirmBackup` registró la copia como `verified`. La prueba creó después otro proyecto y trató de verificar allí la misma copia: la operación fue rechazada con el mensaje esperado y el segundo proyecto quedó sin copia verificada. El ZIP contenía `files/hola.txt` y `MANIFEST.json` (726 bytes en esta ejecución).
 
 **Alcance:** esta prueba verifica generación/lectura/verificación interna y separación entre proyectos, no el diálogo real de descarga del navegador ni la re-selección desde la carpeta Descargas. Sigue pendiente probar con datos existentes reales de v0.2.1, HTTPS de GitHub Pages y el Samsung Galaxy A05 antes de aprobar la versión.
+
+
+### Importación, restauración y rechazo de ZIP dañado: prueba independiente (2026-12-06)
+
+En Chromium aislado se ejecutó una prueba funcional adicional sobre los módulos de la rama:
+
+- Se creó un proyecto de origen con dos versiones distintas y se generó un ZIP de la primera versión.
+- Se importó ese ZIP en un proyecto separado y se comprobó que el archivo importado conservaba exactamente el contenido de la primera versión.
+- Se restauró la primera versión en el proyecto de origen. La operación creó el punto de restauración previo y la nueva versión restaurada; el contenido final coincidió con el objetivo.
+- Se alteró un byte del ZIP y se intentó importarlo. La importación fue rechazada y no apareció una versión adicional en el proyecto destino.
+- Se intentó restaurar en el proyecto destino una versión perteneciente al proyecto de origen. La operación fue rechazada.
+
+**Resultado:** 5 comprobaciones funcionales específicas superadas: importación íntegra, restauración íntegra, rechazo de ZIP corrupto sin escritura, aislamiento en restauración y conservación de los datos del proyecto destino. Estas pruebas usan datos desechables en Chromium y no sustituyen la validación con archivos reales de la carpeta Descargas ni con la base de datos del Samsung.
