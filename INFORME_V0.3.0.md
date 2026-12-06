@@ -104,3 +104,19 @@ En una prueba posterior sobre `http://127.0.0.1:8765/` (localhost seguro y aisla
 - Se inició la exportación del ZIP de un proyecto de prueba. La aplicación informó «Copia generada y descarga iniciada», pero el navegador de automatización canceló la descarga (failure: canceled). La aplicación mantuvo correctamente la copia como «sin comprobar». **No se considera una descarga ni un ZIP externo verificado.**
 
 Esta prueba valida la instalación del service worker y el arranque offline básico en localhost. No sustituye GitHub Pages HTTPS ni el Samsung A05. El proxy de automatización canceló la descarga, por lo que queda pendiente verificar el ZIP descargado y reimportarlo/verificarlo.
+
+
+### Verificación ampliada de ZIP y persistencia (Chromium aislado)
+
+En una nueva sesión de Chromium 158 aislada, con el código actual de la rama y un proyecto desechable:
+
+- Suite completa: **75 comprobaciones, 74 superadas, 0 fallidas, 1 aviso y 0 no comprobadas**, tras recargar la página y repetir el autodiagnóstico. La única advertencia es que Chromium no concedió almacenamiento persistente. La comprobación de persistencia entre sesiones pasó.
+- Exportación ZIP a nivel de aplicación: `makeBackup()` generó un Blob de 718 bytes. `verifyZip()` leyó el manifiesto, identificó `prueba.txt` y validó el contenido/CRC. `confirmBackup()` marcó la copia como verificada para el proyecto de origen.
+- Recuperación: `importZip()` importó la copia en un segundo proyecto y recuperó exactamente el texto de prueba.
+- Integridad: al alterar un byte del ZIP, `verifyZip()` lo rechazó con error CRC32.
+- Aislamiento: al intentar confirmar la copia de A en el proyecto B, `confirmBackup()` la rechazó por pertenecer a otro proyecto; B no recibió un registro de copia verificada.
+- Service worker: instalado y activado, página controlada y diez recursos en caché. Con el navegador offline, la aplicación recargó y mostró «Mis proyectos».
+
+**Limitación de descarga:** la API de descarga del navegador automatizado cancela el archivo al intentar guardarlo (`download.failure: canceled`). Por eso se verificó el Blob directamente mediante las funciones internas de la aplicación, no un archivo descargado desde Descargas. La selección manual de un ZIP descargado y su comprobación desde la interfaz siguen pendientes en Android.
+
+**Alcance:** estas pruebas se realizaron en Chromium 158 sobre localhost desechable. No modificaron GitHub Pages ni datos de producción. No equivalen a validación en Samsung Galaxy A05 ni en el origen HTTPS real de GitHub Pages.
