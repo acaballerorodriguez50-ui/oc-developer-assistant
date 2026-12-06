@@ -14,13 +14,17 @@ export async function commit(pid,files,msg,kind='dev'){
  if(!['dev','restore'].includes(kind))throw Error('Tipo de versión no válido');
  for(const p of ks)checkPath(p);checkCollisions(ks);
  for(const p of ks){const b=files[p];if(!(b instanceof Uint8Array))throw Error('Contenido no válido: '+p);if(b.length>LIM.one||(tot+=b.length)>LIM.total)throw Error('Proyecto demasiado grande');const h=await sha(b);tree[p]=h;bl[h]=b}
- await db.tx(['blobs'],async o=>{for(const h in bl)if(!await o.blobs.get(h))await o.blobs.put(bl[h].slice(),h)});
- const got=await db.tx(['blobs'],async o=>{const r=nul();for(const h in bl)r[h]=await o.blobs.get(h);return r},'readonly');
- for(const h in bl)if(!got[h]||await sha(new Uint8Array(got[h]))!==h)throw Error('Escritura no verificada');
  const t=await th(tree);
- try{const s=await db.tx(['projects','snaps'],async o=>{const pr=await o.projects.get(pid);if(!pr)throw Error('Proyecto inexistente');
+ // Contenido, instantánea y contador se confirman en UNA transacción.
+ // Si cualquier escritura falla, IndexedDB revierte también los blobs nuevos: no deja contenido huérfano.
+ try{const s=await db.tx(['blobs','projects','snaps'],async o=>{
+  for(const h in bl)if(!await o.blobs.get(h))await o.blobs.put(bl[h].slice(),h);
+  // Verificación byte a byte dentro de la misma transacción; no se espera crypto/red mientras está abierta.
+  for(const h in bl){const got=await o.blobs.get(h),src=bl[h];if(!got||got.byteLength!==src.length)throw Error('Escritura no verificada');const dst=new Uint8Array(got);for(let i=0;i<src.length;i++)if(dst[i]!==src[i])throw Error('Escritura no verificada')}
+  const pr=await o.projects.get(pid);if(!pr)throw Error('Proyecto inexistente');
   const n=(pr.seq??await o.snaps.cnt(pid))+1,s={id:pid+':'+n,pid,n,parent:n-1,ts:Date.now(),msg:String(msg).slice(0,200),kind,tree,th:t};
-  await o.snaps.add(s);pr.seq=n;await o.projects.put(pr);return s});await log('info',`#${s.n} [${kind}] ${s.msg}`);return s}
+  await o.snaps.add(s);pr.seq=n;await o.projects.put(pr);return s});
+  await log('info',`#${s.n} [${kind}] ${s.msg}`);return s}
  catch(e){await log('error','commit falló: '+e.message);throw e}}
 export async function read(sid){const s=await db.get('snaps',sid);if(!s)throw Error('Versión inexistente');
  if(s.th&&await th(s.tree)!==s.th)throw Error('Instantánea manipulada');
