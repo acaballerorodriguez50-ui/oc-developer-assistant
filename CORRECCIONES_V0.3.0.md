@@ -16,7 +16,7 @@
 | `sw.js` | Solo atiende origen + alcance; URLs desde `self.registration.scope`; coincidencia exacta (sin `ignoreSearch`); navegaciones a la página principal reciben `index.html`; se conserva la protección de cachés ajenas | `ignoreSearch` podía devolver un recurso equivocado y se servían URLs fuera de alcance |
 | Documentos | `LEEME.md`, `CAMBIOS.md`, `INFORME_V0.3.0.md` | Estado de validación de v0.2.1 (según informa la persona responsable), contradicción de `mergeFiles` resuelta, y se retira la recomendación de un repositorio bajo el mismo `usuario.github.io` como entorno aislado (comparte IndexedDB) |
 
-## 2. Pruebas tras las correcciones
+## 2. Pruebas tras las correcciones (resultados de aquella revisión histórica)
 **Hechas (reales, Chromium 158 de escritorio y Node 22; NO Android):**
 - Autodiagnóstico: 75 comprobaciones → 73 superadas, 0 fallidas, 1 aviso (almacenamiento persistente no concedido en el navegador de pruebas), 1 no comprobada (persistencia entre sesiones: la marca acababa de crearse).
 - Punta a punta (`e2e030.js`): 40/40, incluye el escenario «copia de versión anterior», insignia, tarjeta, vistas móviles 360×800, 320×640 y 800×360 sin desbordamiento, botones ≥ 44 px.
@@ -25,12 +25,12 @@
 - Prueba de mutación: si `protection` trata «copia anterior» como «al día», la nueva prueba falla (comprobado).
 - Fuzzing del ZIP: 11.475 alteraciones; 0 aceptadas con contenido distinto (`zip.js` y `db.js` no cambiaron).
 
-**No hecho:**
+**No hecho en aquella revisión histórica:**
 - Nada en el Samsung Galaxy A05 (instalación, descargas, selector de archivos, gesto Atrás de Android).
 - GitHub Pages con HTTPS real y actualización desde `main` publicado.
 - Muchos proyectos o cientos de versiones; dos pestañas a la vez.
 - Los resultados de v0.2.1 en el teléfono los comunica la persona responsable; no los he verificado por mi cuenta.
 
-## 3. Archivos NO modificados
+## 3. Archivos NO modificados en aquella revisión histórica
 `db.js`, `zip.js`, `manifest.json`, `icon-192.png`, `icon-512.png`, `PLAN_V0.3.0.md`, `AUDITORIA.md`, `PRUEBAS.md`, `INSTRUCCIONES.md`.
 Nota: `PRUEBAS.md` e `INSTRUCCIONES.md` siguen describiendo v0.2.1 como «no validada en Android» (estado histórico, previo a la prueba en el teléfono). `LEEME.md` indica cuál es el estado vigente.
