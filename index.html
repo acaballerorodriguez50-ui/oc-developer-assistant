@@ -1,0 +1,14 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#14110d">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><title>O&C Developer Assistant</title>
+<style>:root{color-scheme:dark;--bg:#14110d;--fg:#d9c7a0;--ac:#c4752b;--pn:#2a221a}
+body{margin:0 auto;background:var(--bg);color:var(--fg);font:14px system-ui,sans-serif;padding:10px;max-width:640px}
+h1{font-size:17px;margin:4px 0;color:var(--ac)}section{background:var(--pn);border-radius:8px;padding:10px;margin:8px 0}
+button,select{background:#3a2e22;color:var(--fg);border:1px solid #8c5b2b;border-radius:6px;padding:9px 11px;margin:3px 2px;font:inherit}
+.s{border-bottom:1px solid #3a2e22;padding:6px 0}.k{font-size:11px;padding:1px 6px;border-radius:9px;background:#554}.stable{background:#2f5a2f}.restore{background:#6a4a1a}
+.warn{background:#5a2a1a;padding:8px;border-radius:6px;margin:6px 0}.info{background:#2a3a4a;padding:8px;border-radius:6px;margin:6px 0}small{opacity:.8}pre{white-space:pre-wrap;word-break:break-word;font-size:12px;max-height:45vh;overflow:auto}</style></head><body>
+<h1>O&C Developer Assistant v0.2.1 · Versiones y protección</h1><small id="net"></small><div id="st"></div><div id="up"></div><div id="bk"></div>
+<section><select id="pj"></select><button id="np">Nuevo proyecto</button><button id="pe">Proteger almacenamiento</button></section>
+<section><button id="im">Añadir archivos y guardar versión</button><button id="iz">Importar copia ZIP</button><button id="vf">Verificar copia guardada</button><button id="cmp">Comparar 2 marcadas</button>
+<input id="fi" type="file" multiple hidden><input id="zi" type="file" accept=".zip,application/zip,application/x-zip-compressed" hidden><input id="vi" type="file" accept=".zip,application/zip,application/x-zip-compressed" hidden></section>
+<section id="ls"></section><section><button id="tt">Autodiagnóstico</button><button id="cp">Copiar resultado</button><button id="lg">Ver registro</button><pre id="out"></pre></section>
+<script type="module" src="app.js"></script></body></html>

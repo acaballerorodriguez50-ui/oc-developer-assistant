@@ -1,0 +1,57 @@
+# Registro de cambios
+
+## v0.2.1 — estabilización (2026-12-05)
+
+Sin funciones nuevas ni eliminadas. Misma arquitectura, mismos 10 archivos de aplicación, sin dependencias. Los datos de v0.2.0 se conservan. **No validada en Android** (ver `PRUEBAS.md`).
+
+### vcs.js
+- `commit`: rechaza nombres que solo difieren en mayúsculas/minúsculas o Unicode; valida que el contenido sean bytes y el tipo de versión; usa objetos sin prototipo.
+- `restore`: comprueba que la versión existe y pertenece al proyecto; lee y verifica destino y versión actual antes de escribir nada; identificador de diario único; si falla, el diario queda como `failed` con el motivo.
+- `recover`: solo marca como interrumpidas las operaciones de otra sesión con más de 30 s.
+- `verifyZip`: compara el hash del árbol del manifiesto (formato v2), valida `n`, el tipo de hash y las colisiones de nombres; objetos sin prototipo.
+- `makeBackup`: el manifiesto incluye `pid` y `sid`; mensaje claro si la versión tiene nombres que colisionan.
+- `confirmBackup`: vincula la copia por `sid`, luego `n`, luego la más reciente con ese contenido.
+- `backupStatus`: una versión está cubierta si existe una copia verificada de su mismo contenido.
+- **Nuevo** `mergeFiles`: combina archivos nuevos con la última versión, informando de añadidos, reemplazados y sin cambios.
+
+### zip.js
+- `checkPath` rechaza el segmento `__proto__`, el carácter 0x7F y sustitutos Unicode sueltos.
+- Nuevos `nul` (objeto sin prototipo), `keyOf` y `checkCollisions`.
+- `unzip`: comentario final coherente; rechazo de ZIP64; solo indicador UTF-8; indicadores, CRC, tamaños y nombre de la cabecera local frente a la central; entrada del directorio central dentro de su rango; rechazo de entradas superpuestas.
+- `zip`: fecha DOS válida; error claro si se superan los límites de ZIP sin ZIP64.
+
+### db.js
+- `tx`: si la transacción se cierra antes de terminar la función, devuelve error (antes un resultado vacío); reintento único ante `InvalidStateError`.
+- `open`: una apertura bloqueada espera 5 s y, si se abre tarde, cierra la conexión; la promesa fallida no queda cacheada; cierre anómalo detectado.
+- `drop`/`dropTemp`: solo bases con prefijo `oc-selftest-`; esperan al borrado real.
+- Nuevos exports: `TEMP`, `VERSION`, `dbName`, `dropTemp`. `close` devuelve una promesa.
+
+### selftest.js
+- 31 → 69 comprobaciones, 4 estados (✔ ✘ ⚠ ○).
+- Persistencia: solo cuenta si la marca es de otra carga de la app.
+- Nuevas: algoritmos con vectores, nombres especiales, colisiones, `mergeFiles`, restauración (otro proyecto, inexistente, fallida), atomicidad a mitad de transacción, recuperación sin tocar operaciones ajenas, cierre temprano de transacción, protección de borrado, migración v1→v2, 13 alteraciones de ZIP, manifiestos, copias (otro proyecto, contenido repetido, formato v0.2.0), Unicode, service worker (activo, versión y caché completa), limpieza de bases temporales.
+- Se limpian restos de ejecuciones anteriores (`oc-selftest-*`).
+
+### sw.js
+- Versión `0.2.1`; caché `oc-dev-0.2.1`.
+- Solo usa su caché (`caches.open(C).match`).
+- Borra cachés antiguas solo si todo su contenido está en su alcance; no toca las de otras apps.
+- Instalación fallida: borra la caché a medias.
+- Responde a `INFO` (versión, caché, archivos) para el autodiagnóstico.
+
+### app.js
+- Añadir archivos: usa `mergeFiles`, informa y pide confirmar reemplazos; "Sin cambios" no crea versión.
+- Los selectores de archivo se reinician siempre (también tras un error).
+- Autodiagnóstico con 4 estados y resumen por tipo.
+- Service worker: sin recarga en la primera visita; recarga tras actualizar solo cuando no hay operación en curso; búsqueda de actualizaciones al abrir, al volver a primer plano y al recuperar conexión; aviso distinto para primera instalación fallida.
+- Descarga: nombre saneado y enlace vigente 60 s.
+
+### index.html · LEEME.md
+- Título v0.2.1; el selector de ZIP admite también los tipos MIME habituales en Android.
+- `LEEME.md` actualizado. Nuevos `AUDITORIA.md`, `PRUEBAS.md`, `CAMBIOS.md`, `INSTRUCCIONES.md`.
+
+### Sin cambios
+`manifest.json`, `icon-192.png`, `icon-512.png` (los originales).
+
+## v0.2.0
+Ver `LEEME.md` de la versión anterior: BD v2 con migración, instantáneas inmutables, copias en 3 estados, ZIP con validación, autodiagnóstico de 31 pruebas, service worker con caché `oc-dev-2`.

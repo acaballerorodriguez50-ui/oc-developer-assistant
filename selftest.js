@@ -1,0 +1,121 @@
+// Autodiagnóstico v0.2.1. Usa una base de datos temporal (prefijo oc-selftest-) que se elimina al terminar; no deja proyectos de prueba.
+// Cada fila es [nombre, estado, detalle]. Estados: ok (superada) · fail (fallida) · warn (aviso: no es un fallo del código) · skip (NO comprobada).
+import*as db from './db.js';import*as V from './vcs.js';import{zip,unzip,crc,checkPath,LIM}from './zip.js';
+const e=new TextEncoder(),D=new TextDecoder(),F=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,e.encode(v)]));
+const BOOT=crypto.randomUUID(); // identifica esta carga de la app: una marca de persistencia solo vale si es de OTRA carga
+export const NOT_CHECKED=['Escrituras simultáneas desde DOS pestañas (solo se probó dentro de una)','Almacenamiento lleno real (se simula un fallo de escritura)','Apagado del teléfono en mitad de una escritura (se prueba la lógica de recuperación)','Que el archivo ZIP descargado quedó realmente guardado: solo lo confirma "Verificar copia guardada"','Que los archivos en caché coincidan con los publicados en GitHub Pages (el autodiagnóstico solo comprueba que la caché está completa y es de esta versión)','Funcionamiento sin conexión real (activa el modo avión y reabre la app)','Sincronización remota y Git: no implementados'];
+export async function run(opts={}){const r=[],add=(n,s,d='')=>r.push([n,s,d]);
+ // T: la función devuelve false/lanza → fallida; string → superada con detalle; {skip:motivo} → no comprobada.
+ const T=async(n,f)=>{try{const v=await f();if(v&&v.skip)add(n,'skip',v.skip);else add(n,v===false?'fail':'ok',typeof v==='string'?v:'')}catch(x){add(n,'fail',x.message)}};
+ const X=async(n,f,rx)=>{try{await f();add(n,'fail','debía fallar y no falló')}catch(x){add(n,!rx||rx.test(x.message)?'ok':'fail',x.message)}};
+ const nav=globalThis.navigator,sleep=ms=>new Promise(r=>setTimeout(r,ms));
+ let leftovers=0;try{if(indexedDB.databases)for(const d of await indexedDB.databases())if(d.name&&d.name.startsWith(db.TEMP)){try{await db.dropTemp(d.name);leftovers++}catch{}}}catch{}
+ await T('IndexedDB y SHA-256 disponibles',()=>!!globalThis.indexedDB&&!!crypto.subtle);
+ await T('Algoritmos: CRC32 y SHA-256 con vectores conocidos',async()=>crc(e.encode('123456789'))===0xCBF43926&&await V.sha(e.encode('abc'))==='ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+ try{const p=await nav.storage.persisted();add('Almacenamiento persistente concedido',p?'ok':'warn',p?'':'NO concedido: el navegador podría borrar los datos si falta espacio. Pulsa "Proteger almacenamiento" o instala la app')}catch{add('Almacenamiento persistente concedido','skip','API no disponible')}
+ // Persistencia real: solo cuenta si la marca la creó OTRA carga de la app (BOOT distinto).
+ let marker='';try{db.use('oc-assistant');const m=await db.get('meta','selftest-marker');
+  if(!m){await db.tx(['meta'],o=>o.meta.put({k:'selftest-marker',t:Date.now(),boot:BOOT}));marker='Marca de persistencia creada: cierra la app por completo, ábrela y repite el autodiagnóstico para comprobarla';add('Persistencia tras cerrar y reabrir la app','skip','NO comprobada todavía: marca creada ahora')}
+  else if(m.boot===BOOT)add('Persistencia tras cerrar y reabrir la app','skip','NO comprobada: la marca se creó en esta misma sesión. Cierra la app por completo, ábrela y repite')
+  else{await db.tx(['meta'],o=>o.meta.put({k:'selftest-marker-ok',t:Date.now(),boot:BOOT}));add('Persistencia tras cerrar y reabrir la app','ok','marca de una sesión anterior, guardada el '+new Date(m.t).toLocaleString())}}
+ catch(x){add('Persistencia tras cerrar y reabrir la app','fail',x.message)}
+ // Service worker
+ const ctl=nav.serviceWorker&&nav.serviceWorker.controller;
+ if(!ctl)add('Service worker: activo, de esta versión y con la caché completa','skip','sin service worker que controle la página (primera visita, conexión no segura o navegador sin soporte)');
+ else await T('Service worker: activo, de esta versión y con la caché completa',async()=>{
+  const info=await new Promise((res,rej)=>{const ch=new MessageChannel(),to=setTimeout(()=>rej(Error('El service worker no respondió')),3000);ch.port1.onmessage=m=>{clearTimeout(to);res(m.data)};ctl.postMessage({type:'INFO'},[ch.port2])});
+  if(opts.ver&&info.ver!==opts.ver)throw Error(`El service worker activo es v${info.ver} y la app v${opts.ver}: pulsa "Actualizar ahora" o reabre la app`);
+  const c=await caches.open(info.cache),miss=[];for(const f of info.files)if(!await c.match(f))miss.push(f);
+  if(miss.length)throw Error('Faltan en la caché: '+miss.join(', '));return `caché ${info.cache}: ${info.files.length} archivos`});
+ const nm=db.TEMP+Date.now();db.use(nm);
+ try{const P=(await V.newProject('t')).id,Q=(await V.newProject('u')).id;
+  const a=await V.commit(P,F({'a.txt':'uno\ndos','src/b.js':'x','doc/c.md':'#'}),'v1');
+  await T('Commit verificado con carpetas',()=>a.n===1&&Object.keys(a.tree).length===3);
+  const b=await V.commit(P,F({'a.txt':'uno\ntres','n.txt':'y'}),'v2');
+  await T('Comparación y diff de líneas',()=>{const d=V.diff(a,b);return d.modified+''=='a.txt'&&d.added+''=='n.txt'&&d.removed.length==2&&V.lineDiff('uno\ndos','uno\ntres').join('|')=='- dos|+ tres'});
+  await T('Escrituras simultáneas: numeración única',async()=>{const l=await Promise.all([1,2,3,4,5,6].map(i=>V.commit(P,F({['k'+i]:'v'+i}),'c'+i)));const ns=l.map(s=>s.n).sort((x,y)=>x-y);return ns.every((n,i)=>n===3+i)&&new Set(ns).size===6?`#${ns[0]}…#${ns[5]}`:false});
+  await T('Versión estable inmutable y sin API para degradarla',async()=>{const before=JSON.stringify(await db.get('snaps',a.id));await V.markStable(a.id);await V.markStable(a.id);
+   return JSON.stringify(await db.get('snaps',a.id))===before&&await V.kindOf(a)==='stable'&&!('setKind'in V)});
+  await X('Sobrescribir una instantánea existente se rechaza',()=>db.tx(['snaps'],o=>o.snaps.add({...a})));
+  // --- Nombres especiales, duplicados y colisiones (hallazgos A) ---
+  await X('Ruta "__proto__" rechazada al guardar',()=>{const f=Object.create(null);f['__proto__']=e.encode('x');return V.commit(P,f,'p')},/Ruta/);
+  await T('Nombres "constructor", "prototype" y "toString" se guardan y recuperan intactos',async()=>{const s=await V.commit(P,F({'constructor':'c','prototype':'p','toString':'t','dir/__proto__x':'q'}),'esp'),f=await V.read(s.id);
+   return Object.keys(f).length===4&&D.decode(f['constructor'])==='c'&&D.decode(f['toString'])==='t'&&Object.getPrototypeOf(f)===null});
+  await T('Esos nombres sobreviven a copia ZIP, verificación e importación',async()=>{const l=await V.snaps(P),{blob}=await V.makeBackup(l[l.length-1].id),s=await V.importZip(P,new Uint8Array(await blob.arrayBuffer())),f=await V.read(s.id);return Object.keys(f).length===4&&D.decode(f['prototype'])==='p'});
+  await X('Guardar «A.txt» y «a.txt» a la vez se rechaza',()=>V.commit(P,F({'A.txt':'1','a.txt':'2'}),'c'),/mayúsculas/);
+  await X('Guardar «é» compuesta y descompuesta a la vez se rechaza (Unicode)',()=>V.commit(P,F({['\u00e9.txt']:'1',['e\u0301.txt']:'2'}),'c'),/mayúsculas|Unicode/);
+  await T('Añadir archivos: informa de añadidos, reemplazos y sin cambios; rechaza repetidos y colisiones',async()=>{const bs=Object.assign(Object.create(null),F({'a.txt':'uno','src/b.js':'x'})),
+   m=await V.mergeFiles(bs,[['a.txt',e.encode('uno')],['n.txt',e.encode('nuevo')],['src/b.js',e.encode('y')]]);let c1=false,c2=false,c3=false;
+   try{await V.mergeFiles(bs,[['A.txt',e.encode('1')]])}catch(x){c1=/mayúsculas/.test(x.message)}
+   try{await V.mergeFiles(bs,[['z',e.encode('1')],['Z',e.encode('2')]])}catch(x){c2=/repetido/.test(x.message)}
+   try{await V.mergeFiles(bs,[['__proto__',e.encode('1')]])}catch(x){c3=/Ruta/.test(x.message)}
+   return m.added+''==='n.txt'&&m.replaced+''==='src/b.js'&&m.unchanged+''==='a.txt'&&c1&&c2&&c3&&Object.keys(bs).length===2});
+  await X('Más de '+LIM.files+' archivos rechazado',()=>{const f={},u=new Uint8Array(1);for(let i=0;i<=LIM.files;i++)f['f'+i]=u;return V.commit(P,f,'x')},/Demasiados/);
+  // --- Restauración ---
+  await T('Restauración comprobada',async()=>{const n0=(await V.snaps(P)).length,s=await V.restore(P,a.id),f=await V.read(s.id);return D.decode(f['a.txt'])=='uno\ndos'&&!f['n.txt']&&(await V.snaps(P)).length===n0+2});
+  const q1=await V.commit(Q,F({'q.txt':'solo del proyecto Q'}),'q1');
+  await X('Restaurar una versión de OTRO proyecto se rechaza',()=>V.restore(P,q1.id),/otro proyecto/);
+  await X('Restaurar una versión inexistente se rechaza',()=>V.restore(P,P+':9999'),/inexistente/);
+  await T('Restauración rechazada no escribe nada (ni versión ni diario)',async()=>{const n0=(await V.snaps(P)).length,m0=(await db.all('meta')).length;try{await V.restore(P,q1.id)}catch{}try{await V.restore(P,P+':9999')}catch{}return(await V.snaps(P)).length===n0&&(await db.all('meta')).length===m0});
+  await T('Fallo de almacenamiento: sin versión a medias',async()=>{const n0=(await V.snaps(P)).length;db.inject(1);let th=false;try{await V.commit(P,F({z:'z'}),'x')}catch{th=true}db.inject(0);
+   const s=await V.commit(P,F({z:'z'}),'x');return th&&(await V.snaps(P)).length===n0+1&&s.n===n0+1});
+  await T('Fallo a mitad de la transacción de versión: no queda ni versión ni contador a medias',async()=>{const pr0=(await V.projects()).find(x=>x.id===P),n0=(await V.snaps(P)).length;db.inject(2);let th=false;try{await V.commit(P,F({z:'z'}),'x2')}catch{th=true}db.inject(0);
+   const pr1=(await V.projects()).find(x=>x.id===P);return th&&(await V.snaps(P)).length===n0&&pr1.seq===pr0.seq});
+  await T('Restauración fallida a medias: queda como "fallida" (no "interrumpida"), sin versiones nuevas',async()=>{const n0=(await V.snaps(P)).length;db.inject(2);let th=false;try{await V.restore(P,a.id)}catch{th=true}db.inject(0);
+   const fl=(await db.all('meta')).filter(x=>x.op==='restore'&&x.st==='failed');return th&&(await V.snaps(P)).length===n0&&fl.length>=1&&(await V.recover())===0});
+  await T('Recuperación de operación interrumpida',async()=>{await db.tx(['meta'],o=>o.meta.put({k:'jx',op:'restore',pid:P,sid:a.id,st:'start'}));return(await V.recover())===1&&(await V.recover())===0});
+  await T('Recuperación: no marca como interrumpida una operación reciente de otra pestaña',async()=>{await db.tx(['meta'],o=>o.meta.put({k:'jy',op:'restore',pid:P,sid:a.id,st:'start',t:Date.now(),boot:'otra-pestana'}));const n=await V.recover(),j=await db.get('meta','jy');await db.tx(['meta'],o=>o.meta.put({...j,st:'done'}));return n===0&&j.st==='start'});
+  await X('Transacción que se cierra antes de terminar: error visible (no un resultado vacío)',()=>db.tx(['meta'],async o=>{await o.meta.put({k:'tx1',v:1});await sleep(30);await o.meta.put({k:'tx2',v:1})}),/cerr/);
+  await T('Borrado de bases protegido: solo se eliminan bases temporales',async()=>{const keep=db.dbName();let th=false;try{await db.dropTemp('oc-assistant')}catch(x){th=/rechazado/.test(x.message)}return th&&db.dbName()===keep});
+  await T('Migración v1→v2 conserva proyectos, versiones y contenido',async()=>{const mn=db.TEMP+'mig-'+Date.now(),h=await V.sha(e.encode('viejo'));
+   await new Promise((res,rej)=>{const q=indexedDB.open(mn,1);q.onupgradeneeded=()=>{const d=q.result;d.createObjectStore('projects',{keyPath:'id'});d.createObjectStore('snaps',{keyPath:'id'}).createIndex('p','pid');d.createObjectStore('blobs');d.createObjectStore('log',{autoIncrement:true})};
+    q.onsuccess=()=>{const d=q.result,t=d.transaction(['projects','snaps','blobs'],'readwrite');t.objectStore('projects').put({id:'m1',name:'viejo',created:1});t.objectStore('snaps').put({id:'m1:1',pid:'m1',n:1,parent:0,ts:1,msg:'v1',kind:'dev',tree:{'a.txt':h}});t.objectStore('blobs').put(e.encode('viejo'),h);t.oncomplete=()=>{d.close();res()};t.onerror=t.onabort=()=>rej(t.error)};q.onerror=()=>rej(q.error)});
+   db.use(mn);try{const ps=await V.projects(),l=await V.snaps('m1'),f=await V.read('m1:1'),s2=await V.commit('m1',F({'b.txt':'nuevo'}),'tras migrar');
+    const ok=ps.length===1&&ps[0].name==='viejo'&&l.length===1&&D.decode(f['a.txt'])==='viejo'&&s2.n===2;await db.drop();db.use(nm);return ok}catch(x){try{await db.drop()}catch{}db.use(nm);throw x}});
+  await T('Integridad: contenido dañado detectado',async()=>{const h=a.tree['a.txt'],ok=await db.tx(['blobs'],o=>o.blobs.get(h),'readonly');await db.tx(['blobs'],o=>o.blobs.put(new Uint8Array([1,2]),h));let th=false;try{await V.read(a.id)}catch(x){th=/dañado/.test(x.message)}await db.tx(['blobs'],o=>o.blobs.put(ok,h));await V.read(a.id);return th});
+  await T('Integridad: instantánea manipulada detectada',async()=>{const s=await db.get('snaps',a.id);await db.tx(['snaps'],o=>o.snaps.put({...s,tree:{...s.tree,'a.txt':s.tree['src/b.js']}}));let th=false;try{await V.read(a.id)}catch(x){th=/manipulada/.test(x.message)}await db.tx(['snaps'],o=>o.snaps.put(s));return th});
+  // --- ZIP ---
+  const{blob,rec}=await V.makeBackup(a.id),u=new Uint8Array(await blob.arrayBuffer()),dv0=new DataView(u.buffer),cd=dv0.getUint32(u.length-6,true),eo=u.length-22,cp=f=>{const c=u.slice();f(c);return c};
+  await T('Copia ZIP generada y autoverificada (estado: generada, no confirmada)',async()=>{const s=await V.backupStatus(P);return rec.state==='generated'&&s.verN===0&&V.needsBackup(s)});
+  await T('El ZIP generado lleva fecha DOS válida y manifiesto con proyecto y versión',async()=>{const{man}=await V.verifyZip(u);return dv0.getUint16(12,true)!==0&&man.pid===P&&man.sid===a.id&&man.n===a.n});
+  await T('ZIP válido se verifica y se importa',async()=>{const s=await V.importZip(P,u);return(await V.read(s.id))['src/b.js'].length===1});
+  for(const[n,f]of[['truncado',c=>c.slice(0,c.length-9)],['bit alterado en archivo',c=>{c[41]^=1;return c}],['bit alterado en manifiesto',c=>{c[cd-20]^=1;return c}],['directorio central alterado',c=>{c[cd]^=1;return c}],['entrada comprimida simulada',c=>{c[cd+10]=8;return c}],
+    ['con descriptor de datos (indicador 0x08)',c=>{c[cd+8]|=8;return c}],['con indicador no admitido en la cabecera local',c=>{c[7]|=0x40;return c}],['con CRC local distinto del central',c=>{c[14]^=1;return c}],['con nombre local distinto del central',c=>{c[30]^=1;return c}],
+    ['con marcas ZIP64',c=>{c[eo+8]=c[eo+9]=c[eo+10]=c[eo+11]=0xff;return c}],['con comentario final incoherente',c=>{c[eo+20]=7;return c}],['con nombre fuera del directorio central',c=>{c[cd+30]=0xff;c[cd+31]=0xea;return c}],['cifrado (indicador 0x01)',c=>{c[cd+8]|=1;return c}]])
+   await X('ZIP '+n+' rechazado',()=>V.importZip(P,f(u.slice())));
+  await X('ZIP con entradas superpuestas (una dentro del campo extra de otra) rechazado',async()=>{
+   const nb=e.encode('b'),db_=e.encode('BBBB'),lb=30+1+db_.length,H=(len)=>new DataView(new ArrayBuffer(len));
+   const lh=(dv,name,cr,sz,ex)=>{dv.setUint32(0,0x04034b50,true);dv.setUint16(4,20,true);dv.setUint16(12,0x21,true);dv.setUint32(14,cr,true);dv.setUint32(18,sz,true);dv.setUint32(22,sz,true);dv.setUint16(26,1,true);dv.setUint16(28,ex,true)};
+   const A=H(30),B=H(30);lh(A,'a',0,0,lb);lh(B,'b',crc(db_),db_.length,0);
+   const parts=[new Uint8Array(A.buffer),e.encode('a'),new Uint8Array(B.buffer),nb,db_],off=30+1+lb;
+   const cdh=(lo,cr,sz)=>{const d=H(46);d.setUint32(0,0x02014b50,true);d.setUint16(4,20,true);d.setUint16(6,20,true);d.setUint16(14,0x21,true);d.setUint32(16,cr,true);d.setUint32(20,sz,true);d.setUint32(24,sz,true);d.setUint16(28,1,true);d.setUint32(42,lo,true);return new Uint8Array(d.buffer)};
+   const c1=[cdh(0,0,0),e.encode('a'),cdh(31,crc(db_),db_.length),nb],csz=c1.reduce((s,x)=>s+x.length,0),E=H(22);E.setUint32(0,0x06054b50,true);E.setUint16(8,2,true);E.setUint16(10,2,true);E.setUint32(12,csz,true);E.setUint32(16,off,true);
+   const all=new Uint8Array(await new Blob([...parts,...c1,new Uint8Array(E.buffer)]).arrayBuffer());return unzip(all)},/superpuestas/);
+  const{man}=await V.verifyZip(u);
+  const B=async(files,m)=>new Uint8Array(await zip({...files,'MANIFEST.json':e.encode(JSON.stringify(m))}).arrayBuffer()),fa={'files/a.txt':e.encode('uno\ndos'),'files/src/b.js':e.encode('x'),'files/doc/c.md':e.encode('#')};
+  await X('Archivo cambiado con CRC válido: SHA-256 lo detecta',async()=>V.verifyZip(await B({...fa,'files/a.txt':e.encode('HACK')},man)),/SHA-256/);
+  await X('Archivo inesperado rechazado',async()=>V.verifyZip(await B({...fa,'files/extra.js':e.encode('1')},man)),/inesperado/);
+  await X('Archivo faltante rechazado',async()=>{const g={...fa};delete g['files/doc/c.md'];return V.verifyZip(await B(g,man))},/Falta/);
+  await X('Manifiesto con versión desconocida rechazado',async()=>V.verifyZip(await B(fa,{...man,v:99})),/Formato/);
+  await X('Manifiesto sin árbol rechazado',async()=>V.verifyZip(await B(fa,{app:'oc-assistant',v:2})),/árbol/);
+  await X('Manifiesto con hash de árbol falso rechazado',async()=>V.verifyZip(await B(fa,{...man,th:'0'.repeat(64)})),/hash del árbol/);
+  await X('Manifiesto con número de versión no válido rechazado',async()=>V.verifyZip(await B(fa,{...man,n:'x'})),/número/);
+  await X('Nombres duplicados (mayúsculas/minúsculas) rechazados',async()=>V.verifyZip(await B({...fa,'files/A.txt':e.encode('1'),'files/a.TXT':e.encode('2')},man)),/duplicado/);
+  await X('Manifiesto con nombres que solo difieren en mayúsculas rechazado',async()=>{const h=await V.sha(e.encode('1'));return V.verifyZip(await B({'files/A':e.encode('1'),'files/a':e.encode('1')},{app:'oc-assistant',v:1,tree:{A:h,a:h}}))},/mayúsculas|duplicado/);
+  await T('Rutas peligrosas rechazadas',()=>['/etc/x','../a','a/../b','a\\b','C:/x','a//b','','./a','a/','__proto__','x/__proto__','a\u0000b','\ud800x'].every(p=>{try{checkPath(p);return false}catch{return true}}));
+  await X('Ruta peligrosa dentro del manifiesto rechazada',async()=>V.verifyZip(await B({'files/../x':e.encode('1')},{app:'oc-assistant',v:2,tree:{'../x':'0'.repeat(64)}})),/Ruta/);
+  await X('ZIP con ruta "__proto__" en el manifiesto rechazado',async()=>{const h=await V.sha(e.encode('x')),tree=JSON.parse('{"__proto__":"'+h+'"}');return V.verifyZip(await B({'files/__proto__':e.encode('x')},{app:'oc-assistant',v:1,tree}))},/Ruta/);
+  await T('Compatibilidad con ZIP de v0.1.1 (manifiesto v1)',async()=>{const h=await V.sha(e.encode('hola')),z=await B({'files/h.txt':e.encode('hola')},{app:'oc-assistant',v:1,n:1,ts:1,msg:'m',kind:'dev',tree:{'h.txt':h}});const s=await V.importZip(P,z);return D.decode((await V.read(s.id))['h.txt'])==='hola'});
+  await T('Flujo de copia: generada → descargada → verificada',async()=>{await V.markDownloaded(rec.id);let s=await V.backupStatus(P);if(s.verN!==0)return false;const v=await V.confirmBackup(P,u);s=await V.backupStatus(P);const exp=(await V.snaps(P)).filter(x=>x.th===a.th).pop().n;return v.state==='verified'&&v.sid===a.id&&s.verN===exp});
+  await X('Verificar copia manipulada falla',()=>V.confirmBackup(P,cp(c=>{c[41]^=1})),/CRC|SHA/);
+  await X('Una copia de OTRO proyecto no se puede verificar contra este',async()=>{const bk=await V.makeBackup(q1.id);return V.confirmBackup(P,new Uint8Array(await bk.blob.arrayBuffer()))},/ninguna versión/);
+  await T('Copia con contenido repetido se vincula a la versión correcta y no deja avisos falsos',async()=>{const R2=(await V.newProject('r')).id,v1=await V.commit(R2,F({'a':'1'}),'v1');await V.commit(R2,F({'a':'2'}),'v2');const v4=await V.restore(R2,v1.id);
+   const bk=await V.makeBackup(v4.id),uu=new Uint8Array(await bk.blob.arrayBuffer()),r=await V.confirmBackup(R2,uu),st=await V.backupStatus(R2);return r.n===v4.n&&st.head===4&&st.verN===4&&!V.needsBackup(st)});
+  await T('Copia en formato v0.2.0 (sin pid/sid) se verifica y se vincula por contenido',async()=>{const m2={...man};delete m2.pid;delete m2.sid;const z=await B(fa,m2),r=await V.confirmBackup(P,z);return r.th===man.th&&r.pid===P});
+  await T('Nombres con acentos y emoji sobreviven a la copia ZIP',async()=>{const R3=(await V.newProject('ñ')).id,nmx='Óxido y Ceniza/diseño 🔥.md',s=await V.commit(R3,F({[nmx]:'#'}),'u'),bk=await V.makeBackup(s.id),z=await V.verifyZip(new Uint8Array(await bk.blob.arrayBuffer()));return Object.keys(z.files)[0]===nmx});
+  await T('Datos siguen tras cerrar y reabrir la base (misma sesión)',async()=>{const n0=(await V.snaps(P)).length;await db.close();const l=await V.snaps(P);if(l.length!==n0||n0<10)return false;await V.read(l[l.length-1].id);return `${n0} versiones leídas y verificadas`});
+ }catch(x){add('Error inesperado en la batería','fail',x.message)}
+ finally{let derr='';try{await db.drop()}catch(x){derr=x.message}db.use('oc-assistant');
+  if(indexedDB.databases){try{const left=(await indexedDB.databases()).filter(d=>d.name&&d.name.startsWith(db.TEMP)).map(d=>d.name);add('Bases temporales eliminadas al terminar',left.length||derr?'fail':'ok',left.length?'quedan: '+left.join(', '):derr||(leftovers?`también se limpiaron ${leftovers} de ejecuciones anteriores`:''))}catch(x){add('Bases temporales eliminadas al terminar','skip',x.message)}}
+  else add('Bases temporales eliminadas al terminar',derr?'fail':'skip',derr||'el navegador no permite listar bases de datos: no se pudo comprobar')}
+ return{rows:r,marker,notChecked:NOT_CHECKED}}

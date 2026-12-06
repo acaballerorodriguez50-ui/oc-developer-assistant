@@ -1,0 +1,48 @@
+# O&C Developer Assistant v0.2.1
+
+Estado: **NO validada en Android.** Probada en Chromium de escritorio (IndexedDB, service worker y SHA-256 reales) y en Node. Hasta que el autodiagnóstico se ejecute en el Galaxy A05 no debe considerarse funcional en el teléfono. Detalle en `PRUEBAS.md`.
+
+Versión de estabilización: corrige los hallazgos de la auditoría de v0.2.0 sin quitar funciones ni cambiar la arquitectura. Informe en `AUDITORIA.md`, cambios en `CAMBIOS.md`, pasos en `INSTRUCCIONES.md`.
+
+## Archivos (paquete plano, todos en una sola carpeta)
+index.html · app.js · db.js · vcs.js · zip.js · selftest.js · sw.js · manifest.json · icon-192.png · icon-512.png (más estos .md de documentación, que la app no usa).
+
+## Qué cambia respecto a v0.2.0 (resumen)
+- Nombres de archivo: `__proto__` se rechaza; `constructor`, `prototype`, etc. funcionan con estructuras sin prototipo. Se rechazan nombres que solo difieren en mayúsculas/minúsculas o Unicode (antes se aceptaban y luego impedían exportar el ZIP).
+- Añadir archivos ya no sobrescribe en silencio: informa de añadidos / reemplazados / sin cambios, pide confirmar los reemplazos y no crea versión si no hay cambios.
+- Restaurar comprueba que la versión es del proyecto; todo se lee y verifica antes de escribir; una restauración fallida queda como "fallida", no como "interrumpida".
+- Copias ZIP vinculadas al proyecto y a la versión (el manifiesto lleva `pid` y `sid`); una copia ya no marca como verificada otra versión con el mismo contenido. Las copias de v0.2.0 siguen valiendo.
+- ZIP: comprobación de indicadores, cabecera local frente a la central, CRC local, superposición de entradas, rangos, ZIP64 y hash del árbol del manifiesto. Fecha DOS válida.
+- IndexedDB: una transacción que se cierra antes de tiempo da error en vez de un resultado vacío; la apertura bloqueada ya no deja conexiones abiertas; el borrado de bases solo funciona sobre bases temporales.
+- Autodiagnóstico: 69 comprobaciones con 4 estados (✔ superada, ✘ fallida, ⚠ aviso, ○ no comprobada). Corrige el falso positivo de persistencia, prueba la migración v1→v2, la atomicidad y la caché del service worker.
+- Service worker: usa solo su caché (`oc-dev-0.2.1`), no borra cachés de otras apps del mismo dominio, no recarga la página en la primera visita ni en mitad de una operación.
+
+## Limitaciones conocidas
+- La importación de ZIP solo acepta copias creadas por O&C (sin compresión). ZIP de otros programas: pendiente.
+- Android no deja elegir carpetas: los archivos se añaden sueltos; las carpetas se conservan al importar un ZIP de O&C.
+- Importar una copia ZIP crea una versión nueva; no reconstruye el historial completo.
+- Solo se probó la concurrencia dentro de una pestaña, no entre dos.
+- El registro de operaciones crece sin límite (sin poda automática).
+- El navegador no confirma que una descarga se guardó: por eso existe "Verificar copia guardada".
+- Cada versión nueva de la app exige cambiar `VER` en `sw.js` para renovar la caché.
+- Sin Git, sin sincronización, sin IA, sin Game Tester (ver arquitectura).
+
+## Probar en Android
+1. Sube los archivos de la carpeta plana al repositorio de GitHub Pages (reemplazando los de v0.2.0; los datos guardados en el navegador se conservan).
+2. Abre la web, pulsa "Actualizar ahora" si aparece, instala la app.
+3. Nuevo proyecto → Proteger almacenamiento → Autodiagnóstico → Copiar resultado.
+4. Guarda 2 versiones, marca una estable, verifica la copia ZIP descargada, activa modo avión y reabre.
+5. Cierra la app por completo, ábrela y repite el autodiagnóstico (la fila de persistencia pasa a ✔ solo si la marca es de otra sesión).
+
+## Arquitectura futura (nada de esto existe aún)
+Cada módulo vivirá en `js/modules/<nombre>/` y se registrará en un bus común sin tocar el núcleo (`db`, `vcs`, `zip`). Datos de cada proyecto separados por `pid`.
+
+| Módulo | Depende de | Límite conocido |
+|---|---|---|
+| git (isomorphic-git, local) | núcleo | empaquetar en local para offline; validar rendimiento en A05 |
+| sync GitHub | git, red | solo online; token en almacenamiento cifrado por contraseña, nunca en el código |
+| ia (adaptadores OpenAI/Claude/Gemini) | red | solo online; CORS y claves del usuario |
+| analizador de código | núcleo | estático; no ejecuta código del proyecto |
+| game-tester (fuentes: iframe, logs, capturas) | núcleo | FPS/frame time/memoria JS sí; GPU, temperatura y CPU no accesibles desde web |
+| adaptadores de motor | game-tester | cada motor necesita su instrumentación; no se asume ninguno |
+| memoria técnica por proyecto | núcleo | texto versionado en el propio proyecto |
