@@ -208,7 +208,7 @@ En Chrome 158 aislado se comprobó: carga de la interfaz v0.3.0; contexto HTTPS 
 
 El host muestra una pantalla de aviso de contenido externo la primera vez; hay que pulsar «Open the page» para continuar. El preview es una instantánea de commit, no se actualiza automáticamente. Usa un origen HTTPS distinto de GitHub Pages, por lo que el almacenamiento del navegador no comparte la misma base IndexedDB que la versión estable de producción. Aun así, para la primera prueba se deben crear solo proyectos desechables y **no introducir datos reales**. El proveedor es un servicio externo de terceros, no GitHub Pages.
 
-Esta comprobación valida el camino técnico de vista previa en Chromium de escritorio, no en Android. La prueba en Samsung sigue pendiente y se hará en una sola sesión guiada, incluyendo protección de almacenamiento, ZIP descargado y re-seleccionado, restauración y modo avión. No se ha publicado ni desplegado v0.3.0 en producción.
+Esta comprobación valida el camino técnico de vista previa en Chromium de escritorio, no en Android. Después, la persona responsable informó que probó la vista previa con conexión y sin conexión y que, según su criterio, la aplicación funciona correctamente. No se recibió el detalle de cada operación ni el resultado completo del autodiagnóstico, por lo que esos puntos no se atribuyen como comprobados individualmente. No se ha publicado ni desplegado v0.3.0 en producción.
 
 
 ### Prueba personal de la persona responsable (2026-12-06)
