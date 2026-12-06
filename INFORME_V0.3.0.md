@@ -219,3 +219,10 @@ La persona responsable informa que probó la vista previa de v0.3.0 con conexió
 ## Preparación de candidato limpio (2026-12-06)
 
 Se creó la rama `candidate/v0.3.0-clean` desde `main` (base `714d7e86cd3649cd16c2cab37e5fe1254dfa934f`) para preparar una entrega sin los ZIP de trabajo, capturas ni scripts temporales de pruebas que existen en la rama de desarrollo. Se trasladaron los archivos de aplicación revisados y la documentación necesaria. La comparación con `main` muestra que la rama candidata no está detrás y contiene un conjunto limpio de **15 archivos modificados o añadidos**; los archivos de producción de `main` no se han modificado. Esta rama es solo candidata: no se ha fusionado, no se ha desplegado y GitHub Pages sigue sirviendo v0.2.1. La publicación requiere aprobación explícita.
+
+
+### Resultado completo del autodiagnóstico Android (2026-12-06)
+
+La persona responsable aportó la salida de Chrome 158 para Android 10: **73 superadas, 0 fallidas, 1 aviso y 1 no comprobada, de 75**. El Service Worker estaba activo y la caché `oc-dev-0.3.0` contenía 10 archivos. IndexedDB, SHA-256/CRC32, protección de rutas, transacciones, restauración, aislamiento de proyectos, migración v1→v2, integridad de snapshots, validación ZIP, verificación de copias y resumen de Mis proyectos pasaron. El aviso fue que el navegador no concedió almacenamiento persistente. La única comprobación no completada fue persistencia después de cerrar y reabrir completamente la app; se creó una marca para repetir el autodiagnóstico tras el reinicio. Por ello, no se declara todavía superada esa prueba.
+
+La persona responsable también compartió un diario de uso de Óxido y Ceniza: versión #1 de desarrollo, copia verificada, #1 marcada estable, #2 creada como punto previo a restaurar y #3 restaurada desde #1. El registro confirma el flujo de historial y restauración, pero no sustituye pruebas funcionales del videojuego.
