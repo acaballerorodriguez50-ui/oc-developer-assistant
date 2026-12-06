@@ -24,7 +24,7 @@ async function renderHome(newId){const my=++seq,ss=await V.summaries(),items=[];
   const c=D('article','card'+(s.id===newId?' nuevo':'')),b=D('button','big primary','Abrir proyecto');b.setAttribute('aria-label','Abrir proyecto '+s.name);
   c.append(D('h2','',s.name),D('p','dato',s.versions?`${nver(s.versions)} · ${narch(s.files)} en la última`:'Aún no tiene versiones'),
    D('p','dato',s.last?'Última actividad: '+when(s.last):s.created?'Creado: '+fmt(s.created)+' · sin actividad todavía':'Sin actividad todavía'));
-  if(bs)c.append(D('p','dato mut',V.needsBackup(bs)?'⚠ Falta una copia de seguridad al día':'✔ Copia de seguridad comprobada'));
+  if(bs){let label;if(!bs.verN)label='⚠ Sin copia de seguridad comprobada';else if(bs.head===bs.verN)label='✔ Copia comprobada hasta la versión más reciente (#'+bs.verN+')';else label=(V.needsBackup(bs)?'⚠ ':'')+'Copia comprobada hasta la versión #'+bs.verN+'; hay cambios posteriores hasta la #'+bs.head+'.';c.append(D('p','dato mut',label))}
   c.append(b);c.onclick=safe(()=>openProject(s.id));items.push(c)}
  $('cards').replaceChildren(...items);if(newId){const n=$('cards').querySelector('.nuevo');if(n)n.scrollIntoView({block:'center'})}}
 async function openProject(id,fromPop){if(busy)return out('Espera un momento: hay otra operación en curso.');
