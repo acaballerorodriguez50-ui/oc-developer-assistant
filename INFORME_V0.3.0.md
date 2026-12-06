@@ -1,6 +1,6 @@
 # Informe de entrega · O&C Developer Assistant v0.3.0 (Centro de Proyectos)
 
-**Estado: EN REVISIÓN. No está terminada ni publicada.** Los últimos cambios de código se han aplicado a `work/v0.3.0-project-center`; todavía no se han ejecutado pruebas después de esos cambios ni en el Samsung real. `main` no se ha tocado.
+**Estado: EN VALIDACIÓN FINAL. No está publicada.** La revisión independiente del código actual incluye autodiagnóstico de 75 comprobaciones (73 superadas, 0 fallidas, 1 aviso y 1 no comprobada), pruebas funcionales de UI, ZIP, restauración, aislamiento y Service Worker en Chromium. La persona responsable informa que probó la vista previa con conexión y sin conexión y que, según su criterio, funciona correctamente. No se recibió un desglose completo de las operaciones ni la salida exacta del autodiagnóstico del teléfono. `main` no se ha tocado.
 
 ## Estado de la rama
 La rama `work/v0.3.0-project-center` contiene ahora los archivos extraídos y las correcciones adicionales registradas en `CAMBIOS.md`. Los cambios se hicieron directamente en esa rama. `main` permanece en v0.2.1 y no se ha publicado ni desplegado v0.3.0.
@@ -54,10 +54,10 @@ La prueba de punta a punta usa datos reales creados con la app v0.2.1 (3 proyect
 - Recarga → vuelve a Mis proyectos.
 - Móvil (360×800, 320×640, formulario, proyecto, horizontal 800×360): sin desbordamiento horizontal, todos los botones ≥ 44 px, texto de 16 px. Sin errores de página.
 
-## Validación pendiente del código actual
-- Volver a ejecutar el autodiagnóstico completo y confirmar la nueva prueba de copias entre proyectos gemelos.
-- Repetir pruebas de navegación, protección del almacenamiento y service worker en escritorio.
-- Probar instalación/actualización, selector de archivos, descargas, Atrás y modo sin conexión en el Samsung Galaxy A05.
+## Validación pendiente
+- Registrar la salida completa del autodiagnóstico ejecutado por la persona responsable en su teléfono, si se obtuvo.
+- Confirmar con detalle qué operaciones se probaron en Android: selector nativo, descarga física y re-selección de ZIP, persistencia tras cierre completo, Atrás y protección del almacenamiento.
+- Antes de publicar, realizar una revisión final de los archivos de entrega y comprobar que el paquete contiene los diez archivos de aplicación y la documentación correcta.
 - Verificar que los archivos servidos por Pages coinciden con los de la rama antes de cualquier despliegue.
 
 ## NO comprobado
