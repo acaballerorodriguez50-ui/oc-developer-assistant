@@ -2,21 +2,21 @@
 
 ## Quién hizo qué (estado vigente)
 
-Hay tres grupos. No se mezclan.
+Los resultados de cada entorno se mantienen separados; no se atribuyen al teléfono pruebas realizadas en escritorio.
 
-| Grupo | v0.2.1 (`main`) | v0.3.0 (rama de desarrollo, EN VALIDACIÓN FINAL) |
+| Grupo | v0.2.1 (`main`) | v0.3.0 (`candidate/v0.3.0-clean`) |
 |---|---|---|
-| **Pruebas realizadas por la persona responsable, en su Samsung Galaxy A05 (Android)** | Según informa: autodiagnóstico **69/69 superadas, 0 fallidas**; persistencia entre sesiones comprobada; almacenamiento persistente concedido; copia ZIP descargada y verificada; funcionamiento sin conexión confirmado | La persona responsable informa que probó la vista previa con conexión y sin conexión y que, según su criterio, funciona correctamente. No se recibió desglose por operación ni salida completa del autodiagnóstico. |
-| **Pruebas automatizadas de escritorio** (Claude y revisión independiente; **no son Android**) | Todo lo descrito en las secciones 1 a 8 de este informe | Claude ejecutó pruebas de una revisión anterior (76 comprobaciones, última ejecución 74 superadas, 0 fallidas, 1 aviso, 1 no comprobada); no se atribuyen al código actual. La revisión independiente posterior ejecutó el autodiagnóstico actual: **75 comprobaciones, 73 superadas, 0 fallidas, 1 aviso y 1 no comprobada**. Además se probaron flujos de UI, ZIP, restauración, aislamiento y Service Worker en Chromium aislado. Detalle y límites en `INFORME_V0.3.0.md`. |
-| **Todavía no realizadas o sin detalle suficiente** | Ver «NO comprobado» más abajo (parte de ello lo cubrió el teléfono; se indica en cada punto) | No se recibió desglose completo de las pruebas personales: actualización desde `main`, descarga y re-selección de ZIP, persistencia tras cierre completo, gesto Atrás, rendimiento y salida exacta del autodiagnóstico |
+| **Pruebas comunicadas por la persona responsable en Chrome Android** | Autodiagnóstico 69/69; persistencia, protección de almacenamiento, ZIP físico y funcionamiento sin conexión confirmados en el Samsung Galaxy A05. | Autodiagnóstico **75/75**, 0 fallidas, 0 avisos y 0 no comprobadas; protección de almacenamiento concedida; persistencia entre sesiones; ZIP descargado, seleccionado y verificado; flujo concreto de importación/guardado sin conexión. El modelo exacto del teléfono no quedó confirmado por el agente de usuario. |
+| **Pruebas aisladas adicionales** | No aplican a esta entrega. | Concurrencia real entre dos pestañas: 20 versiones consecutivas, únicas y sin huecos. Recuperación ante interrupciones simuladas: 16/16 comprobaciones superadas. |
+| **Pruebas automatizadas de escritorio** | Claude y revisión anterior; sus resultados se conservan como historial. | Chromium aislado: autodiagnóstico variable según perfil (73/75 o 74/75); flujos de interfaz, comparación, importación, restauración, aislamiento, ZIP y Service Worker. No sustituye las pruebas Android. |
 
-Claude no tiene acceso al teléfono ni a la salida del autodiagnóstico de la persona responsable, por lo que **no ha verificado por su cuenta** los resultados del teléfono; se recogen tal como los comunicó.
+**Estado vigente:** las pruebas Android y las pruebas aisladas enumeradas en la sección «Actualización de cierre documental» al final de este archivo son las referencias para la candidata actual. Los recuentos anteriores de Chromium corresponden a ejecuciones y perfiles distintos; no deben mezclarse con el resultado Android 75/75.
 
-**Estado de la revisión actual:** las correcciones de `app.js`, `vcs.js`, `selftest.js` y `sw.js` ya fueron sometidas a una ejecución independiente posterior: autodiagnóstico **75 comprobaciones, 73 superadas, 0 fallidas, 1 aviso y 1 no comprobada**. También se probaron flujos de interfaz, comparación, restauración, importación y verificación ZIP, y funcionamiento offline en Chromium. La persona responsable informó además que probó la vista previa con conexión y sin conexión y que funciona según su criterio. Los resultados de Claude de revisiones anteriores se conservan como historia, no como validación del código actual.
+**Límites conocidos:** no se probó llenar físicamente el almacenamiento ni apagar el teléfono en mitad de una escritura. Las interrupciones se simularon de forma controlada. Tampoco se midió el rendimiento con proyectos muy grandes o cientos de versiones. Git y sincronización remota no están implementados.
 
-**Importante:** las pruebas de v0.3.0 en Chromium **no son pruebas en Android**. Usan el mismo motor para IndexedDB, service worker, `crypto.subtle` y rutas de archivos, pero no son Chrome para Android, ni un Galaxy A05, ni la app instalada como PWA. v0.3.0 está en validación final; todavía no está publicada ni autorizada para sustituir `main`.
+**Producción:** `main` y GitHub Pages siguen en v0.2.1. La candidata no está fusionada ni publicada; cualquier despliegue requiere autorización explícita.
 
-Nota histórica: este informe se escribió antes de la prueba en el teléfono y entonces decía que v0.2.1 no estaba validada en Android. Ya no es así para v0.2.1 (ver tabla). Las secciones 1 a 8 describen únicamente lo que ejecutó Claude en escritorio.
+Claude no tiene acceso al teléfono; los resultados comunicados por la persona responsable se registran como tales, sin atribuirlos a una verificación independiente de Claude.
 
 ## Entorno realmente utilizado
 
