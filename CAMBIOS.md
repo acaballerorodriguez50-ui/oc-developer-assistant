@@ -5,14 +5,14 @@
 Cambia la pantalla inicial; no cambia el formato de datos (IndexedDB v2), `db.js`, `zip.js`, el manifiesto ni los iconos.
 
 - **index.html / app.js**: nueva pantalla «Mis proyectos» (tarjetas con nombre, nº de versiones, última actividad y estado de la copia de seguridad), botón «Crear videojuego», botón «Abrir proyecto» en cada tarjeta, pantalla de trabajo del proyecto y botón «Volver a Mis proyectos» (también funciona el botón Atrás de Android). Interfaz en español sencillo, oscura, con botones grandes. El desplegable de proyectos desaparece como navegación principal. Autodiagnóstico, registro y «Proteger mis datos» pasan a «Herramientas y revisión».
-- **vcs.js**: nueva función de solo lectura `summaries()` (8 líneas añadidas, ninguna eliminada).
-- **selftest.js**: 5 pruebas nuevas (resumen por proyecto, orden, datos antiguos incompletos, dos aislamientos). 69 → 74 comprobaciones.
-- **sw.js**: versión `0.3.0` (caché `oc-dev-0.3.0`).
+- **vcs.js**: resumen de proyectos con `summaries()` y verificación de copias vinculada al proyecto de origen; una copia moderna con `pid` distinto se rechaza antes de registrar nada.
+- **selftest.js**: pruebas del centro de proyectos y una prueba adicional que intenta verificar una copia entre dos proyectos con contenido idéntico. El contador definitivo queda pendiente de ejecutar tras las últimas correcciones.
+- **sw.js**: versión `0.3.0`; URLs y solicitudes limitadas al alcance de esta instalación, sin consultar cachés ajenas.
 - No se implementa borrado de proyectos, Git, sincronización ni IA.
 
 ## v0.2.1 — estabilización (2026-12-05)
 
-Sin funciones nuevas ni eliminadas. Misma arquitectura, mismos 10 archivos de aplicación, sin dependencias. Los datos de v0.2.0 se conservan. **No validada en Android** (ver `PRUEBAS.md`).
+Sin funciones nuevas ni eliminadas. Misma arquitectura, mismos 10 archivos de aplicación, sin dependencias. Los datos de v0.2.0 se conservan. **Validada por la persona responsable en su Samsung Galaxy A05** (ver `PRUEBAS.md`).
 
 ### vcs.js
 - `commit`: rechaza nombres que solo difieren en mayúsculas/minúsculas o Unicode; valida que el contenido sean bytes y el tipo de versión; usa objetos sin prototipo.
@@ -65,3 +65,13 @@ Sin funciones nuevas ni eliminadas. Misma arquitectura, mismos 10 archivos de ap
 
 ## v0.2.0
 Ver `LEEME.md` de la versión anterior: BD v2 con migración, instantáneas inmutables, copias en 3 estados, ZIP con validación, autodiagnóstico de 31 pruebas, service worker con caché `oc-dev-2`.
+
+
+## Revisión correctiva adicional de v0.3.0 (2026-12-06)
+
+Aplicada directamente en `work/v0.3.0-project-center`, sin modificar `main`:
+- `vcs.js`: `confirmBackup` rechaza copias modernas cuyo `pid` no corresponde al proyecto destino antes de escribir el registro. Los ZIP antiguos sin `pid` mantienen la compatibilidad por coincidencia de contenido.
+- `selftest.js`: encabezado actualizado a v0.3.0 y nueva prueba de dos proyectos con contenido idéntico: el cruce debe rechazarse sin dejar una copia verificada en el proyecto equivocado.
+- `sw.js`: restringe caché, solicitudes y limpieza al alcance registrado de esta instalación; usa coincidencia exacta de solicitudes.
+- `app.js`: navegación protegida ante errores y mensajes diferenciados para protección concedida, denegada, no disponible o con error; se evita solicitarla silenciosamente al crear cada proyecto.
+- Estas correcciones **todavía no se han ejecutado en Chromium ni en Android**. Los resultados anteriores de pruebas corresponden a la revisión previa y no certifican este código actualizado.
