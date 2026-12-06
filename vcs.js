@@ -1,5 +1,5 @@
 // Versiones. Las instantáneas son inmutables (solo se añaden); "estable" es una marca aparte que no se puede quitar.
-import*as db from './db.js';import{zip,unzip,checkPath,checkCollisions,keyOf,nul,LIM}from './zip.js';
+import*as db from './db.js?revision=atomic-abort-1';import{zip,unzip,checkPath,checkCollisions,keyOf,nul,LIM}from './zip.js';
 const enc=new TextEncoder(),dec=new TextDecoder(),FMT=2,own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k),BOOT=crypto.randomUUID(),isHash=h=>typeof h==='string'&&/^[0-9a-f]{64}$/.test(h);
 const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
 export const sha=async b=>hex(await crypto.subtle.digest('SHA-256',b));
