@@ -33,7 +33,7 @@ $('start').onclick=async()=>{
  try{
   // El identificador aleatorio evita colisiones; no hace falta enumerar ni borrar bases de otras sesiones.
   db.use(name);
-   if(typeof V.dbName!=='function'||V.dbName()!==db.dbName())throw Error('AISLAMIENTO RECHAZADO: la prueba se detuvo antes de acceder a proyectos.');
+   if(typeof V.dbName!=='function'||typeof V.dbInstance!=='function'||V.dbInstance()!==db.instanceId()||V.dbName()!==db.dbName())throw Error('AISLAMIENTO RECHAZADO: la prueba se detuvo antes de acceder a proyectos.');
   const p1=await V.newProject('Proyecto de escala A');
   const files=Object.create(null);
   for(let i=0;i<24;i++)files['assets/recurso-'+String(i).padStart(2,'0')+'.bin']=bytes(8192,100+i);
