@@ -21,8 +21,16 @@ export async function run(opts={}){const r=[],add=(n,s,d='')=>r.push([n,s,d]);
  }
  // La base temporal debe estar vacía antes de ejecutar pruebas.
  const stores=['projects','snaps','blobs','log','marks','backups','meta'];
- const counts=await Promise.all(stores.map(async s=>(await db.all(s)).length));
- const occupied=stores.filter((s,i)=>counts[i]!==0);
+ let occupied=[];
+ try{
+  const counts=await Promise.all(stores.map(async s=>(await db.all(s)).length));
+  occupied=stores.filter((s,i)=>counts[i]!==0);
+ }catch(x){
+  try{await db.drop()}catch{}
+  db.use('oc-assistant');
+  add('Base temporal vacía antes de las pruebas','fail','No se pudo comprobar la base temporal: '+x.message+'. No se ejecutaron pruebas de escritura.');
+  return{rows:r,marker:'No se pudo verificar la base temporal; no se ejecutaron pruebas.',notChecked:NOT_CHECKED};
+ }
  if(occupied.length){
   try{await db.drop()}catch{}
   db.use('oc-assistant');
