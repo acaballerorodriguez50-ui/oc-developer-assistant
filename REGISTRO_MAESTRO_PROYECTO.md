@@ -809,3 +809,53 @@ El herrero no abandona necesariamente su obra porque el metal no tomó la forma 
 **Principio guía complementario:** «El creador decide qué forjar; O&C le ayuda a hacerlo realidad. Una dificultad es una invitación a investigar y aprender, no una razón para rendirse sin buscar alternativas».
 
 **Estado:** principio de visión expresado y aprobado por el usuario el 6 de diciembre de 2026. Debe orientar el diseño y la evolución futura de O&C, su motor propio, sus procedimientos de diagnóstico y su aprendizaje técnico. No significa que estas capacidades estén ya implementadas ni altera el alcance, el código o las pruebas de v0.3.0. Esta actualización es documental: no publica ni fusiona la candidata y no modifica la producción v0.2.1.
+
+## 20. Intercambio de archivos y continuidad entre colaboradores
+
+El usuario establece que O&C debe incorporar, en una etapa futura, un sistema propio para adjuntar, importar, exportar y transferir archivos entre el creador, los proyectos y los modelos colaboradores. La finalidad es facilitar el trabajo cotidiano y, especialmente, mantener la continuidad cuando ChatGPT, Claude u otro colaborador no esté disponible o alcance sus límites de uso.
+
+### 20.1 Capacidades previstas
+
+El sistema deberá evaluarse y desarrollarse progresivamente para permitir:
+- seleccionar archivos desde el almacenamiento del dispositivo y adjuntarlos a un proyecto o paquete de trabajo;
+- importar y exportar archivos y paquetes, incluidos ZIP y formatos de texto o código, además de otros formatos compatibles que se incorporen justificadamente;
+- preparar paquetes de contexto y archivos relevantes para compartir manualmente con ChatGPT, Claude u otros modelos;
+- recibir archivos, propuestas y entregas de los colaboradores, revisar su contenido y compararlos con la versión de origen;
+- conservar la procedencia de cada entrega, los cambios realizados, las pruebas y el resultado de la revisión;
+- transferir el contexto y los archivos necesarios para que otro colaborador pueda continuar una tarea sin reconstruir todo el historial.
+
+La primera implementación deberá priorizar un intercambio manual sencillo y fiable, sin depender de APIs, integraciones automáticas ni suscripciones. Las integraciones directas podrán evaluarse más adelante, de forma opcional y segura.
+
+### 20.2 Continuidad y traspaso de trabajo
+
+Cuando un modelo colaborador deje de estar disponible, O&C deberá poder preparar un paquete de continuidad que incluya, según los permisos y necesidades de la tarea:
+- objetivo y estado actual del trabajo;
+- instrucciones y principios expresados por el usuario;
+- tareas aprobadas y pendientes;
+- archivos necesarios y sus versiones;
+- decisiones, cambios y motivos;
+- pruebas realizadas, entorno, resultados y evidencias;
+- errores conocidos, riesgos, limitaciones e incertidumbres;
+- acciones que todavía requieren autorización.
+
+Cuando otro colaborador retome el trabajo, O&C deberá recibir y revisar su entrega, comprobar diferencias y compatibilidad, ejecutar las pruebas adecuadas cuando sea posible y presentar los resultados antes de incorporar cambios a los archivos del proyecto.
+
+La colaboración no debe depender de que todos los participantes estén disponibles al mismo tiempo. El trabajo, el conocimiento y los archivos deben poder pasar de uno a otro sin perder continuidad ni el control del creador.
+
+### 20.3 Protección, aislamiento y autoridad del creador
+
+El intercambio de archivos deberá respetar como mínimo estas reglas:
+- mantener los archivos y la memoria de cada proyecto aislados;
+- verificar integridad y detectar archivos incompletos o dañados cuando el formato lo permita;
+- conservar el original y una copia recuperable antes de incorporar cambios relevantes;
+- identificar claramente el origen de los archivos y quién o qué colaborador propuso cada modificación;
+- revisar los cambios antes de aplicarlos y no sobrescribir archivos importantes sin autorización;
+- no enviar archivos a modelos o servicios externos sin informar qué se comparte y contar con la autorización correspondiente;
+- tratar los archivos recibidos como contenido no confiable: analizarlos con prudencia y no ejecutar código externo sin aislamiento y permisos explícitos;
+- explicar incompatibilidades, límites de tamaño, formatos no admitidos y cualquier verificación que no haya podido realizarse.
+
+Adjuntar o importar un archivo no autoriza por sí solo a modificar, ejecutar, publicar ni compartir su contenido. El usuario conserva la decisión final.
+
+**Principio guía:** «La colaboración no debe depender de que todos los participantes estén disponibles al mismo tiempo; O&C debe facilitar que el trabajo, el conocimiento y los archivos puedan pasar de uno a otro sin perder continuidad ni control del creador».
+
+**Estado:** requisito de diseño futuro expresado y aprobado por el usuario el 6 de diciembre de 2026. Debe incorporarse a la planificación arquitectónica de etapas posteriores. No está implementado ni probado como sistema propio y no forma parte del alcance de v0.3.0. Esta actualización es exclusivamente documental: no modifica el código, no publica ni fusiona la candidata y no altera la producción v0.2.1.
