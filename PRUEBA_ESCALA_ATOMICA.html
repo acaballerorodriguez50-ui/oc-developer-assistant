@@ -31,9 +31,7 @@ $('start').onclick=async()=>{
  let passed=0;
  const check=(ok,label)=>{if(!ok)throw Error('FALLÓ: '+label);passed++;say('✔ '+label)};
  try{
-  if(!indexedDB.databases)throw Error('Este navegador no permite comprobar las bases temporales anteriores; prueba con una versión actual de Chrome.');
-  const old=(await indexedDB.databases()).map(x=>x.name).filter(x=>x&&x.startsWith('oc-selftest-scale-atomic-v030-'));
-  for(const oldName of old)await db.dropTemp(oldName);
+  // El identificador aleatorio evita colisiones; no hace falta enumerar ni borrar bases de otras sesiones.
   db.use(name);
    if(typeof V.dbName!=='function'||V.dbName()!==db.dbName())throw Error('AISLAMIENTO RECHAZADO: la prueba se detuvo antes de acceder a proyectos.');
   const p1=await V.newProject('Proyecto de escala A');
