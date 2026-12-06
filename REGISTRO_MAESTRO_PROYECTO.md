@@ -283,7 +283,7 @@ El formato IndexedDB v2 se conserva; `db.js`, `zip.js`, manifiesto e iconos here
 - Rama candidata actual: `candidate/v0.3.0-clean`.
 - Se creó desde el SHA de `main` v0.2.1.
 - Se preparó limpia, sin ZIP de trabajo, capturas ni scripts temporales.
-- La comparación más reciente registrada con `main`: 43 commits por delante, 0 por detrás.
+- La candidata se compara con `main` desde la base v0.2.1. El número de commits adelantados cambia cada vez que se actualiza la documentación; consultar GitHub para obtener la cifra vigente.
 - Incluye código, pruebas y documentación del candidato.
 - No se ha fusionado con `main`.
 - No se ha publicado en GitHub Pages.
@@ -499,7 +499,7 @@ Para cualquier cambio de datos:
 **Estado a 6 de diciembre de 2026:**
 - v0.2.1: estable y publicada en GitHub Pages.
 - v0.3.0: candidata en `candidate/v0.3.0-clean`, correcciones aplicadas, pruebas registradas y comprobación visual final confirmada por el usuario.
-- Comparación registrada: candidata 43 commits por delante de `main`, 0 por detrás.
+- La candidata conserva como base el commit de `main` v0.2.1; consultar la comparación de GitHub para el número vigente de commits adelantados.
 - `main` y GitHub Pages permanecen intactos en v0.2.1.
 - No hay autorización registrada para fusionar o publicar v0.3.0.
 - El usuario pidió consolidar el conocimiento y la planificación antes de continuar.
