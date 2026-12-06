@@ -189,3 +189,10 @@ Se ejercitó la interfaz de extremo a extremo con un proyecto desechable: crear 
 Resultados observados: el comparador informó correctamente `#1 → #2` y `Añadidos: b.txt`; la restauración creó el punto de restauración previo y una nueva versión (el proyecto pasó de 2 a 4 versiones), conservando el contenido esperado; el resumen de la tarjeta se actualizó a 4 versiones y 1 archivo en la última; el botón «Volver a Mis proyectos» regresó al listado y el proyecto siguió visible. **Todos los pasos de esta secuencia pasaron.**
 
 La prueba usó `prompt` y `confirm` simulados para no bloquear la automatización, y datos desechables en un perfil aislado. No sustituye la prueba táctil en Android ni comprueba el selector nativo del sistema.
+
+
+### Repetición completa del autodiagnóstico tras las pruebas de interfaz (Chromium aislado, 2026-12-06)
+
+Se volvió a ejecutar desde el botón real «Autodiagnóstico» de la interfaz, sobre el código actual de la rama. Resultado exacto: **75 comprobaciones: 73 superadas, 0 fallidas, 1 aviso y 1 no comprobada**. El aviso fue que el navegador aislado no concedió almacenamiento persistente. La prueba de persistencia entre cargas quedó como «no comprobada» porque esta ejecución creó la marca y todavía no se hizo una segunda carga del navegador. Las otras 73 comprobaciones pasaron, incluyendo migración IndexedDB v1→v2, atomicidad, recuperación, ZIP, integridad, aislamiento de proyectos y Service Worker.
+
+Este resultado sustituye como ejecución más reciente a los recuentos anteriores: no deben mezclarse. El entorno fue Chrome 158 en Linux aislado, no GitHub Pages ni Android. No es una certificación de almacenamiento persistente ni de descarga física.
