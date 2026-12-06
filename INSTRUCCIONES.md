@@ -1,6 +1,10 @@
 # Instrucciones · O&C Developer Assistant v0.2.1 (Android)
 
-Todo está pensado para hacerse desde el Samsung Galaxy A05 con Chrome, GitHub y la app "Mis archivos". Estos pasos no se han probado en el teléfono: si algo no coincide con lo que ves, anótalo y cuéntamelo.
+Todo está pensado para hacerse desde el Samsung Galaxy A05 con Chrome, GitHub y la app "Mis archivos".
+
+**Estado de estas instrucciones.** Describen la **v0.2.1** (la versión estable de `main`). La persona responsable de proyecto probó v0.2.1 en su Samsung Galaxy A05 y confirmó: autodiagnóstico 69/69, persistencia, almacenamiento persistente concedido, ZIP descargado y verificado, y funcionamiento sin conexión. Claude no ha podido verificar esas pruebas por su cuenta. Si algo de lo que sigue no coincide con lo que ves, anótalo y cuéntamelo.
+
+**v0.3.0** (rama `work/v0.3.0-project-center`) está **en revisión y sin probar en el teléfono**. Tiene otra pantalla inicial («Mis proyectos») y otros nombres de botones que los de estas instrucciones. Para probarla, sigue la sección «Cómo probar» de `INFORME_V0.3.0.md` y haz antes el paso 0 de aquí.
 
 ## 0. Antes de nada: protege tus datos
 Todo lo que guarda la app vive **dentro de Chrome en tu teléfono** (IndexedDB). Si borras los datos del sitio o desinstalas la app, **se pierden las versiones**. Antes de actualizar:
@@ -24,12 +28,13 @@ Todo lo que guarda la app vive **dentro de Chrome en tu teléfono** (IndexedDB).
 2. En el repositorio de GitHub: **Add file → Upload files** con los archivos de la v0.2.1. GitHub reemplaza los que tienen el mismo nombre. Confirma con **Commit changes**. (Los `.md` nuevos se añaden; el resto se reemplaza.)
 3. Espera a que Pages termine de desplegar (1–3 minutos).
 4. Abre la app. Verás **"Hay una actualización lista. [Actualizar ahora]"**. Púlsalo: la app se recarga una vez y muestra v0.2.1. Si no aparece, cierra la app del todo (quítala de recientes), espera un minuto y ábrela otra vez.
-5. Tus proyectos y versiones siguen ahí (esto se comprobó con datos reales de v0.2.0 en un navegador de escritorio, **no en el teléfono**).
+5. Tus proyectos y versiones siguen ahí (Claude lo comprobó con datos reales de v0.2.0 en un navegador de escritorio; en el teléfono no consta una prueba de esta actualización concreta).
 6. Ejecuta el **Autodiagnóstico** y envíame el resultado.
 
 Si el aviso de actualización dice que falló al instalarse, la versión anterior sigue funcionando; normalmente es que falta algún archivo en GitHub: comprueba que subiste los 10 archivos de la app.
 
-## 3. Prueba física recomendada (la que falta)
+## 3. Prueba física en el teléfono
+Para **v0.2.1** la persona responsable informa de que ya la hizo (autodiagnóstico, persistencia, ZIP, sin conexión). Sigue siendo la secuencia a repetir para **v0.3.0**, que aún no se ha probado en el teléfono:
 1. Autodiagnóstico → **Copiar resultado**. Las filas ○ y ⚠ son normales la primera vez.
 2. Guarda 2 versiones, marca una como estable y descarga su ZIP.
 3. **Verificar copia guardada** eligiendo el ZIP descargado.
@@ -41,10 +46,11 @@ Si el aviso de actualización dice que falló al instalarse, la versión anterio
 - **Verificar copia guardada** (elige el archivo guardado) comprueba que es íntegro y coincide con una versión de ese proyecto. Solo entonces cuenta como copia hecha.
 - La app avisa si no hay copia verificada o si la actual está 5 o más versiones por delante (o más de 7 días).
 - Guarda copias fuera de Chrome (otra carpeta, nube, otro dispositivo).
+- Un repositorio de pruebas bajo el mismo `usuario.github.io` **no** está aislado: comparte los datos guardados y la caché con los demás de ese dominio. Haz las copias ZIP verificadas antes de probar.
 
 ## 5. Recuperación
 **Perdiste datos o la app no abre:**
-1. No borres los datos del sitio ni desinstales la app todavía (no está comprobado que desinstalar conserve los datos).
+1. No borres los datos del sitio ni desinstales la app todavía (no está comprobado que desinstalar conserve los datos; probablemente se pierden).
 2. Cierra Chrome y la app por completo, y vuelve a abrirla.
 3. Ejecuta **Ver registro** (si abre) y envíamelo.
 

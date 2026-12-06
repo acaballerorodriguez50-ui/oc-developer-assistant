@@ -2,7 +2,7 @@
 // - Solo consulta y escribe en SU caché (oc-dev-<versión>); nunca usa caches.match global (que miraría cachés de otras apps del mismo dominio).
 // - Solo borra cachés antiguas si TODO su contenido pertenece a este alcance (scope); las de otras apps se respetan.
 // - Cambiar VER en cada versión: es lo que renueva la caché.
-const VER='0.2.1',PFX='oc-dev-',C=PFX+VER,OLD=['oc-v1','oc-v2'];
+const VER='0.3.0',PFX='oc-dev-',C=PFX+VER,OLD=['oc-v1','oc-v2'];
 const F=['./','index.html','manifest.json','app.js','db.js','vcs.js','zip.js','selftest.js','icon-192.png','icon-512.png'];
 const ours=async n=>{const ks=await (await caches.open(n)).keys();return ks.every(r=>r.url.startsWith(self.registration.scope))};
 self.addEventListener('install',e=>e.waitUntil((async()=>{try{const c=await caches.open(C);await c.addAll(F.map(u=>new Request(u,{cache:'reload'})))}

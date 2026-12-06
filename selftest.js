@@ -12,7 +12,7 @@ export async function run(opts={}){const r=[],add=(n,s,d='')=>r.push([n,s,d]);
  let leftovers=0;try{if(indexedDB.databases)for(const d of await indexedDB.databases())if(d.name&&d.name.startsWith(db.TEMP)){try{await db.dropTemp(d.name);leftovers++}catch{}}}catch{}
  await T('IndexedDB y SHA-256 disponibles',()=>!!globalThis.indexedDB&&!!crypto.subtle);
  await T('Algoritmos: CRC32 y SHA-256 con vectores conocidos',async()=>crc(e.encode('123456789'))===0xCBF43926&&await V.sha(e.encode('abc'))==='ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
- try{const p=await nav.storage.persisted();add('Almacenamiento persistente concedido',p?'ok':'warn',p?'':'NO concedido: el navegador podría borrar los datos si falta espacio. Pulsa "Proteger almacenamiento" o instala la app')}catch{add('Almacenamiento persistente concedido','skip','API no disponible')}
+ try{const p=await nav.storage.persisted();add('Almacenamiento persistente concedido',p?'ok':'warn',p?'':'NO concedido: el navegador podría borrar los datos si falta espacio. Abre «Herramientas» y pulsa «Proteger mis datos», o instala la app')}catch{add('Almacenamiento persistente concedido','skip','API no disponible')}
  // Persistencia real: solo cuenta si la marca la creó OTRA carga de la app (BOOT distinto).
  let marker='';try{db.use('oc-assistant');const m=await db.get('meta','selftest-marker');
   if(!m){await db.tx(['meta'],o=>o.meta.put({k:'selftest-marker',t:Date.now(),boot:BOOT}));marker='Marca de persistencia creada: cierra la app por completo, ábrela y repite el autodiagnóstico para comprobarla';add('Persistencia tras cerrar y reabrir la app','skip','NO comprobada todavía: marca creada ahora')}
@@ -113,6 +113,29 @@ export async function run(opts={}){const r=[],add=(n,s,d='')=>r.push([n,s,d]);
    const bk=await V.makeBackup(v4.id),uu=new Uint8Array(await bk.blob.arrayBuffer()),r=await V.confirmBackup(R2,uu),st=await V.backupStatus(R2);return r.n===v4.n&&st.head===4&&st.verN===4&&!V.needsBackup(st)});
   await T('Copia en formato v0.2.0 (sin pid/sid) se verifica y se vincula por contenido',async()=>{const m2={...man};delete m2.pid;delete m2.sid;const z=await B(fa,m2),r=await V.confirmBackup(P,z);return r.th===man.th&&r.pid===P});
   await T('Nombres con acentos y emoji sobreviven a la copia ZIP',async()=>{const R3=(await V.newProject('ñ')).id,nmx='Óxido y Ceniza/diseño 🔥.md',s=await V.commit(R3,F({[nmx]:'#'}),'u'),bk=await V.makeBackup(s.id),z=await V.verifyZip(new Uint8Array(await bk.blob.arrayBuffer()));return Object.keys(z.files)[0]===nmx});
+  // --- Centro de proyectos (v0.3.0) ---
+  await T('Mis proyectos: resumen con nº de versiones, archivos y última actividad, sin mezclar proyectos',async()=>{
+   const A=(await V.newProject('Juego A')).id,Bp=(await V.newProject('Juego B')).id,E=(await V.newProject('Juego vacío')).id;
+   await V.commit(A,F({'a1.txt':'1'}),'a1');const a2=await V.commit(A,F({'a1.txt':'1','a2.txt':'2'}),'a2');const b1=await V.commit(Bp,F({'b.txt':'solo B'}),'b1');
+   const ss=await V.summaries(),g=id=>ss.find(x=>x.id===id);
+   return g(A).versions===2&&g(A).files===2&&g(A).last===a2.ts&&g(Bp).versions===1&&g(Bp).files===1&&g(Bp).last===b1.ts&&g(E).versions===0&&g(E).files===0&&g(E).last===null&&g(E).name==='Juego vacío'
+    &&g(A).name==='Juego A'&&ss.length===ss.map(x=>x.id).filter((x,i,a)=>a.indexOf(x)===i).length});
+  await T('Mis proyectos: orden por actividad reciente y proyecto vacío al final por fecha de creación',async()=>{const ss=await V.summaries(),k=x=>x.last||x.created||0;return ss.every((x,i)=>!i||k(ss[i-1])>=k(x))});
+  await T('Mis proyectos: tolera proyectos y versiones antiguos incompletos (sin nombre, fecha ni árbol)',async()=>{
+   await db.tx(['projects','snaps'],async o=>{await o.projects.put({id:'viejo1'});await o.projects.put({id:'viejo2',name:'  ',created:'x'});await o.snaps.add({id:'viejo1:1',pid:'viejo1',n:1});await o.snaps.add({id:'zz',n:1})});
+   const ss=await V.summaries(),v1=ss.find(x=>x.id==='viejo1'),v2=ss.find(x=>x.id==='viejo2');
+   return v1.name==='Sin nombre'&&v1.versions===1&&v1.files===0&&v1.last===null&&v1.created===null&&v2.versions===0&&v2.name==='Sin nombre'});
+  await T('Aislamiento: dos proyectos con el MISMO contenido no comparten versiones ni estado de copia',async()=>{
+   const X=(await V.newProject('Gemelo X')).id,Y=(await V.newProject('Gemelo Y')).id,fx=F({'igual.txt':'mismo contenido'});
+   const sx=await V.commit(X,fx,'x'),sy=await V.commit(Y,fx,'y');
+   const bk=await V.makeBackup(sx.id),uu=new Uint8Array(await bk.blob.arrayBuffer());await V.confirmBackup(X,uu);
+   const bX=await V.backupStatus(X),bY=await V.backupStatus(Y),lx=await V.snaps(X),ly=await V.snaps(Y);
+   return bX.verN===1&&bY.verN===0&&V.needsBackup(bY)&&lx.length===1&&ly.length===1&&lx[0].id!==ly[0].id&&lx[0].pid===X&&ly[0].pid===Y});
+  await T('Aislamiento: guardar o restaurar en un proyecto no cambia a los demás',async()=>{
+   const X=(await V.newProject('Aislado X')).id,Y=(await V.newProject('Aislado Y')).id;const y1=await V.commit(Y,F({'y.txt':'y'}),'y1');
+   const x1=await V.commit(X,F({'x.txt':'1'}),'x1');await V.commit(X,F({'x.txt':'2'}),'x2');await V.restore(X,x1.id);
+   const ly=await V.snaps(Y),fy=await V.read(y1.id),ss=await V.summaries();
+   return ly.length===1&&Object.keys(fy).join()==='y.txt'&&ss.find(s=>s.id===Y).versions===1&&ss.find(s=>s.id===X).versions===4});
   await T('Datos siguen tras cerrar y reabrir la base (misma sesión)',async()=>{const n0=(await V.snaps(P)).length;await db.close();const l=await V.snaps(P);if(l.length!==n0||n0<10)return false;await V.read(l[l.length-1].id);return `${n0} versiones leídas y verificadas`});
  }catch(x){add('Error inesperado en la batería','fail',x.message)}
  finally{let derr='';try{await db.drop()}catch(x){derr=x.message}db.use('oc-assistant');

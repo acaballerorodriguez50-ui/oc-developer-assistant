@@ -1,14 +1,69 @@
-<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#14110d">
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#14110d">
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><title>O&C Developer Assistant</title>
-<style>:root{color-scheme:dark;--bg:#14110d;--fg:#d9c7a0;--ac:#c4752b;--pn:#2a221a}
-body{margin:0 auto;background:var(--bg);color:var(--fg);font:14px system-ui,sans-serif;padding:10px;max-width:640px}
-h1{font-size:17px;margin:4px 0;color:var(--ac)}section{background:var(--pn);border-radius:8px;padding:10px;margin:8px 0}
-button,select{background:#3a2e22;color:var(--fg);border:1px solid #8c5b2b;border-radius:6px;padding:9px 11px;margin:3px 2px;font:inherit}
-.s{border-bottom:1px solid #3a2e22;padding:6px 0}.k{font-size:11px;padding:1px 6px;border-radius:9px;background:#554}.stable{background:#2f5a2f}.restore{background:#6a4a1a}
-.warn{background:#5a2a1a;padding:8px;border-radius:6px;margin:6px 0}.info{background:#2a3a4a;padding:8px;border-radius:6px;margin:6px 0}small{opacity:.8}pre{white-space:pre-wrap;word-break:break-word;font-size:12px;max-height:45vh;overflow:auto}</style></head><body>
-<h1>O&C Developer Assistant v0.2.1 · Versiones y protección</h1><small id="net"></small><div id="st"></div><div id="up"></div><div id="bk"></div>
-<section><select id="pj"></select><button id="np">Nuevo proyecto</button><button id="pe">Proteger almacenamiento</button></section>
-<section><button id="im">Añadir archivos y guardar versión</button><button id="iz">Importar copia ZIP</button><button id="vf">Verificar copia guardada</button><button id="cmp">Comparar 2 marcadas</button>
-<input id="fi" type="file" multiple hidden><input id="zi" type="file" accept=".zip,application/zip,application/x-zip-compressed" hidden><input id="vi" type="file" accept=".zip,application/zip,application/x-zip-compressed" hidden></section>
-<section id="ls"></section><section><button id="tt">Autodiagnóstico</button><button id="cp">Copiar resultado</button><button id="lg">Ver registro</button><pre id="out"></pre></section>
+<style>
+:root{color-scheme:dark;--bg:#14110d;--fg:#e4d5b4;--mut:#b3a283;--ac:#c4752b;--pn:#2a221a;--ln:#4a3a28;--bt:#3a2e22;--ok:#2f5a2f}
+*{box-sizing:border-box}
+body{margin:0 auto;background:var(--bg);color:var(--fg);font:16px/1.45 system-ui,sans-serif;padding:12px max(14px,env(safe-area-inset-right)) 32px max(14px,env(safe-area-inset-left));max-width:640px;-webkit-text-size-adjust:100%}
+h1{font-size:22px;margin:6px 0 2px;color:var(--ac)}h2{font-size:21px;margin:10px 0 4px;overflow-wrap:anywhere}h3{font-size:17px;margin:16px 0 4px}
+p{margin:4px 0}small,.hint{color:var(--mut);font-size:14px}.hint{display:block;margin:2px 2px 10px}
+section,.card{background:var(--pn);border-radius:12px;padding:14px;margin:10px 0}
+button,input[type=text]{font:inherit;color:var(--fg);background:var(--bt);border:1px solid #8c5b2b;border-radius:10px;min-height:48px;padding:10px 14px;margin:4px 0}
+button{cursor:pointer;touch-action:manipulation}button:active{filter:brightness(1.25)}
+button.big{display:block;width:100%;font-size:17px;min-height:54px}
+button.primary{background:var(--ac);color:#14110d;border-color:var(--ac);font-weight:700}
+button.sm{min-height:44px;padding:8px 12px;margin:4px 6px 4px 0}
+input[type=text]{width:100%;background:#1c1610}
+:focus-visible{outline:3px solid #e8a15c;outline-offset:2px}
+.card{border:1px solid var(--ln)}.card.nuevo{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac)}
+.card h2{margin:0 0 6px;font-size:20px}.card .dato{color:var(--fg);margin:2px 0}.card .dato.mut{color:var(--mut);font-size:15px}
+.v{border-top:1px solid var(--ln);padding:12px 0}.v:first-child{border-top:0}
+.v .cab{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-weight:600}
+.v label{display:flex;align-items:center;gap:10px;min-height:44px;color:var(--mut);font-size:15px}.v input[type=checkbox]{width:24px;height:24px;accent-color:var(--ac)}
+.k{font-size:13px;padding:2px 9px;border-radius:9px;background:#554;font-weight:400}.k.stable{background:var(--ok)}.k.restore{background:#6a4a1a}
+.warn{background:#5a2a1a;padding:12px;border-radius:10px;margin:8px 0}.info{background:#2a3a4a;padding:12px;border-radius:10px;margin:8px 0}.info:empty,.warn:empty{display:none}
+.acc{display:block}.acc small{display:block;margin:0 2px 10px}
+details{background:var(--pn);border-radius:12px;padding:6px 14px;margin:14px 0}summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+pre{white-space:pre-wrap;word-break:break-word;font-size:13px;max-height:50vh;overflow:auto;margin:0}
+#msgs{border:1px solid var(--ln)}#msgs[hidden],[hidden]{display:none!important}
+@media (prefers-reduced-motion:no-preference){button{transition:filter .1s}}
+</style></head><body>
+<header><h1>O&C Developer Assistant</h1><small id="net"></small></header>
+<div id="up"></div>
+<section id="msgs" aria-live="polite" hidden><pre id="out"></pre><button class="sm" id="msgX">Cerrar mensaje</button></section>
+
+<main id="home">
+ <h2>Mis proyectos</h2>
+ <p class="hint">Aquí están tus videojuegos. Cada uno tiene sus propios archivos y versiones, y no se mezclan con los demás.</p>
+ <div id="cards"></div>
+ <button class="big primary" id="newBtn">＋ Crear videojuego</button>
+ <section id="newForm" hidden>
+  <label for="newName"><b>Nombre del videojuego</b></label>
+  <input type="text" id="newName" maxlength="60" autocomplete="off" placeholder="Por ejemplo: Óxido y Ceniza">
+  <small class="hint">Escribe el nombre que quieras. Después podrás añadir sus archivos. No hace falta elegir ningún programa ni lenguaje.</small>
+  <button class="big primary" id="newOk">Crear</button><button class="big" id="newNo">Cancelar</button>
+ </section>
+ <div id="st" class="info"></div>
+ <details id="tools"><summary>Herramientas y revisión</summary>
+  <div class="acc"><button class="big" id="pe">Proteger mis datos</button><small>Pide a Chrome que no borre lo guardado cuando falte espacio.</small></div>
+  <div class="acc"><button class="big" id="tt">Autodiagnóstico</button><small>Comprueba que todo funciona bien en este teléfono. Tarda unos segundos y no toca tus proyectos.</small></div>
+  <div class="acc"><button class="big" id="cp">Copiar resultado</button><small>Copia el último mensaje de la pantalla para pegarlo en el chat.</small></div>
+  <div class="acc"><button class="big" id="lg">Ver registro</button><small>Muestra lo último que hizo la aplicación.</small></div>
+ </details>
+</main>
+
+<main id="work" hidden>
+ <button class="big" id="back">← Volver a Mis proyectos</button>
+ <h2 id="wname"></h2><p id="wsum" class="dato"></p><p id="wsum2" class="hint"></p>
+ <div id="bk"></div>
+ <section>
+  <div class="acc"><button class="big primary" id="im">Añadir archivos</button><small>Elige archivos de tu teléfono. Se guarda una versión nueva; la anterior no se pierde.</small></div>
+  <div class="acc"><button class="big" id="iz">Recuperar desde copia ZIP</button><small>Usa un archivo ZIP que hiciste con esta aplicación para traer su contenido a este proyecto.</small></div>
+  <div class="acc"><button class="big" id="vf">Comprobar copia guardada</button><small>Elige el ZIP que descargaste para confirmar que está bien. Hasta entonces la copia no cuenta como segura.</small></div>
+  <div class="acc"><button class="big" id="cmp">Comparar dos versiones</button><small>Marca dos versiones de la lista y toca aquí para ver qué cambió.</small></div>
+  <input id="fi" type="file" multiple hidden><input id="zi" type="file" accept=".zip,application/zip,application/x-zip-compressed" hidden><input id="vi" type="file" accept=".zip,application/zip,application/x-zip-compressed" hidden>
+ </section>
+ <h3>Versiones guardadas</h3>
+ <p class="hint">Cada vez que guardas cambios se crea una versión. Puedes volver a cualquiera de ellas.</p>
+ <section id="ls"></section>
+</main>
 <script type="module" src="app.js"></script></body></html>

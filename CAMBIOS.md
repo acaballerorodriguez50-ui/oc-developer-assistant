@@ -1,5 +1,15 @@
 # Registro de cambios
 
+## v0.3.0 — Centro de Proyectos (en desarrollo, sin publicar)
+
+Cambia la pantalla inicial; no cambia el formato de datos (IndexedDB v2), `db.js`, `zip.js`, el manifiesto ni los iconos.
+
+- **index.html / app.js**: nueva pantalla «Mis proyectos» (tarjetas con nombre, nº de versiones, última actividad y estado de la copia de seguridad), botón «Crear videojuego», botón «Abrir proyecto» en cada tarjeta, pantalla de trabajo del proyecto y botón «Volver a Mis proyectos» (también funciona el botón Atrás de Android). Interfaz en español sencillo, oscura, con botones grandes. El desplegable de proyectos desaparece como navegación principal. Autodiagnóstico, registro y «Proteger mis datos» pasan a «Herramientas y revisión».
+- **vcs.js**: nueva función de solo lectura `summaries()` (8 líneas añadidas, ninguna eliminada).
+- **selftest.js**: 5 pruebas nuevas (resumen por proyecto, orden, datos antiguos incompletos, dos aislamientos). 69 → 74 comprobaciones.
+- **sw.js**: versión `0.3.0` (caché `oc-dev-0.3.0`).
+- No se implementa borrado de proyectos, Git, sincronización ni IA.
+
 ## v0.2.1 — estabilización (2026-12-05)
 
 Sin funciones nuevas ni eliminadas. Misma arquitectura, mismos 10 archivos de aplicación, sin dependencias. Los datos de v0.2.0 se conservan. **No validada en Android** (ver `PRUEBAS.md`).

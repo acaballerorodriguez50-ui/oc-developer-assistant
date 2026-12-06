@@ -1,48 +1,86 @@
 import*as V from './vcs.js';import{run}from './selftest.js';
-const VER='0.2.1',$=i=>document.getElementById(i),out=m=>$('out').textContent=m;let pid=null,busy=false,reloadWanted=false;
+const VER='0.3.0',$=i=>document.getElementById(i),out=m=>{$('out').textContent=m||'';$('msgs').hidden=!m;if(m)$('msgs').scrollIntoView({block:'nearest'})};let pid=null,busy=false,reloadWanted=false,seq=0;
 const dl=(blob,name)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name.replace(/[\\/:*?"<>|\x00-\x1f]/g,'_');a.hidden=true;document.body.append(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(a.href)},6e4)};
-const guard=f=>async(...a)=>{if(busy)return out('Hay otra operación en curso…');busy=true;try{await f(...a)}catch(e){out('Error: '+e.message);V.log('error',e.message)}finally{busy=false;if(reloadWanted)location.reload()}};
+const guard=f=>async(...a)=>{if(busy)return out('Espera un momento: hay otra operación en curso.');busy=true;try{await f(...a)}catch(e){out('No se pudo completar: '+e.message);V.log('error',e.message)}finally{busy=false;if(reloadWanted)location.reload()}};
 addEventListener('error',e=>V.log('error',e.message));addEventListener('unhandledrejection',e=>V.log('error',e.reason&&e.reason.message));
-const net=()=>$('net').textContent=(navigator.onLine?'En línea':'Sin conexión')+' · Sincronización remota: no implementada en esta versión';
+const net=()=>$('net').textContent='Versión '+VER+' · '+(navigator.onLine?'Con conexión':'Sin conexión')+' · La app funciona también sin internet';
 addEventListener('online',net);addEventListener('offline',net);net();
-async function status(){let t='';try{const e=await navigator.storage.estimate();t=`Usado ${(e.usage/1048576).toFixed(1)} MB · `+((await navigator.storage.persisted())?'almacenamiento protegido ✔':'almacenamiento NO protegido (pulsa Proteger)')}catch{t='Estado de almacenamiento no disponible'}$('st').textContent=t}
-async function pick(){const ps=await V.projects(),s=$('pj');s.replaceChildren(...ps.map(p=>Object.assign(document.createElement('option'),{value:p.id,textContent:p.name})));if(!pid&&ps[0])pid=ps[0].id;if(pid)s.value=pid;await list()}
-async function list(){const b=$('bk'),l=$('ls');b.replaceChildren();l.replaceChildren();if(!pid){l.textContent='Crea un proyecto para empezar.';return}
- const p=(await V.projects()).find(x=>x.id===pid),bs=await V.backupStatus(pid),w=(c,t)=>{const d=document.createElement('div');d.className=c;d.textContent=t;b.append(d)};
- if(V.needsBackup(bs))w('warn',bs.verN?`⚠ Última copia VERIFICADA: versión #${bs.verN} (la actual es #${bs.head}). Exporta una copia ZIP y verifícala.`:'⚠ Ninguna copia ZIP verificada. Genera una, guárdala y usa "Verificar copia guardada".');
- else if(bs.head)w('info',`Última copia verificada: versión #${bs.verN}.`);
- if(bs.pending)w('info',`${bs.pending} copia(s) generada(s) sin verificar: "Verificar copia guardada" confirma que el archivo guardado es válido.`);
- for(const s of(await V.snaps(pid)).reverse()){const r=document.createElement('div');r.className='s';const kd=await V.kindOf(s);
-  const c=Object.assign(document.createElement('input'),{type:'checkbox',value:s.id}),k=Object.assign(document.createElement('span'),{className:'k '+kd,textContent:kd});
-  r.append(c,` #${s.n} `,k,` ${new Date(s.ts).toLocaleString()} · ${s.msg} · ${Object.keys(s.tree).length} arch. `);
-  const B=(t,f)=>{const x=Object.assign(document.createElement('button'),{textContent:t});x.onclick=guard(f);r.append(x)};
-  const zipIt=async()=>{const{blob,rec}=await V.makeBackup(s.id);dl(blob,`${p.name}_v${s.n}.zip`);await V.markDownloaded(rec.id);out(`Copia generada y descarga lanzada (${(rec.size/1024).toFixed(0)} KB). Aún NO está confirmada: busca el archivo en Descargas y usa "Verificar copia guardada".`);await list()};
-  if(kd!=='stable')B('Marcar estable',async()=>{await V.markStable(s.id);await zipIt()});
-  B('Restaurar',async()=>{if(!confirm('Se creará un punto de restauración y luego se restaurará #'+s.n+'. ¿Seguir?'))return;await V.restore(pid,s.id);out('Restaurada y verificada.');await list()});
-  B('Copia ZIP',zipIt);l.append(r)}}
-$('pj').onchange=e=>{pid=e.target.value;list()};
-$('np').onclick=guard(async()=>{const n=prompt('Nombre del proyecto');if(!n)return;pid=(await V.newProject(n)).id;navigator.storage?.persist?.();await pick();await status()});
-$('pe').onclick=guard(async()=>{const ok=await navigator.storage.persist();out(ok?'Almacenamiento protegido.':'Chrome no lo concedió todavía. Instala la app (Añadir a pantalla de inicio) y vuelve a intentarlo.');await status()});
-const need=id=>()=>pid?$(id).click():out('Crea un proyecto primero.');$('im').onclick=need('fi');$('iz').onclick=need('zi');$('vf').onclick=need('vi');
-$('fi').onchange=guard(async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;
- const l=await V.snaps(pid),base=l.length?await V.read(l[l.length-1].id):Object.create(null),inc=[];
+async function status(){let t='';try{const e=await navigator.storage.estimate();t=`Espacio usado: ${(e.usage/1048576).toFixed(1)} MB · `+((await navigator.storage.persisted())?'datos protegidos ✔':'datos NO protegidos (abre «Herramientas» y pulsa «Proteger mis datos»)')}catch{t='No se pudo consultar el espacio guardado'}$('st').textContent=t}
+// ---- Fechas y textos sencillos ----
+const D=(t,c='',x='')=>Object.assign(document.createElement(t),{className:c,textContent:x});
+const fmt=t=>new Date(t).toLocaleString('es',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+const when=t=>{const d=Date.now()-t;if(!(d>=0))return fmt(t);const m=Math.round(d/6e4);if(m<1)return`hace un momento (${fmt(t)})`;if(m<60)return`hace ${m} min (${fmt(t)})`;const h=Math.round(m/60);if(h<24)return`hace ${h} h (${fmt(t)})`;const n=Math.round(h/24);return n===1?`ayer (${fmt(t)})`:n<30?`hace ${n} días (${fmt(t)})`:fmt(t)};
+const nver=n=>`${n} ${n===1?'versión':'versiones'}`,narch=n=>`${n} ${n===1?'archivo':'archivos'}`;
+const KIND={dev:'normal',stable:'estable',restore:'punto de restauración'};
+const same=n=>n.normalize('NFC').toLowerCase();
+// ---- Navegación: «Mis proyectos» ⇄ «Trabajo del proyecto». pid = proyecto abierto (null en «Mis proyectos») ----
+const show=v=>{$('home').hidden=v!=='home';$('work').hidden=v!=='work';scrollTo(0,0)};
+const refresh=()=>pid?renderWork():renderHome();
+async function renderHome(newId){const my=++seq,ss=await V.summaries(),items=[];if(my!==seq)return;
+ if(!ss.length){const d=D('div','card');d.append(D('h2','','Todavía no tienes ningún videojuego'),D('p','dato mut','Pulsa «Crear videojuego» para empezar. Después podrás añadir sus archivos y guardar versiones.'));items.push(d)}
+ for(const s of ss){const bs=s.versions?await V.backupStatus(s.id):null;if(my!==seq)return;
+  const c=D('article','card'+(s.id===newId?' nuevo':'')),b=D('button','big primary','Abrir proyecto');b.setAttribute('aria-label','Abrir proyecto '+s.name);
+  c.append(D('h2','',s.name),D('p','dato',s.versions?`${nver(s.versions)} · ${narch(s.files)} en la última`:'Aún no tiene versiones'),
+   D('p','dato',s.last?'Última actividad: '+when(s.last):s.created?'Creado: '+fmt(s.created)+' · sin actividad todavía':'Sin actividad todavía'));
+  if(bs)c.append(D('p','dato mut',V.needsBackup(bs)?'⚠ Falta una copia de seguridad al día':'✔ Copia de seguridad comprobada'));
+  c.append(b);c.onclick=()=>openProject(s.id);items.push(c)}
+ $('cards').replaceChildren(...items);if(newId){const n=$('cards').querySelector('.nuevo');if(n)n.scrollIntoView({block:'center'})}}
+async function openProject(id,fromPop){if(busy)return out('Espera un momento: hay otra operación en curso.');
+ pid=id;out('');for(const e of['wname','wsum','wsum2','bk','ls'])$(e).replaceChildren(); // nada del proyecto anterior queda a la vista
+ if(!fromPop)history.pushState({v:'work',id},'');show('work');await renderWork()}
+async function goHome(){if(busy)return out('Espera un momento: hay otra operación en curso.');pid=null;++seq;out('');show('home');await renderHome();await status()}
+$('back').onclick=()=>{if(history.state&&history.state.v==='work')history.back();else goHome()};
+addEventListener('popstate',e=>{const s=e.state;if(busy){history.pushState({v:'work',id:pid},'');return out('Espera un momento: hay otra operación en curso.')}
+ if(s&&s.v==='work'&&s.id)openProject(s.id,true);else goHome()});
+history.replaceState(null,'');
+async function renderWork(){const my=++seq,id=pid,ss=(await V.summaries()).find(x=>x.id===id);if(my!==seq||pid!==id)return;
+ if(!ss){out('Ese proyecto ya no está disponible.');return goHome()}
+ $('wname').textContent=ss.name;$('wsum').textContent=ss.versions?`${nver(ss.versions)} · ${narch(ss.files)} en la última`:'Aún no tiene versiones';
+ $('wsum2').textContent=ss.last?'Última actividad: '+when(ss.last):'Todavía no hay nada guardado: toca «Añadir archivos» para guardar la primera versión.';
+ const b=$('bk'),l=$('ls'),bs=await V.backupStatus(id),snaps=(await V.snaps(id)).reverse(),kinds=await Promise.all(snaps.map(V.kindOf));if(my!==seq||pid!==id)return;
+ const w=(c,t)=>{b.append(D('div',c,t))};b.replaceChildren();l.replaceChildren();
+ if(V.needsBackup(bs))w('warn',bs.verN?`⚠ Tu última copia de seguridad comprobada es de la versión #${bs.verN}; la actual es la #${bs.head}. Descarga una copia ZIP nueva y compruébala.`:'⚠ Este proyecto no tiene ninguna copia de seguridad comprobada. Toca «Copia ZIP» en una versión, guarda el archivo y luego usa «Comprobar copia guardada».');
+ else if(bs.head)w('info',`✔ Última copia de seguridad comprobada: versión #${bs.verN}.`);
+ if(bs.pending)w('info',`${bs.pending} copia(s) descargada(s) sin comprobar. Usa «Comprobar copia guardada» para confirmar que el archivo está bien.`);
+ if(!snaps.length){l.append(D('p','','Aquí aparecerán tus versiones.'));return}
+ l.append(D('p','hint','«Estable» es una versión que sabes que funciona bien. Al marcarla se descarga también una copia ZIP.'));
+ snaps.forEach((s,i)=>{const kd=kinds[i],r=D('div','v'),cab=D('div','cab'),c=Object.assign(document.createElement('input'),{type:'checkbox',value:s.id,id:'c'+i});
+  cab.append(`Versión #${s.n}`,D('span','k '+kd,KIND[kd]||kd));r.append(cab,D('div','',s.msg||'(sin descripción)'),D('small','',`${fmt(s.ts)} · ${narch(Object.keys(s.tree).length)}`));
+  const lb=D('label','');lb.htmlFor=c.id;lb.append(c,'Elegir para comparar');r.append(lb);
+  const B=(t,f)=>{const x=D('button','sm',t);x.onclick=guard(f);r.append(x)};
+  const zipIt=async()=>{const{blob,rec}=await V.makeBackup(s.id);dl(blob,`${ss.name}_v${s.n}.zip`);await V.markDownloaded(rec.id);out(`Copia generada y descarga iniciada (${(rec.size/1024).toFixed(0)} KB). Aún NO cuenta como segura: busca el archivo en Descargas y usa «Comprobar copia guardada».`);await renderWork()};
+  if(kd!=='stable')B('Marcar como estable',async()=>{await V.markStable(s.id);await zipIt()});
+  B('Volver a esta versión',async()=>{if(!confirm(`Vas a volver a la versión #${s.n}.\n\nAntes se guarda automáticamente lo que tienes ahora como «punto de restauración», así que no pierdes nada.\n\n¿Continuar?`))return;await V.restore(id,s.id);out('Listo: se volvió a esa versión y se comprobó que quedó bien.');await renderWork()});
+  B('Copia ZIP',zipIt);l.append(r)})}
+// ---- Crear videojuego ----
+const closeForm=()=>{$('newForm').hidden=true;$('newBtn').hidden=false};
+$('newBtn').onclick=()=>{out('');$('newForm').hidden=false;$('newBtn').hidden=true;$('newName').value='';$('newName').focus()};
+$('newNo').onclick=closeForm;$('newName').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('newOk').click()}};
+$('newOk').onclick=guard(async()=>{const name=$('newName').value.trim();if(!name)return out('Escribe un nombre para el videojuego.');
+ if((await V.summaries()).some(s=>same(s.name)===same(name)))return out(`Ya tienes un videojuego llamado «${name}». Elige otro nombre para no confundirlos.`);
+ const p=await V.newProject(name);navigator.storage?.persist?.();closeForm();await renderHome(p.id);await status();out(`✔ Videojuego «${p.name}» creado. Toca «Abrir proyecto» en su tarjeta para añadir sus archivos.`)});
+$('msgX').onclick=()=>out('');
+$('pe').onclick=guard(async()=>{const ok=await navigator.storage.persist();out(ok?'Listo: tus datos están protegidos.':'Chrome todavía no lo permite. Instala la app (menú ⋮ → Añadir a pantalla de inicio) y vuelve a intentarlo.');await status()});
+const need=x=>()=>pid?$(x).click():out('Abre primero un proyecto.');$('im').onclick=need('fi');$('iz').onclick=need('zi');$('vf').onclick=need('vi');
+$('fi').onchange=guard(async e=>{const fs=[...e.target.files],id=pid;e.target.value='';if(!fs.length||!id)return;
+ const l=await V.snaps(id),base=l.length?await V.read(l[l.length-1].id):Object.create(null),inc=[];
  for(const f of fs)inc.push([f.name,new Uint8Array(await f.arrayBuffer())]);
  const m=await V.mergeFiles(base,inc); // lanza si hay nombres repetidos, colisiones de mayúsculas o nombres no permitidos
  if(!m.added.length&&!m.replaced.length)return out('Sin cambios: '+(m.unchanged.length>1?'esos archivos ya están idénticos':'ese archivo ya está idéntico')+' en la última versión. No se guardó una versión nueva.');
  const lst=(t,x)=>x.length?`${t} (${x.length}): ${x.slice(0,8).join(', ')}${x.length>8?'…':''}\n`:'';
  if(m.replaced.length&&!confirm(lst('Se REEMPLAZARÁN',m.replaced)+lst('Se añadirán',m.added)+lst('Sin cambios',m.unchanged)+'\nLa versión anterior se conserva en el historial. ¿Continuar?'))return out('Cancelado: no se guardó nada.');
- const msg=prompt('Descripción de esta versión','Cambios');if(msg===null)return out('Cancelado: no se guardó nada.');
- const s=await V.commit(pid,m.files,msg);out(`Versión #${s.n} guardada y verificada.\n`+lst('Añadidos',m.added)+lst('Reemplazados',m.replaced)+lst('Sin cambios',m.unchanged));await list()});
-$('zi').onchange=guard(async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const s=await V.importZip(pid,new Uint8Array(await f.arrayBuffer()));out(`Copia importada y verificada como #${s.n}.`);await list()});
-$('vi').onchange=guard(async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const r=await V.confirmBackup(pid,new Uint8Array(await f.arrayBuffer()));out(`✔ Copia verificada: el archivo guardado es íntegro y coincide con la versión #${r.n}.`);await list()});
-$('cmp').onclick=guard(async()=>{const ids=[...document.querySelectorAll('#ls input:checked')].map(x=>x.value);if(ids.length!==2)return out('Marca exactamente 2 versiones.');
+ const msg=prompt('¿Qué cambiaste? Escribe una nota corta para esta versión','Cambios');if(msg===null)return out('Cancelado: no se guardó nada.');
+ const s=await V.commit(id,m.files,msg);out(`Versión #${s.n} guardada y comprobada.\n`+lst('Añadidos',m.added)+lst('Reemplazados',m.replaced)+lst('Sin cambios',m.unchanged));await renderWork()});
+$('zi').onchange=guard(async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const id=pid,s=await V.importZip(id,new Uint8Array(await f.arrayBuffer()));out(`Copia recuperada y comprobada: quedó como versión #${s.n}.`);await renderWork()});
+$('vi').onchange=guard(async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const r=await V.confirmBackup(pid,new Uint8Array(await f.arrayBuffer()));out(`✔ Copia comprobada: el archivo guardado está bien y coincide con la versión #${r.n}.`);await renderWork()});
+$('cmp').onclick=guard(async()=>{const ids=[...document.querySelectorAll('#ls input:checked')].map(x=>x.value);if(ids.length!==2)return out('Marca exactamente 2 versiones en la lista (casilla «Elegir para comparar»).');
  const l=await V.snaps(pid),[a,b]=ids.map(i=>l.find(s=>s.id===i)).sort((x,y)=>x.n-y.n),d=V.diff(a,b);let t=`#${a.n} → #${b.n}\nAñadidos: ${d.added}\nEliminados: ${d.removed}\nModificados: ${d.modified}\n`;
  const fa=await V.read(a.id),fb=await V.read(b.id),D=new TextDecoder();for(const p of d.modified){let x;try{x=V.lineDiff(D.decode(fa[p]),D.decode(fb[p]))}catch{}t+=`\n== ${p} ==\n`+(x?x.slice(0,200).join('\n'):'(binario o muy grande: sin diff de líneas)')}out(t)});
 $('tt').onclick=guard(async()=>{out('Ejecutando…');const r=await run({ver:VER}),c=k=>r.rows.filter(x=>x[1]===k).length,ic={ok:'✔',fail:'✘',warn:'⚠',skip:'○'};
  out(`O&C Dev v${VER} · ${new Date().toISOString()}\n${navigator.userAgent}\nSW: ${navigator.serviceWorker?.controller?'activo':'no activo'} · Instalada: ${matchMedia('(display-mode: standalone)').matches?'sí':'no'}\n`+r.rows.map(([a,o,d])=>`${ic[o]} ${a}${d?' — '+d:''}`).join('\n')+
-  `\nResumen: ${c('ok')} superadas · ${c('fail')} FALLIDAS · ${c('warn')} avisos · ${c('skip')} NO comprobadas (de ${r.rows.length})\n(✔ superada · ✘ fallida · ⚠ aviso · ○ no comprobada)\n${r.marker?'\n'+r.marker+'\n':''}\nNO comprobado por este autodiagnóstico:\n- `+r.notChecked.join('\n- '));await pick()});
+  `\nResumen: ${c('ok')} superadas · ${c('fail')} FALLIDAS · ${c('warn')} avisos · ${c('skip')} NO comprobadas (de ${r.rows.length})\n(✔ superada · ✘ fallida · ⚠ aviso · ○ no comprobada)\n${r.marker?'\n'+r.marker+'\n':''}\nNO comprobado por este autodiagnóstico:\n- `+r.notChecked.join('\n- '));await refresh()});
 $('cp').onclick=guard(async()=>{await navigator.clipboard.writeText($('out').textContent);out($('out').textContent+'\n\n(Copiado: pégalo en el chat)')});
-$('lg').onclick=guard(async()=>out((await V.logs(40)).map(x=>`${new Date(x.t).toLocaleTimeString()} ${x.lv} ${x.m}`).join('\n')||'Registro vacío'));
+$('lg').onclick=guard(async()=>out((await V.logs(40)).map(x=>`${new Date(x.t).toLocaleTimeString()} ${x.lv} ${x.m}`).join('\n')||'El registro está vacío'));
 if('serviceWorker'in navigator){const hadCtl=!!navigator.serviceWorker.controller; // en la primera visita no hay controlador: no se recarga
  navigator.serviceWorker.register('sw.js').then(reg=>{
   const ask=w=>{const u=$('up');u.className='info';u.textContent='Hay una actualización lista. ';const b=Object.assign(document.createElement('button'),{textContent:'Actualizar ahora'});b.onclick=()=>w.postMessage({type:'SKIP_WAITING'});u.append(b)};
@@ -50,4 +88,4 @@ if('serviceWorker'in navigator){const hadCtl=!!navigator.serviceWorker.controlle
   reg.onupdatefound=()=>{const w=reg.installing;w.onstatechange=()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)ask(w);if(w.state==='redundant'){$('up').className='warn';$('up').textContent=navigator.serviceWorker.controller?'La actualización falló al instalarse; sigue activa la versión anterior.':'No se pudo preparar el funcionamiento sin conexión (instalación fallida). La app funciona, pero sin modo offline; se reintentará al reabrir.'}}};
   const chk=()=>reg.update().catch(()=>{});addEventListener('online',chk);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});chk()}).catch(e=>V.log('error','SW: '+e.message));
  let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadCtl||rl)return;rl=true;if(busy)reloadWanted=true;else location.reload()})} // recarga solo tras una actualización, y nunca en mitad de una operación
-V.recover().then(n=>{if(n)out(`Se detectó ${n} operación interrumpida en la sesión anterior; ver "Ver registro". Los datos no se modificaron a medias.`)}).catch(()=>{}).then(()=>pick()).then(status).catch(e=>out('Error al abrir la base de datos: '+e.message));
+V.recover().then(n=>{if(n)out(`Una operación quedó interrumpida la última vez (por ejemplo, se cerró la app). Tus datos no quedaron a medias; mira «Ver registro» en «Herramientas».`)}).catch(()=>{}).then(()=>renderHome()).then(status).catch(e=>out('No se pudo abrir la base de datos: '+e.message));

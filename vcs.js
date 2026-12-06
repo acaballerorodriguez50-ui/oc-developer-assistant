@@ -89,3 +89,11 @@ export async function mergeFiles(base,inc){const files=nul(),idx=new Map(),seen=
   if(ex===undefined)added.push(name);else if(await sha(files[ex])===await sha(b)){unchanged.push(name);continue}else replaced.push(name);
   files[name]=b}
  return{files,added,replaced,unchanged}}
+// Resumen de cada proyecto para «Mis proyectos». Solo lectura: no cambia el esquema ni escribe nada.
+// versions = nº de versiones; last = fecha de la última versión (null si no hay ninguna: no se inventa);
+// files = archivos de la última versión. Tolera datos antiguos sin nombre, sin fecha o sin árbol.
+export async function summaries(){const ps=await projects(),all=await db.all('snaps'),by=new Map();
+ for(const s of all){if(!s||typeof s.pid!=='string')continue;let a=by.get(s.pid);if(!a)by.set(s.pid,a=[]);a.push(s)}
+ return ps.map(p=>{const l=(by.get(p.id)||[]).sort((a,b)=>(a.n||0)-(b.n||0)),h=l[l.length-1];
+  return{id:p.id,name:typeof p.name==='string'&&p.name.trim()?p.name:'Sin nombre',created:Number.isFinite(p.created)?p.created:null,versions:l.length,files:h&&h.tree?Object.keys(h.tree).length:0,last:h&&Number.isFinite(h.ts)?h.ts:null}})
+ .sort((a,b)=>(b.last||b.created||0)-(a.last||a.created||0))}

@@ -1,10 +1,20 @@
 # Informe de pruebas · O&C Developer Assistant v0.2.1
 
-## Resumen honesto
+## Quién hizo qué (estado vigente)
 
-**La v0.2.1 NO está validada en Android.** Todas las pruebas se ejecutaron en un Chromium de escritorio (Linux, sin interfaz) y en Node. Es el mismo motor de Chrome para IndexedDB, service worker, `crypto.subtle` y rutas de archivos, pero **no es Chrome para Android, ni un Galaxy A05, ni una app instalada como PWA**. Las pruebas "simuladas" de v0.2.0 usaban un IndexedDB falso; aquí se usó el real del navegador, pero eso sigue sin ser validación física.
+Hay tres grupos. No se mezclan.
 
-Qué sí demuestra este informe: que el código es coherente, que cada corrección tiene una prueba que se pone en rojo si se quita, y que los datos de v0.2.0 sobreviven a la actualización. Qué no demuestra: nada sobre rendimiento, almacenamiento, selector de archivos, descargas ni instalación en el teléfono.
+| Grupo | v0.2.1 (`main`) | v0.3.0 (rama de desarrollo, EN REVISIÓN) |
+|---|---|---|
+| **Pruebas realizadas por la persona responsable, en su Samsung Galaxy A05 (Android)** | Según informa: autodiagnóstico **69/69 superadas, 0 fallidas**; persistencia entre sesiones comprobada; almacenamiento persistente concedido; copia ZIP descargada y verificada; funcionamiento sin conexión confirmado | **Ninguna todavía** |
+| **Pruebas ejecutadas por Claude** (Chromium de escritorio y Node; **no es Android**) | Todo lo descrito en las secciones 1 a 8 de este informe | Autodiagnóstico (76 comprobaciones; última ejecución 74 superadas, 0 fallidas, 1 aviso, 1 no comprobada), prueba de punta a punta, service worker, `persist`, aislamiento de copias, fuzzing del ZIP. Detalle en `INFORME_V0.3.0.md`, `CORRECCIONES_V0.3.0.md` y `CORRECCION_confirmBackup.md` |
+| **Todavía no realizadas** | Ver «NO comprobado» más abajo (parte de ello lo cubrió el teléfono; se indica en cada punto) | Todo lo que exige el teléfono: instalación, actualización desde `main`, descargas, selector de archivos, gesto Atrás, rendimiento |
+
+Claude no tiene acceso al teléfono ni a la salida del autodiagnóstico de la persona responsable, por lo que **no ha verificado por su cuenta** los resultados del teléfono; se recogen tal como los comunicó.
+
+**Importante:** las pruebas de v0.3.0 en Chromium **no son pruebas en Android**. Usan el mismo motor para IndexedDB, service worker, `crypto.subtle` y rutas de archivos, pero no son Chrome para Android, ni un Galaxy A05, ni la app instalada como PWA. v0.3.0 sigue en revisión: no está terminada ni lista para publicar.
+
+Nota histórica: este informe se escribió antes de la prueba en el teléfono y entonces decía que v0.2.1 no estaba validada en Android. Ya no es así para v0.2.1 (ver tabla). Las secciones 1 a 8 describen únicamente lo que ejecutó Claude en escritorio.
 
 ## Entorno realmente utilizado
 
@@ -16,7 +26,7 @@ Qué sí demuestra este informe: que el código es coherente, que cada correcci�
 | Estructura | también en una subruta `/oc-developer-assistant/` con un "juego" vecino en `/oxido-y-ceniza/`, imitando GitHub Pages |
 | Vista móvil | emulación de 360×800 con pantalla táctil (solo diseño; no es un dispositivo real) |
 
-## Pruebas ejecutadas
+## Pruebas ejecutadas por Claude en escritorio (v0.2.1)
 
 ### 1. Referencia: v0.2.0 sin modificar
 Autodiagnóstico original en Chromium: **30/31**. La única falla es "Almacenamiento persistente concedido" (esperable en un navegador sin instalar). Es decir, v0.2.0 pasaba su propia batería, pero esa batería no detectaba los defectos de `AUDITORIA.md`.
@@ -54,17 +64,23 @@ Nuevo proyecto → añadir archivos → colisión de mayúsculas (rechazada con 
 ### 8. Módulo ZIP en Node (`fuzz.mjs`)
 Cada byte de una copia válida (1275 bytes) alterado con 9 máscaras distintas: **11.475 mutaciones; 10.675 rechazadas; 800 aceptadas sin cambiar el contenido** (campos sin efecto: versiones, fecha, atributos); **0 aceptadas con contenido distinto**. Todos los truncados y los datos añadidos al final se rechazan. Límites (50 MB por archivo, ZIP64, demasiados archivos, tamaño mayor que el archivo) y ZIP con compresión de otro programa: rechazados con mensaje claro.
 
-## NO comprobado (hay que probarlo en el teléfono)
+## NO comprobado por Claude (escritorio)
+Estos puntos Claude no los pudo probar. Los que la persona responsable confirmó en su teléfono para v0.2.1 se marcan «[teléfono: confirmado por la persona responsable]»; el resto sigue sin probar. Para v0.3.0, **todos** siguen pendientes de probar en el teléfono.
 
-- Instalación como PWA en Chrome Android y concesión del almacenamiento persistente.
-- Funcionamiento en el Galaxy A05: velocidad de SHA-256, ZIP y diff con proyectos reales; memoria disponible.
-- Selector de archivos de Android (múltiples archivos, `accept` de ZIP) y carpeta/nombre de las descargas.
-- Publicación real en GitHub Pages (HTTPS, tiempos de despliegue, la URL). El repositorio estaba vacío en la última comprobación; no se ha verificado nada de la publicación.
-- Modo avión real y cierre completo de la app (la persistencia entre sesiones solo la prueba el autodiagnóstico en dos ejecuciones separadas).
+- Instalación como PWA en Chrome Android. Concesión del almacenamiento persistente [teléfono: confirmado por la persona responsable, v0.2.1].
+- Rendimiento en el Galaxy A05 con proyectos grandes (SHA-256, ZIP, diff) y memoria disponible: no medido. El autodiagnóstico de 69 comprobaciones sí se superó en el teléfono [confirmado por la persona responsable].
+- Selector de archivos de Android (múltiples archivos, `accept` de ZIP) y carpeta/nombre de las descargas. Descarga y verificación de un ZIP [teléfono: confirmado, v0.2.1]; el resto del selector, no detallado.
+- Publicación en GitHub Pages: Claude no la verificó (HTTPS, tiempos, URL). Que v0.2.1 funcione en el teléfono implica que está publicada, pero Claude no lo comprobó.
+- Modo avión real y cierre completo de la app. Persistencia entre sesiones y funcionamiento sin conexión [teléfono: confirmados, v0.2.1].
 - Dos pestañas/ventanas a la vez; conexión de base de datos bloqueada.
 - Almacenamiento lleno real; apagado en mitad de una escritura (solo se prueba la lógica con fallos inyectados).
 - Copias ZIP reales de v0.1.1 (solo un ZIP fabricado según su formato).
 - Que los archivos cacheados coincidan con los de GitHub tras una publicación.
+
+## Advertencias que se mantienen
+- Todo se guarda en el navegador del teléfono: borrar los datos del sitio o desinstalar puede perder las versiones. Mantén copias ZIP verificadas fuera de Chrome.
+- Rutas distintas de un mismo `usuario.github.io` comparten IndexedDB y la caché: un repositorio de pruebas bajo el mismo dominio **no** es un entorno aislado.
+- Lo no cubierto por ninguna prueba: dos pestañas a la vez, almacenamiento lleno real, apagado en mitad de una escritura, muchos proyectos o cientos de versiones.
 
 ## Cómo repetir las pruebas
 Las herramientas están en `herramientas_de_prueba_v0.2.1.zip`: requieren Node y Playwright con Chromium (no se ejecutan en Android). Los scripts tienen rutas de la sesión de trabajo y hay que ajustarlas.
