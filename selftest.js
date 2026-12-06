@@ -11,12 +11,26 @@ export async function run(opts={}){const r=[],add=(n,s,d='')=>r.push([n,s,d]);
  const nav=globalThis.navigator,sleep=ms=>new Promise(r=>setTimeout(r,ms));
  let leftovers=0;try{if(indexedDB.databases)for(const d of await indexedDB.databases())if(d.name&&d.name.startsWith(db.TEMP)){try{await db.dropTemp(d.name);leftovers++}catch{}}}catch{}
  // Seleccionar primero una base temporal y comprobar el aislamiento ANTES de cualquier escritura.
- const nm=db.TEMP+Date.now();db.use(nm);
+ const nm=db.TEMP+crypto.randomUUID().replaceAll('-','');db.use(nm);
  if(typeof V.dbName!=='function'||V.dbName()!==db.dbName()){
+  // La guardia puede fallar precisamente porque hay dos instancias del módulo.
+  // Restaurar aquí la instancia usada por la interfaz antes de salir.
+  db.use('oc-assistant');
   add('Aislamiento del autodiagnóstico: módulos y base temporal coinciden','fail','La prueba se detuvo antes de escribir: vcs.js y selftest.js no comparten la misma base de datos. Actualiza la aplicación y vuelve a intentarlo.');
   return{rows:r,marker:'No se ejecutaron pruebas de escritura ni se modificaron proyectos: falló la comprobación de aislamiento.',notChecked:NOT_CHECKED};
  }
+ // La base temporal debe estar vacía antes de ejecutar pruebas.
+ const stores=['projects','snaps','blobs','log','marks','backups','meta'];
+ const counts=await Promise.all(stores.map(async s=>(await db.all(s)).length));
+ const occupied=stores.filter((s,i)=>counts[i]!==0);
+ if(occupied.length){
+  try{await db.drop()}catch{}
+  db.use('oc-assistant');
+  add('Base temporal vacía antes de las pruebas','fail','Se encontraron datos previos en: '+occupied.join(', ')+'. No se ejecutaron pruebas de escritura.');
+  return{rows:r,marker:'Base temporal no vacía; no se ejecutaron pruebas.',notChecked:NOT_CHECKED};
+ }
  add('Aislamiento del autodiagnóstico: módulos y base temporal coinciden','ok','Todas las pruebas de escritura se ejecutarán en una base temporal aislada');
+ add('Base temporal vacía antes de las pruebas','ok','Las siete áreas de almacenamiento están vacías');
 
  await T('IndexedDB y SHA-256 disponibles',()=>!!globalThis.indexedDB&&!!crypto.subtle);
  await T('Algoritmos: CRC32 y SHA-256 con vectores conocidos',async()=>crc(e.encode('123456789'))===0xCBF43926&&await V.sha(e.encode('abc'))==='ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
