@@ -1,10 +1,22 @@
-# Informe de pruebas · O&C Developer Assistant v0.2.1
+# Informe de pruebas · O&C Developer Assistant v0.2.1 y v0.3.0
 
-## Resumen honesto
+## Quién hizo qué (estado vigente)
 
-**La v0.2.1 NO está validada en Android.** Todas las pruebas se ejecutaron en un Chromium de escritorio (Linux, sin interfaz) y en Node. Es el mismo motor de Chrome para IndexedDB, service worker, `crypto.subtle` y rutas de archivos, pero **no es Chrome para Android, ni un Galaxy A05, ni una app instalada como PWA**. Las pruebas "simuladas" de v0.2.0 usaban un IndexedDB falso; aquí se usó el real del navegador, pero eso sigue sin ser validación física.
+Hay tres grupos. No se mezclan.
 
-Qué sí demuestra este informe: que el código es coherente, que cada corrección tiene una prueba que se pone en rojo si se quita, y que los datos de v0.2.0 sobreviven a la actualización. Qué no demuestra: nada sobre rendimiento, almacenamiento, selector de archivos, descargas ni instalación en el teléfono.
+| Grupo | v0.2.1 (`main`) | v0.3.0 (rama de desarrollo, EN VALIDACIÓN FINAL) |
+|---|---|---|
+| **Pruebas realizadas por la persona responsable, en su Samsung Galaxy A05 (Android)** | Según informa: autodiagnóstico **69/69 superadas, 0 fallidas**; persistencia entre sesiones comprobada; almacenamiento persistente concedido; copia ZIP descargada y verificada; funcionamiento sin conexión confirmado | La persona responsable informa que probó la vista previa con conexión y sin conexión y que, según su criterio, funciona correctamente. No se recibió desglose por operación ni salida completa del autodiagnóstico. |
+| **Pruebas automatizadas de escritorio** (Claude y revisión independiente; **no son Android**) | Todo lo descrito en las secciones 1 a 8 de este informe | Claude ejecutó pruebas de una revisión anterior (76 comprobaciones, última ejecución 74 superadas, 0 fallidas, 1 aviso, 1 no comprobada); no se atribuyen al código actual. La revisión independiente posterior ejecutó el autodiagnóstico actual: **75 comprobaciones, 73 superadas, 0 fallidas, 1 aviso y 1 no comprobada**. Además se probaron flujos de UI, ZIP, restauración, aislamiento y Service Worker en Chromium aislado. Detalle y límites en `INFORME_V0.3.0.md`. |
+| **Todavía no realizadas o sin detalle suficiente** | Ver «NO comprobado» más abajo (parte de ello lo cubrió el teléfono; se indica en cada punto) | No se recibió desglose completo de las pruebas personales: actualización desde `main`, descarga y re-selección de ZIP, persistencia tras cierre completo, gesto Atrás, rendimiento y salida exacta del autodiagnóstico |
+
+Claude no tiene acceso al teléfono ni a la salida del autodiagnóstico de la persona responsable, por lo que **no ha verificado por su cuenta** los resultados del teléfono; se recogen tal como los comunicó.
+
+**Estado de la revisión actual:** las correcciones de `app.js`, `vcs.js`, `selftest.js` y `sw.js` ya fueron sometidas a una ejecución independiente posterior: autodiagnóstico **75 comprobaciones, 73 superadas, 0 fallidas, 1 aviso y 1 no comprobada**. También se probaron flujos de interfaz, comparación, restauración, importación y verificación ZIP, y funcionamiento offline en Chromium. La persona responsable informó además que probó la vista previa con conexión y sin conexión y que funciona según su criterio. Los resultados de Claude de revisiones anteriores se conservan como historia, no como validación del código actual.
+
+**Importante:** las pruebas de v0.3.0 en Chromium **no son pruebas en Android**. Usan el mismo motor para IndexedDB, service worker, `crypto.subtle` y rutas de archivos, pero no son Chrome para Android, ni un Galaxy A05, ni la app instalada como PWA. v0.3.0 está en validación final; todavía no está publicada ni autorizada para sustituir `main`.
+
+Nota histórica: este informe se escribió antes de la prueba en el teléfono y entonces decía que v0.2.1 no estaba validada en Android. Ya no es así para v0.2.1 (ver tabla). Las secciones 1 a 8 describen únicamente lo que ejecutó Claude en escritorio.
 
 ## Entorno realmente utilizado
 
@@ -16,7 +28,7 @@ Qué sí demuestra este informe: que el código es coherente, que cada correcci�
 | Estructura | también en una subruta `/oc-developer-assistant/` con un "juego" vecino en `/oxido-y-ceniza/`, imitando GitHub Pages |
 | Vista móvil | emulación de 360×800 con pantalla táctil (solo diseño; no es un dispositivo real) |
 
-## Pruebas ejecutadas
+## Pruebas ejecutadas por Claude en escritorio (v0.2.1)
 
 ### 1. Referencia: v0.2.0 sin modificar
 Autodiagnóstico original en Chromium: **30/31**. La única falla es "Almacenamiento persistente concedido" (esperable en un navegador sin instalar). Es decir, v0.2.0 pasaba su propia batería, pero esa batería no detectaba los defectos de `AUDITORIA.md`.
@@ -54,17 +66,167 @@ Nuevo proyecto → añadir archivos → colisión de mayúsculas (rechazada con 
 ### 8. Módulo ZIP en Node (`fuzz.mjs`)
 Cada byte de una copia válida (1275 bytes) alterado con 9 máscaras distintas: **11.475 mutaciones; 10.675 rechazadas; 800 aceptadas sin cambiar el contenido** (campos sin efecto: versiones, fecha, atributos); **0 aceptadas con contenido distinto**. Todos los truncados y los datos añadidos al final se rechazan. Límites (50 MB por archivo, ZIP64, demasiados archivos, tamaño mayor que el archivo) y ZIP con compresión de otro programa: rechazados con mensaje claro.
 
-## NO comprobado (hay que probarlo en el teléfono)
+## NO comprobado por Claude (escritorio)
+Estos puntos Claude no los pudo probar. Los que la persona responsable confirmó en su teléfono para v0.2.1 se marcan «[teléfono: confirmado por la persona responsable]»; el resto sigue sin probar. Para v0.3.0, la persona responsable ya comunicó una prueba general con conexión y sin conexión. No se recibió detalle suficiente para atribuir resultados a cada operación individual ni para sustituir la batería completa de pruebas.
 
-- Instalación como PWA en Chrome Android y concesión del almacenamiento persistente.
-- Funcionamiento en el Galaxy A05: velocidad de SHA-256, ZIP y diff con proyectos reales; memoria disponible.
-- Selector de archivos de Android (múltiples archivos, `accept` de ZIP) y carpeta/nombre de las descargas.
-- Publicación real en GitHub Pages (HTTPS, tiempos de despliegue, la URL). El repositorio estaba vacío en la última comprobación; no se ha verificado nada de la publicación.
-- Modo avión real y cierre completo de la app (la persistencia entre sesiones solo la prueba el autodiagnóstico en dos ejecuciones separadas).
+- Instalación como PWA en Chrome Android. Concesión del almacenamiento persistente [teléfono: confirmado por la persona responsable, v0.2.1].
+- Rendimiento en el Galaxy A05 con proyectos grandes (SHA-256, ZIP, diff) y memoria disponible: no medido. El autodiagnóstico de 69 comprobaciones sí se superó en el teléfono [confirmado por la persona responsable].
+- Selector de archivos de Android (múltiples archivos, `accept` de ZIP) y carpeta/nombre de las descargas. Descarga y verificación de un ZIP [teléfono: confirmado, v0.2.1]; el resto del selector, no detallado.
+- Publicación en GitHub Pages: Claude no la verificó (HTTPS, tiempos, URL). Que v0.2.1 funcione en el teléfono implica que está publicada, pero Claude no lo comprobó.
+- Modo avión real y cierre completo de la app. Persistencia entre sesiones y funcionamiento sin conexión [teléfono: confirmados, v0.2.1].
 - Dos pestañas/ventanas a la vez; conexión de base de datos bloqueada.
 - Almacenamiento lleno real; apagado en mitad de una escritura (solo se prueba la lógica con fallos inyectados).
 - Copias ZIP reales de v0.1.1 (solo un ZIP fabricado según su formato).
 - Que los archivos cacheados coincidan con los de GitHub tras una publicación.
 
+## Advertencias que se mantienen
+- Todo se guarda en el navegador del teléfono: borrar los datos del sitio o desinstalar puede perder las versiones. Mantén copias ZIP verificadas fuera de Chrome.
+- Rutas distintas de un mismo `usuario.github.io` comparten IndexedDB y la caché: un repositorio de pruebas bajo el mismo dominio **no** es un entorno aislado.
+- Lo no cubierto por ninguna prueba: dos pestañas a la vez, almacenamiento lleno real, apagado en mitad de una escritura, muchos proyectos o cientos de versiones.
+
 ## Cómo repetir las pruebas
 Las herramientas están en `herramientas_de_prueba_v0.2.1.zip`: requieren Node y Playwright con Chromium (no se ejecutan en Android). Los scripts tienen rutas de la sesión de trabajo y hay que ajustarlas.
+
+
+## Ejecución independiente posterior a las correcciones (2026-12-06)
+
+Se descargó el código actual de `work/v0.3.0-project-center` y se ejecutó en un navegador Chromium 158 aislado, servido desde un origen de prueba desechable. No se accedió a la instalación del usuario, a sus datos ni a GitHub Pages de producción.
+
+- Comprobación de sintaxis Node.js: `app.js`, `vcs.js`, `selftest.js`, `sw.js`, `db.js` y `zip.js`: **6/6 correctos**.
+- Autodiagnóstico actual: **75 comprobaciones; 72 superadas, 0 fallidas, 1 aviso y 2 no comprobadas**. El aviso es que el navegador de prueba no concedió almacenamiento persistente. Las dos no comprobadas son persistencia entre sesiones (se crea la marca para una segunda ejecución) y service worker (el entorno de prueba no lo activó). No se deben contar como aprobadas.
+- La prueba incluye la nueva protección contra verificar una copia de un proyecto gemelo en otro proyecto; superó el caso.
+- Prueba manual de interfaz: crear proyecto, mostrar su tarjeta, abrirlo, volver a «Mis proyectos» y recargar. El proyecto de prueba permaneció listado después de recargar. No se observaron errores JavaScript de página.
+- Vista adaptable: 320×640 y 360×800 sin desbordamiento horizontal; también se inspeccionó 800×360.
+
+**Alcance y límites:** es una ejecución independiente en navegador de escritorio, no una prueba Android. El service worker no quedó activo en este entorno, por lo que no se validó su instalación/actualización ni el modo sin conexión. La persistencia entre sesiones requiere una segunda ejecución y no se declara comprobada. Aún faltan pruebas reales en Samsung Galaxy A05, instalación PWA, selector de archivos, descargas y verificación de ZIP descargado en el teléfono.
+
+
+### Continuación de pruebas aisladas (segunda sesión)
+
+- Se recargó la aplicación y se repitió el autodiagnóstico. La marca creada en la ejecución anterior fue reconocida como perteneciente a una sesión anterior: **persistencia entre recargas/sesiones del contexto de prueba comprobada**.
+- Se añadió un archivo `hola.txt` al proyecto desechable. La app guardó la versión #1, verificó el contenido y mostró el resumen correcto (1 versión, 1 archivo).
+- Se inició la generación de `Proyecto de prueba aislado_v1.zip`; la app indicó que la copia se generó y que la descarga había comenzado. El navegador automatizado canceló la descarga al finalizar el evento, por lo que **no se pudo verificar un archivo ZIP descargado real**. El estado de copia permaneció correctamente como no comprobado.
+- Intento de registrar `sw.js`: el navegador de automatización devolvió HTTP 404 al flujo interno de registro, aunque la ruta del archivo respondía 200 a una petición fetch ordinaria. Es una limitación del servidor/proxy de pruebas; no permite concluir que el service worker de la app falle. Instalación, activación y funcionamiento offline quedan pendientes en un servidor HTTPS real.
+- No se usaron datos reales ni se tocó la instalación de producción.
+
+
+### Service worker y arranque sin conexión: prueba localhost completada
+
+En una prueba posterior sobre `http://127.0.0.1:8765/` (localhost seguro y aislado), una vez incorporados los iconos reales del repositorio:
+
+- El service worker `sw.js` se instaló y activó correctamente; quedó controlando la página.
+- Se creó la caché `oc-dev-0.3.0` con los diez recursos previstos: raíz, `index.html`, `manifest.json`, `app.js`, `db.js`, `vcs.js`, `zip.js`, `selftest.js`, `icon-192.png` e `icon-512.png`. Los diez elementos devolvieron respuesta 200 desde Cache Storage.
+- Con la conexión del navegador desactivada, se recargó la aplicación y la pantalla «Mis proyectos» volvió a mostrarse. Esto confirma navegación offline básica en este Chromium aislado.
+- Se inició la exportación del ZIP de un proyecto de prueba. La aplicación informó «Copia generada y descarga iniciada», pero el navegador de automatización canceló la descarga (failure: canceled). La aplicación mantuvo correctamente la copia como «sin comprobar». **No se considera una descarga ni un ZIP externo verificado.**
+
+Esta prueba valida la instalación del service worker y el arranque offline básico en localhost. No sustituye GitHub Pages HTTPS ni el Samsung A05. El proxy de automatización canceló la descarga, por lo que queda pendiente verificar el ZIP descargado y reimportarlo/verificarlo.
+
+
+### Verificación ampliada de ZIP, recuperación y persistencia (Chromium aislado)
+
+En una nueva sesión de Chromium 158 aislada, con el código actual de la rama y un proyecto desechable:
+
+- Suite completa: **75 comprobaciones, 74 superadas, 0 fallidas, 1 aviso y 0 no comprobadas**, tras recargar la página y repetir el autodiagnóstico. La única advertencia es que Chromium no concedió almacenamiento persistente. La comprobación de persistencia entre sesiones pasó.
+- Exportación ZIP a nivel de aplicación: `makeBackup()` generó un Blob de 718 bytes. `verifyZip()` leyó el manifiesto, identificó `prueba.txt` y validó el contenido/CRC. `confirmBackup()` marcó la copia como verificada para el proyecto de origen.
+- Recuperación: `importZip()` importó la copia en un segundo proyecto y recuperó exactamente el texto de prueba.
+- Integridad: al alterar un byte del ZIP, `verifyZip()` lo rechazó con error CRC32.
+- Aislamiento: al intentar confirmar la copia de A en el proyecto B, `confirmBackup()` la rechazó por pertenecer a otro proyecto; B no recibió un registro de copia verificada.
+- Service worker: instalado y activado, página controlada y diez recursos en caché. Con el navegador offline, la aplicación recargó y mostró «Mis proyectos».
+
+**Limitación de descarga:** la API de descarga del navegador automatizado cancela el archivo al intentar guardarlo (`download.failure: canceled`). Por eso se verificó el Blob directamente mediante las funciones internas de la aplicación, no un archivo descargado desde Descargas. La selección manual de un ZIP descargado y su comprobación desde la interfaz siguen pendientes en Android.
+
+**Alcance:** estas pruebas se realizaron en Chromium 158 sobre localhost desechable. No modificaron GitHub Pages ni datos de producción. No equivalen a validación en Samsung Galaxy A05 ni en el origen HTTPS real de GitHub Pages.
+
+
+### Ejecución independiente adicional de interfaz (Chromium aislado, 2026-12-06)
+
+Se descargó la rama de desarrollo en un entorno temporal separado y se ejecutó con Google Chrome headless  en `http://127.0.0.1:8765/`. No se modificó GitHub Pages, `main` ni datos del usuario.
+
+- Sintaxis Node.js: `app.js`, `vcs.js`, `selftest.js`, `sw.js`, `db.js` y `zip.js`: **6/6 correctos**.
+- Autodiagnóstico en perfil nuevo: **75 comprobaciones; 73 superadas, 0 fallidas, 1 aviso y 1 no comprobada**. El aviso es que Chrome no concedió almacenamiento persistente; la no comprobada es la persistencia entre sesiones, porque esta ejecución fue una primera sesión independiente. No se atribuye como fallo de la aplicación.
+- Interfaz: se creó un proyecto desechable, se abrió, se volvió a «Mis proyectos» y el proyecto siguió apareciendo después de recargar.
+- Archivos: mediante el mecanismo de selección de archivos del navegador se añadió `hola.txt`; se creó la versión #1 y la interfaz mostró el archivo y su resumen.
+- Service worker: se registró y quedó controlando la página; la caché `oc-dev-0.3.0` apareció en Cache Storage.
+- Offline: al desactivar la red del navegador y recargar, «Mis proyectos» y el proyecto de prueba volvieron a mostrarse.
+
+**Pendiente:** el navegador headless de esta sesión no produjo un archivo en la carpeta de descargas al activar «Copia ZIP». Por tanto, esta ejecución no confirma una descarga externa real ni su relectura mediante el selector. La restauración/selección de un ZIP descargado y las pruebas en GitHub Pages HTTPS y Samsung Galaxy A05 siguen pendientes.
+
+
+### Compatibilidad de datos y ZIP: verificación independiente (2026-12-06)
+
+Se compararon los módulos `db.js` de `main` (v0.2.1) y de esta rama v0.3.0. Ambos conservan `IndexedDB VERSION=2`, el nombre de base `oc-assistant` y los mismos almacenes (`projects`, `snaps`, `blobs`, `log`, `marks`, `backups`, `meta`). No hay una migración adicional v2→v3 en v0.3.0; la migración histórica v1→v2 permanece igual. Esto reduce el riesgo de incompatibilidad de esquema, pero no sustituye una prueba con una copia real de los datos de un teléfono.
+
+En Chromium aislado se generó un ZIP desde una versión de prueba, se leyó de nuevo con el lector ZIP, se comprobó el manifiesto y `confirmBackup` registró la copia como `verified`. La prueba creó después otro proyecto y trató de verificar allí la misma copia: la operación fue rechazada con el mensaje esperado y el segundo proyecto quedó sin copia verificada. El ZIP contenía `files/hola.txt` y `MANIFEST.json` (726 bytes en esta ejecución).
+
+**Alcance:** esta prueba verifica generación/lectura/verificación interna y separación entre proyectos, no el diálogo real de descarga del navegador ni la re-selección desde la carpeta Descargas. Sigue pendiente probar con datos existentes reales de v0.2.1, HTTPS de GitHub Pages y el Samsung Galaxy A05 antes de aprobar la versión.
+
+
+### Importación, restauración y rechazo de ZIP dañado: prueba independiente (2026-12-06)
+
+En Chromium aislado se ejecutó una prueba funcional adicional sobre los módulos de la rama:
+
+- Se creó un proyecto de origen con dos versiones distintas y se generó un ZIP de la primera versión.
+- Se importó ese ZIP en un proyecto separado y se comprobó que el archivo importado conservaba exactamente el contenido de la primera versión.
+- Se restauró la primera versión en el proyecto de origen. La operación creó el punto de restauración previo y la nueva versión restaurada; el contenido final coincidió con el objetivo.
+- Se alteró un byte del ZIP y se intentó importarlo. La importación fue rechazada y no apareció una versión adicional en el proyecto destino.
+- Se intentó restaurar en el proyecto destino una versión perteneciente al proyecto de origen. La operación fue rechazada.
+
+**Resultado:** 5 comprobaciones funcionales específicas superadas: importación íntegra, restauración íntegra, rechazo de ZIP corrupto sin escritura, aislamiento en restauración y conservación de los datos del proyecto destino. Estas pruebas usan datos desechables en Chromium y no sustituyen la validación con archivos reales de la carpeta Descargas ni con la base de datos del Samsung.
+
+
+### Diagnóstico del botón «Copia ZIP» y límite del navegador aislado (2026-12-06)
+
+Se pulsó el botón real de la interfaz en Chromium y se observaron los eventos `Browser.downloadWillBegin` / `Page.downloadWillBegin`, con una URL `blob:` y nombre sugerido `Origen restauración_v4.zip`. Chromium informó un tamaño de 703 bytes y avanzó hasta 703/703 bytes, pero terminó el evento con estado `canceled`; no apareció ningún archivo en el directorio de descargas del entorno aislado. Repetir con los modos `allowAndName` y `allow` produjo el mismo resultado. La aplicación sí generó el ZIP y activó el flujo de descarga; el entorno de navegador remoto canceló la persistencia en disco. Por ello no se atribuye este resultado a un fallo confirmado de la aplicación ni se declara validada la descarga física. La prueba decisiva sigue siendo descargar y volver a seleccionar el archivo en Android.
+
+
+### Repetición de autodiagnóstico tras pruebas funcionales (2026-12-06)
+
+Se ejecutó nuevamente `run({ver:'0.3.0'})` sobre la rama actual en Chromium aislado, después de las pruebas de importación, restauración y uso de la interfaz. Resultado: **75 comprobaciones: 74 superadas, 0 fallidas y 1 aviso**. El único aviso es que el navegador aislado no concedió almacenamiento persistente; no es un fallo de una prueba funcional. En esta ejecución no hubo comprobaciones omitidas. Este resultado corresponde a este perfil/ejecución de Chromium y no sustituye las pruebas de HTTPS ni del teléfono Android.
+
+
+### Auditoría estática final de la interfaz (2026-12-06)
+
+Se compararon las referencias literales a elementos del DOM en `app.js` con los identificadores de `index.html`: **31 referencias y 0 identificadores ausentes**. El HTML contiene 32 identificadores. Los 13 botones declarados directamente en HTML tienen identificador. Se comprobó que la aplicación registra el service worker mediante ruta relativa `sw.js` y declara el manifiesto `manifest.json`, coherente con su publicación bajo una subruta. Sintaxis Node comprobada nuevamente: `app.js`, `vcs.js`, `selftest.js` y `sw.js`, **4/4 correctos**. Esta revisión estática no sustituye la interacción real con todos los controles en Android.
+
+
+### Prueba de flujos reales del selector de archivos en la interfaz (Chromium aislado, 2026-12-06)
+
+Se ejecutó una prueba automatizada adicional sobre la interfaz, no solo sobre las funciones internas. Se creó un proyecto desechable desde «Crear videojuego», se abrió su tarjeta y se disparó el `change` real del control `#fi` con un archivo sintético `hello.txt`. La interfaz guardó la versión #1 y mostró «Añadidos (1): hello.txt».
+
+Después se generó una copia ZIP de esa versión mediante la API de la aplicación y se inyectó como archivo sintético en el control `#zi`: el manejador de la interfaz importó la copia y creó la versión #2. Finalmente se inyectó el mismo ZIP en `#vi`: el manejador de comprobación lo aceptó y mostró que coincidía con la versión #1. Resultado: **3 flujos de interfaz superados** (añadir archivo, recuperar ZIP y comprobar copia guardada). La pantalla terminó mostrando 2 versiones y 1 archivo en la última.
+
+**Alcance:** la prueba ejercita los manejadores `change` y la lógica de la interfaz con objetos `File` sintéticos en Chromium; no abre el selector nativo del sistema ni demuestra la descarga física del archivo en Descargas. La prueba con selector real y archivo descargado continúa reservada para Android.
+
+
+### Prueba adicional de acciones del Centro de Proyectos (Chromium aislado, 2026-12-06)
+
+Se ejercitó la interfaz de extremo a extremo con un proyecto desechable: crear videojuego, abrir su tarjeta, añadir dos versiones distintas, marcar dos versiones para comparar, ejecutar «Comparar dos versiones», restaurar una versión anterior y volver a «Mis proyectos».
+
+Resultados observados: el comparador informó correctamente `#1 → #2` y `Añadidos: b.txt`; la restauración creó el punto de restauración previo y una nueva versión (el proyecto pasó de 2 a 4 versiones), conservando el contenido esperado; el resumen de la tarjeta se actualizó a 4 versiones y 1 archivo en la última; el botón «Volver a Mis proyectos» regresó al listado y el proyecto siguió visible. **Todos los pasos de esta secuencia pasaron.**
+
+La prueba usó `prompt` y `confirm` simulados para no bloquear la automatización, y datos desechables en un perfil aislado. No sustituye la prueba táctil en Android ni comprueba el selector nativo del sistema.
+
+
+### Repetición completa del autodiagnóstico tras las pruebas de interfaz (Chromium aislado, 2026-12-06)
+
+Se volvió a ejecutar desde el botón real «Autodiagnóstico» de la interfaz, sobre el código actual de la rama. Resultado exacto: **75 comprobaciones: 73 superadas, 0 fallidas, 1 aviso y 1 no comprobada**. El aviso fue que el navegador aislado no concedió almacenamiento persistente. La prueba de persistencia entre cargas quedó como «no comprobada» porque esta ejecución creó la marca y todavía no se hizo una segunda carga del navegador. Las otras 73 comprobaciones pasaron, incluyendo migración IndexedDB v1→v2, atomicidad, recuperación, ZIP, integridad, aislamiento de proyectos y Service Worker.
+
+Este resultado sustituye como ejecución más reciente a los recuentos anteriores: no deben mezclarse. El entorno fue Chrome 158 en Linux aislado, no GitHub Pages ni Android. No es una certificación de almacenamiento persistente ni de descarga física.
+
+
+### Preview HTTPS aislada preparada para la prueba Android (2026-12-06)
+
+Se encontró y probó un método de vista previa que **no modifica GitHub Pages ni la rama `main`**: servir el contenido de un commit fijo del repositorio mediante `rawcdn.githack.com`. URL de la instantánea revisada:
+
+`https://rawcdn.githack.com/acaballerorodriguez50-ui/oc-developer-assistant/ee4f6e385b589dda23557a0af07e861cb3d891ef/`
+
+En Chrome 158 aislado se comprobó: carga de la interfaz v0.3.0; contexto HTTPS seguro; carga HTTP 200 y MIME correcto de `app.js`, `db.js`, `vcs.js`, `zip.js`, `selftest.js`, `sw.js` y `manifest.json`; registro y activación del Service Worker dentro del alcance exclusivo de esa URL; caché `oc-dev-0.3.0`; y recarga de «Mis proyectos» con la red desactivada, conservando el controlador y la caché. La prueba offline pasó.
+
+El host muestra una pantalla de aviso de contenido externo la primera vez; hay que pulsar «Open the page» para continuar. El preview es una instantánea de commit, no se actualiza automáticamente. Usa un origen HTTPS distinto de GitHub Pages, por lo que el almacenamiento del navegador no comparte la misma base IndexedDB que la versión estable de producción. Aun así, para la primera prueba se deben crear solo proyectos desechables y **no introducir datos reales**. El proveedor es un servicio externo de terceros, no GitHub Pages.
+
+Esta comprobación valida el camino técnico de vista previa en Chromium de escritorio, no en Android. La prueba en Samsung sigue pendiente y se hará en una sola sesión guiada, incluyendo protección de almacenamiento, ZIP descargado y re-seleccionado, restauración y modo avión. No se ha publicado ni desplegado v0.3.0 en producción.
+
+
+### Confirmación de prueba personal en línea y sin conexión (2026-12-06)
+
+La persona responsable informa que probó la versión de desarrollo mediante la vista previa, tanto con conexión como sin conexión, y que desde su criterio la aplicación funciona correctamente. Esta confirmación se registra como prueba práctica cualitativa realizada por la persona responsable; no se dispone en el chat de una salida completa del autodiagnóstico ni de un desglose de cada operación realizada. Por ello, no se atribuyen resultados numéricos ni se consideran automáticamente comprobadas la descarga física y re-selección de ZIP, la persistencia tras cerrar completamente Chrome, la concesión de almacenamiento persistente o todas las funciones individuales. La vista previa utiliza exactamente los mismos ocho archivos principales que la rama actual (index.html, app.js, vcs.js, selftest.js, sw.js, db.js, zip.js y manifest.json). La versión estable de `main` y GitHub Pages no se modificaron.
