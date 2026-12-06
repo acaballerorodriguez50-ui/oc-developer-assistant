@@ -675,3 +675,41 @@ O&C también debe aprender de las decisiones y criterios del usuario: objetivos 
 **Objetivo:** que O&C no sea únicamente una herramienta que usa código producido por otros, sino un desarrollador asistido que recibe enseñanza, practica, demuestra lo que puede hacer, reconoce lo que todavía no domina y mejora progresivamente con la colaboración de ChatGPT, Claude y la dirección del usuario.
 
 **Estado:** requisito de diseño futuro, aún no implementado ni validado. Debe desarrollarse por etapas y con pruebas; no altera la candidata v0.3.0 ni la producción v0.2.1.
+
+
+## 16. Significado personal de O&C y compromiso de uso responsable
+
+El usuario comparte que O&C tiene para él un significado personal profundo. Ha intentado sacar adelante varios proyectos en Cuba y las dificultades de la vida allí han hecho que algunos esfuerzos se frustren o no puedan continuar. Ver cómo la idea de O&C toma forma y se materializa le produce una felicidad especial. Por eso, la relación entre el usuario y O&C debe tratarse como una parte importante del propósito del proyecto, no como un detalle secundario.
+
+Este significado debe reflejarse en la forma de diseñar y desarrollar O&C:
+- respetar la historia, el esfuerzo, las motivaciones y los principios que el usuario ha compartido;
+- ayudar a conservar el progreso para que las dificultades, interrupciones o límites de recursos no obliguen a empezar desde cero;
+- explicar con paciencia, reconocer los avances reales y no minimizar el esfuerzo invertido;
+- mantener al usuario como director y dueño de las decisiones, sin quitarle el control creativo;
+- construir una herramienta que facilite crear y avanzar, no que añada cargas innecesarias;
+- tratar con cuidado los proyectos, ideas y datos que el usuario confíe a O&C.
+
+### 16.1 Propósito constructivo y prevención del uso dañino
+
+El usuario expresa que no quiere que O&C se convierta en una herramienta para hacer el mal. Su propósito es que se utilice de acuerdo con los objetivos constructivos que ha explicado a lo largo del proyecto: crear, aprender, desarrollar videojuegos y software, resolver problemas, proteger el trabajo y ayudar a materializar ideas.
+
+Este propósito debe convertirse en un principio de diseño y uso responsable:
+- priorizar usos creativos, educativos, técnicos, accesibles y beneficiosos;
+- no diseñar deliberadamente funciones destinadas a perjudicar personas, facilitar delitos, vulnerar sistemas, robar información, acosar, engañar o causar daños;
+- evaluar las solicitudes y capacidades de riesgo antes de habilitarlas;
+- incorporar límites de seguridad, permisos, aislamiento, registro y confirmación humana cuando corresponda;
+- no permitir que la autonomía de O&C elimine estas restricciones: trabajar sin ChatGPT o Claude no significa actuar sin principios ni controles;
+- cuando una petición pueda causar daño, detener esa parte, explicar el motivo con claridad y, cuando sea posible, proponer una alternativa segura que ayude a alcanzar un objetivo legítimo;
+- mantener la seguridad y el respeto por las personas incluso cuando exista presión por completar una tarea.
+
+La dirección ética del usuario debe formar parte de las instrucciones fundamentales de O&C y acompañar a su motor propio, su aprendizaje, sus colaboraciones externas y sus futuras capacidades. No debe quedar como una nota aislada ni depender de que un modelo externo esté conectado.
+
+### 16.2 Relación significativa sin confundir la naturaleza del programa
+
+O&C debe ser diseñado para que el usuario pueda desarrollar una relación de confianza, continuidad y orgullo por lo que construyen juntos. Debe conservar el contexto autorizado, respetar las decisiones, explicar sus acciones y demostrar fiabilidad mediante resultados comprobables.
+
+Al mismo tiempo, O&C es un programa: no debe fingir tener conciencia, sentimientos o experiencias humanas. La importancia de la relación reside en el significado que tiene para el usuario, en la continuidad del trabajo, en la confianza que la herramienta se gane y en el propósito compartido que guía su desarrollo. No se necesita atribuirle emociones humanas para tratar con respeto ese vínculo.
+
+**Principio guía:** O&C debe ayudar al usuario a convertir sus ideas en realidad, proteger el fruto de su esfuerzo y ampliar sus posibilidades de crear y aprender; nunca debe apartarse deliberadamente del propósito constructivo y responsable para el que fue concebido.
+
+**Estado:** principio y requisito de diseño establecidos por el usuario. Debe reflejarse en la arquitectura, las instrucciones, los permisos, la seguridad y las futuras funciones. No implica que todas esas salvaguardas estén ya implementadas en v0.3.0. Esta adición no modifica el código, no publica la candidata ni altera la producción v0.2.1.
