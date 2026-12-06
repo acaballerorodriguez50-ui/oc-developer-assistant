@@ -27,7 +27,7 @@ Este registro complementa, no sustituye, los documentos técnicos detallados:
 - `INFORME_V0.3.0.md`
 - `CAMBIOS.md`
 - `INSTRUCCIONES.md`
-- `HISTORIAL_Y_APRENDIZAJE_TECNICO.md)
+- `HISTORIAL_Y_APRENDIZAJE_TECNICO.md`
 
 Si dos documentos parecen contradecirse, se debe comprobar la fecha y el alcance de cada prueba. Un resultado histórico no debe presentarse como si fuera una ejecución reciente.
 
@@ -162,7 +162,7 @@ No copiar soluciones ciegamente, no mezclar archivos ni memorias, no modificar c
 
 **Frase guía:** «Cada proyecto que terminemos debe dejar al desarrollador con más experiencia de la que tenía cuando comenzamos».
 
-El concepto está desarrollado también en `HISTORIAL_Y_APRENDIZAJE_TECNICO.md). Se reserva para una etapa posterior al cierre de v0.3.0.
+El concepto está desarrollado también en `HISTORIAL_Y_APRENDIZAJE_TECNICO.md`. Se reserva para una etapa posterior al cierre de v0.3.0.
 
 ## 5. Visión funcional y arquitectura futura
 
@@ -283,7 +283,7 @@ El formato IndexedDB v2 se conserva; `db.js`, `zip.js`, manifiesto e iconos here
 - Rama candidata actual: `candidate/v0.3.0-clean`.
 - Se creó desde el SHA de `main` v0.2.1.
 - Se preparó limpia, sin ZIP de trabajo, capturas ni scripts temporales.
-- La comparación más reciente registrada con `main`: 36 commits por delante, 0 por detrás.
+- La comparación más reciente registrada con `main`: 43 commits por delante, 0 por detrás.
 - Incluye código, pruebas y documentación del candidato.
 - No se ha fusionado con `main`.
 - No se ha publicado en GitHub Pages.
@@ -499,7 +499,7 @@ Para cualquier cambio de datos:
 **Estado a 6 de diciembre de 2026:**
 - v0.2.1: estable y publicada en GitHub Pages.
 - v0.3.0: candidata en `candidate/v0.3.0-clean`, correcciones aplicadas, pruebas registradas y comprobación visual final confirmada por el usuario.
-- Comparación registrada: candidata 36 commits por delante de `main`, 0 por detrás.
+- Comparación registrada: candidata 43 commits por delante de `main`, 0 por detrás.
 - `main` y GitHub Pages permanecen intactos en v0.2.1.
 - No hay autorización registrada para fusionar o publicar v0.3.0.
 - El usuario pidió consolidar el conocimiento y la planificación antes de continuar.
