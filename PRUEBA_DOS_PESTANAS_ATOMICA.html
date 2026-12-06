@@ -50,7 +50,7 @@ const log=(s)=>{$('out').textContent+='\n'+s};
 function status(s){$('status').textContent=s}
 async function init(){
  db.use(dbName);
-  if(typeof V.dbName!=='function'||V.dbName()!==db.dbName())throw Error('AISLAMIENTO RECHAZADO: la prueba se detuvo antes de acceder a proyectos.');
+  if(typeof V.dbName!=='function'||typeof V.dbInstance!=='function'||V.dbInstance()!==db.instanceId()||V.dbName()!==db.dbName())throw Error('AISLAMIENTO RECHAZADO: la prueba se detuvo antes de acceder a proyectos.');
  let ps=await V.projects();
  if(!ps.length){const p=await V.newProject('PRUEBA DESECHABLE - '+runId.slice(0,6));pid=p.id;localStorage.setItem(projectKey,pid)}
  else {pid=localStorage.getItem(projectKey);if(!pid||!ps.some(p=>p.id===pid)){pid=ps[0].id;localStorage.setItem(projectKey,pid)}}
