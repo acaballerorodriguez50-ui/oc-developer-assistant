@@ -48,6 +48,7 @@ function record(name,ok,detail=''){results.push((ok?'SUPERADA: ':'FALLIDA: ')+na
 function assert(name,condition,detail=''){record(name,!!condition,detail);if(!condition)throw Error(name)}
 async function init(){
  db.use(dbName);
+  if(typeof V.dbName!=='function'||V.dbName()!==db.dbName())throw Error('AISLAMIENTO RECHAZADO: la prueba se detuvo antes de acceder a proyectos.');
  const p=await V.newProject('PRUEBA DESECHABLE '+runId.slice(0,6));pid=p.id;
  status('Base temporal lista. Puedes ejecutar las pruebas.');
  $('run').disabled=false;$('cleanup').disabled=false;
