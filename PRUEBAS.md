@@ -293,3 +293,35 @@ Se revisaron estáticamente los módulos de interfaz, versiones, almacenamiento,
 **Comprobación visual posterior:** la persona responsable abrió la vista previa de la candidata corregida en su teléfono, entró en «Mis proyectos» y confirmó que los nuevos mensajes de estado de las copias funcionan correctamente. Resultado: **comprobación visual superada**. Esta confirmación valida la presentación observada, pero no equivale a una nueva ejecución automatizada de toda la batería ni a repetir el autodiagnóstico Android.
 
 **Producción:** `main` y GitHub Pages permanecen en v0.2.1. No se fusionó ni publicó la candidata.
+
+
+---
+
+## Actualización de cierre documental (2026-12-06)
+
+Esta sección consolida los resultados posteriores a las entradas históricas anteriores. Cuando una sección previa diga que una prueba está pendiente, debe leerse como el estado que existía en la fecha de esa ejecución; los resultados siguientes son los más recientes y la sustituyen para el estado actual del candidato.
+
+### Estado actual de validación de v0.3.0
+
+- **Autodiagnóstico en Chrome Android:** 75 superadas, 0 fallidas, 0 avisos y 0 no comprobadas, después de conceder la protección de almacenamiento y repetir la prueba tras cerrar completamente Chrome y abrir la aplicación de nuevo.
+- **Persistencia entre sesiones:** confirmada en Chrome Android.
+- **Protección de almacenamiento:** concedida por Chrome.
+- **ZIP físico:** creación, descarga al teléfono, selección desde O&C y comprobación de integridad confirmadas correctamente en dos ocasiones.
+- **Funcionamiento sin conexión:** el usuario activó el modo avión, abrió los datos de Óxido y Ceniza y añadió su ZIP; O&C informó que la versión #4 quedó guardada y comprobada. Esto valida ese flujo concreto, no la ejecución del videojuego ni todos los recursos posibles.
+- **Concurrencia real entre dos pestañas:** prueba aislada superada; 20 versiones consecutivas, números únicos y secuencia completa 1–20. La base temporal se eliminó al terminar.
+- **Recuperación ante interrupciones simuladas:** prueba aislada superada; los fallos simulados no dejaron bloques parciales ni versiones incompletas, la versión anterior permaneció legible y el reintento creó la versión #2. La base temporal se eliminó al terminar. No equivale a cortar físicamente la energía del teléfono.
+- **Interfaz:** el usuario confirmó que la presentación corregida del estado de copias en las tarjetas funciona.
+- **Comparación con producción:** GitHub Pages y `main` continúan sirviendo v0.2.1. Siete archivos publicados fueron comparados byte por byte con `main` y coincidieron. No se inspeccionó directamente la caché interna del teléfono.
+
+### Límites que siguen sin comprobarse
+
+- Almacenamiento realmente lleno.
+- Apagado físico del teléfono en mitad de una escritura.
+- Coincidencia byte por byte de todos los recursos almacenados en la caché interna del teléfono con los recursos publicados.
+- Rendimiento con proyectos muy grandes o cientos de versiones en el Galaxy A05.
+- La prueba de Android de v0.3.0 se registró como Chrome Android; el User-Agent no confirmó el modelo exacto del teléfono. No atribuir automáticamente esos resultados al Galaxy A05.
+- Git y sincronización remota no están implementados.
+
+### Separación de versiones
+
+La candidata `candidate/v0.3.0-clean` está revisada y probada en los escenarios enumerados, pero **no está publicada ni fusionada**. `main` y GitHub Pages permanecen en v0.2.1. No desplegar, fusionar ni sustituir producción sin autorización explícita del usuario.
