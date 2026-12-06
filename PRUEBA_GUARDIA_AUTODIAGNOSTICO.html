@@ -70,6 +70,9 @@ $('go').onclick=async()=>{
   pass(stopped,'La guardia real detuvo la prueba antes de escribir ante módulos duplicados');
   pass(different,'Las dos importaciones produjeron símbolos de instancia diferentes');
   pass(restored,'Ambas instancias quedaron restauradas al nombre principal aislado');
+  const mismatchMain=await existsDb(mainName);
+  if(mismatchMain===null)say('⚠ No se pudo comprobar si la base principal aislada llegó a abrirse.');
+  else pass(mismatchMain===false,'La prueba de módulos duplicados no abrió ni escribió en la base principal aislada');
   await activeSelf.__closeDb();await activeSelf.__closeV();
   await deleteDb(mainName);
   activeSelf=null;
@@ -92,6 +95,9 @@ $('go').onclick=async()=>{
   pass(refused,'La guardia rechazó la base temporal previamente ocupada');
   const mainRestored=activeSelf.__dbName()===mainName&&activeSelf.__vdbName()===mainName;
   pass(mainRestored,'La base principal aislada se restauró tras el rechazo');
+  const occupiedMain=await existsDb(mainName);
+  if(occupiedMain===null)say('⚠ No se pudo comprobar si la base principal aislada llegó a abrirse.');
+  else pass(occupiedMain===false,'La guardia no escribió en la base principal al rechazar la base ocupada');
   const preDeleted=await existsDb(preName);
   if(preDeleted===null)say('⚠ No se pudo comprobar automáticamente la eliminación de la base ocupada: el navegador no ofrece indexedDB.databases().');
   else pass(preDeleted===false,'La base temporal ocupada se eliminó después de rechazarla');
