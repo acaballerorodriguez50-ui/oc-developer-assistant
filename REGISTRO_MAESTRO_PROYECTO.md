@@ -1,0 +1,522 @@
+# REGISTRO MAESTRO DEL PROYECTO
+## O&C Developer Assistant y su relación con Óxido y Ceniza
+
+**Fecha de consolidación:** 6 de diciembre de 2026  
+**Estado del documento:** registro vivo; debe actualizarse al tomar decisiones, completar pruebas o cambiar el estado de una versión.  
+**Rama donde se conserva esta copia:** `candidate/v0.3.0-clean`.  
+**Importante:** este documento no publica ni aprueba por sí mismo ninguna versión.
+
+---
+
+## 1. Para qué existe este registro
+
+Este archivo reúne la visión, los principios, las decisiones, los planes, los descubrimientos técnicos, las pruebas, sus límites y el estado de trabajo que se han establecido hasta ahora para O&C Developer Assistant y el videojuego Óxido y Ceniza.
+
+Su función es evitar que el proyecto dependa de recordar conversaciones aisladas. Debe permitir que el trabajo continúe en otra sesión o con otro modelo sin perder:
+- por qué se eligió una solución;
+- qué se probó realmente y con qué resultado;
+- qué no se ha probado;
+- qué funciones existen y cuáles son solo ideas;
+- qué permisos y aprobaciones siguen siendo necesarios;
+- qué problemas y limitaciones ya se conocen;
+- qué decisiones pertenecen a un proyecto concreto y cuáles son principios generales.
+
+Este registro complementa, no sustituye, los documentos técnicos detallados:
+- `PLAN_V0.3.0.md`
+- `PRUEBAS.md`
+- `INFORME_V0.3.0.md`
+- `CAMBIOS.md`
+- `INSTRUCCIONES.md`
+- `HISTORIAL_Y_APRENDIZAJE_TECNICO.md)
+
+Si dos documentos parecen contradecirse, se debe comprobar la fecha y el alcance de cada prueba. Un resultado histórico no debe presentarse como si fuera una ejecución reciente.
+
+## 2. Principios que gobiernan el proyecto
+
+Estos principios son decisiones de dirección y deben orientar todas las etapas:
+
+1. **«Construir herramientas para facilitar la creación, no crear herramientas que se conviertan en un obstáculo para crear».**
+2. **«No construir por construir. Cada función debe resolver un problema real y facilitar el siguiente paso».**
+3. La tecnología debe servir al propósito y a las personas, no al revés.
+4. Priorizar utilidad real, simplicidad, estabilidad, seguridad, continuidad y evolución justificada.
+5. Trabajar en etapas pequeñas; diseñar, implementar, probar, revisar y documentar antes de avanzar.
+6. No declarar una función terminada por haber escrito código: debe superar las pruebas adecuadas y sus límites deben quedar claros.
+7. No añadir funciones por novedad, moda o complejidad.
+8. Preservar lo que ya funciona. Una mejora no debe poner en peligro proyectos, archivos o versiones existentes.
+9. El usuario es director creativo y responsable de las decisiones del proyecto. La IA traduce objetivos a tareas técnicas, explica las opciones y ejecuta únicamente dentro de los permisos concedidos.
+10. Antes de modificar archivos de proyectos reales, publicar, fusionar o reemplazar producción, solicitar autorización explícita cuando corresponda.
+11. La interfaz debe ser sencilla, en español claro, móvil primero, con botones grandes, nombres descriptivos, ayuda integrada, advertencias comprensibles y confirmación antes de acciones destructivas.
+12. No asumir que el usuario sabe programar. Explicar los pasos técnicos con lenguaje cotidiano, sin ocultar riesgos ni abrumar con jerga.
+13. No prometer capacidades no implementadas ni pruebas que no se hayan ejecutado.
+14. Las pruebas de resistencia deben usar datos desechables y entornos aislados. No poner en riesgo Óxido y Ceniza ni los datos reales.
+15. Mantener los proyectos aislados entre sí.
+
+## 3. Visión de O&C Developer Assistant
+
+O&C Developer Assistant se concibe como un entorno de trabajo reutilizable para desarrollar videojuegos y otros proyectos de software, no como una herramienta exclusiva de Óxido y Ceniza.
+
+El objetivo es que el usuario pueda dirigir el desarrollo desde una interfaz accesible, mientras varios asistentes de IA colaboran en tareas técnicas. La herramienta debe ayudar a crear, organizar, revisar, probar, documentar y recuperar proyectos sin quitar al usuario el control.
+
+### 3.1 Roles de colaboración
+
+- **Usuario:** director creativo y responsable del proyecto; define objetivos, prioridades, criterios de aceptación y autorizaciones.
+- **ChatGPT:** coordinador, analista, planificador, revisor independiente, apoyo de programación y pruebas; debe explicar decisiones y comprobar el trabajo.
+- **Claude:** colaborador de implementación y tareas especializadas cuando sea útil; sus entregas deben revisarse y probarse independientemente.
+- **Otros modelos:** podrán incorporarse en el futuro mediante adaptadores, sin que la memoria del proyecto dependa de un proveedor concreto.
+
+El usuario dispone de dos cuentas de Claude. No se debe asumir que existe integración directa entre las cuentas, ChatGPT, Claude o la aplicación.
+
+### 3.2 Puente manual entre asistentes
+
+La primera vía de colaboración debe funcionar sin APIs ni claves:
+1. O&C prepara un paquete de contexto con objetivo, estado, archivos relevantes, decisiones, restricciones y pruebas solicitadas.
+2. El usuario copia ese paquete y lo pega en el asistente colaborador.
+3. El usuario devuelve la respuesta o los archivos resultantes a O&C.
+4. O&C revisa, compara, prueba y explica los cambios antes de incorporarlos.
+
+Este puente manual debe ser útil y funcional por sí solo. No debe bloquear el desarrollo por falta de integraciones automáticas.
+
+### 3.3 Integración automática futura
+
+En una etapa posterior puede ofrecerse integración opcional con APIs de modelos. Debe ser transparente, configurable y segura:
+- claves privadas solo en el dispositivo o en un mecanismo seguro aprobado;
+- nunca incluir claves en código público, repositorios o paquetes compartidos;
+- explicar qué datos se envían a cada proveedor;
+- permitir desactivar la integración;
+- respetar permisos, contexto y aislamiento de cada proyecto;
+- no asumir que el usuario ha autorizado enviar todos sus archivos.
+
+### 3.4 Relevo de modelos
+
+Si Claude alcanza un límite de uso, agota su cuota o deja de estar disponible, el sistema podrá asignar temporalmente a ChatGPT tareas de análisis, programación o implementación que normalmente se hubieran asignado a Claude.
+
+El relevo podrá ser automático o configurable, pero deberá:
+- ser visible para el usuario;
+- conservar contexto, permisos, decisiones y criterios de aceptación;
+- registrar qué modelo realizó cada tarea;
+- no elevar permisos por el simple hecho de cambiar de modelo;
+- permitir reanudar la colaboración original cuando vuelva a estar disponible.
+
+Esta es una dirección de diseño futura, no una capacidad ya implementada.
+
+## 4. Memoria de proyectos y aprendizaje técnico acumulativo
+
+Una de las metas centrales es que el desarrollador gane experiencia técnica acumulativa entre proyectos.
+
+### 4.1 Memoria individual
+
+Cada proyecto conserva de forma independiente:
+- archivos y versiones;
+- decisiones y motivos;
+- tareas y prioridades;
+- bitácora de trabajo;
+- errores, causas y soluciones;
+- pruebas y resultados;
+- instrucciones y restricciones;
+- historial de cambios y restauraciones.
+
+Nombres de archivos de memoria ya propuestos:
+- `PROYECTO.md`
+- `DECISIONES.md`
+- `TAREAS.md`
+- `BITACORA.md`
+- `TRASPASO.md`
+- `ERRORES.md`
+
+La memoria de un proyecto no debe mezclarse automáticamente con la de otro.
+
+### 4.2 Biblioteca compartida de conocimiento técnico
+
+Podrá existir una biblioteca privada de lecciones generales reutilizables. Solo debe contener conocimiento que realmente pueda transferirse sin filtrar archivos ni información privada de proyectos.
+
+Cada lección debe registrar:
+- problema;
+- contexto y condiciones;
+- causa raíz, si se conoce;
+- solución propuesta y solución aplicada;
+- pruebas realizadas;
+- resultados;
+- limitaciones y riesgos;
+- nivel de confianza;
+- proyectos/versiones que aportaron evidencia.
+
+Estados acordados:
+- **Verificada:** pasó pruebas identificadas y reproducibles.
+- **Experimental:** hipótesis o solución que aún requiere validación.
+- **Fallida:** enfoque que produjo un error conocido bajo condiciones documentadas.
+- **Requiere adaptación:** existe una experiencia relacionada, pero el contexto nuevo difiere y necesita revisión.
+
+Una lección no se convierte en verdad universal por haber funcionado una vez.
+
+### 4.3 Reutilización responsable
+
+Cuando se encuentre un problema parecido en otro proyecto, el asistente deberá:
+1. comparar el contexto antiguo con el nuevo;
+2. explicar similitudes y diferencias;
+3. identificar qué parte de la solución podría ser reutilizable;
+4. señalar qué supuestos ya no se cumplen;
+5. proponer adaptación y pruebas;
+6. pedir autorización antes de modificar archivos.
+
+No copiar soluciones ciegamente, no mezclar archivos ni memorias, no modificar código automáticamente a partir de una lección y no reentrenar modelos automáticamente.
+
+**Frase guía:** «Cada proyecto que terminemos debe dejar al desarrollador con más experiencia de la que tenía cuando comenzamos».
+
+El concepto está desarrollado también en `HISTORIAL_Y_APRENDIZAJE_TECNICO.md). Se reserva para una etapa posterior al cierre de v0.3.0.
+
+## 5. Visión funcional y arquitectura futura
+
+La arquitectura debe ser modular y permitir trabajar con distintos motores y tipos de proyecto sin asumir qué motor utiliza Óxido y Ceniza.
+
+Capacidades contempladas a largo plazo:
+- gestión independiente de proyectos;
+- memoria y documentación por proyecto;
+- versiones, historial y restauración;
+- copias de seguridad verificables;
+- comparación de cambios;
+- explorador y editor de archivos;
+- vista previa cuando el tipo de proyecto lo permita;
+- colaboración entre modelos;
+- análisis de código;
+- ejecución de pruebas controladas;
+- diagnóstico de errores;
+- Game Tester con límites claros;
+- biblioteca de aprendizaje técnico;
+- Git y sincronización remota opcionales;
+- adaptadores por motor o entorno.
+
+La propuesta técnica contempla módulos independientes que se conecten a un núcleo común. El núcleo de almacenamiento/versiones debe mantenerse pequeño, estable y protegido. Los módulos no deben modificarlo sin necesidad demostrada y pruebas de regresión.
+
+### 5.1 Game Tester
+
+El Game Tester futuro debe ayudar a ejecutar pruebas técnicas y registrar evidencias. No debe fingir que puede juzgar la diversión, el equilibrio o la calidad artística de un videojuego.
+
+Las métricas accesibles dependerán del entorno. En una aplicación web podrían observarse ciertos tiempos de cuadro, FPS aproximados, memoria JavaScript, errores de consola, logs, capturas y comportamiento de interfaz. GPU, temperatura, CPU del dispositivo y otras métricas del sistema pueden no estar disponibles desde un navegador.
+
+Cada motor necesitará un adaptador o instrumentación específica. Godot, Unity y Unreal son ejemplos de posibles adaptadores, no integraciones existentes ni decisiones sobre el motor de Óxido y Ceniza.
+
+### 5.2 Diagnóstico de proyectos externos
+
+Se acordó como idea futura extender el diagnóstico más allá de O&C Developer Assistant para ayudar a revisar otros programas, videojuegos y proyectos.
+
+Debe distinguirse claramente:
+1. **Autodiagnóstico de O&C Developer Assistant:** comprueba la propia aplicación.
+2. **Diagnóstico de proyectos externos:** analiza proyectos ajenos o creados por el usuario mediante adaptadores adecuados.
+
+Niveles futuros propuestos:
+- **Básico:** estructura, archivos esperados, rutas, referencias y configuración.
+- **Código:** análisis estático, dependencias, pruebas automatizadas y detección de patrones de error.
+- **Funcionamiento:** ejecutar pruebas controladas y registrar resultados.
+- **Avanzado:** logs, rendimiento, errores intermitentes y sesiones prolongadas, cuando el entorno lo permita.
+
+Los informes deberán indicar hallazgo, gravedad, evidencia, contexto, recomendación, pruebas realizadas y nivel de confianza.
+
+La ejecución de código externo requiere aislamiento y permisos explícitos. Diagnosticar no autoriza a modificar. No implementar esta función dentro de v0.3.0.
+
+## 6. Entorno real y restricciones de trabajo
+
+El desarrollo se realiza principalmente desde un teléfono Android Samsung Galaxy A05, sin PC disponible.
+
+Condiciones conocidas:
+- Android y Chrome son el entorno cotidiano.
+- El dispositivo dispone de recursos limitados; se registró aproximadamente 4 GB de RAM y 64 GB de almacenamiento, con alrededor de 56 GB usados y 8 GB libres en el momento de esa medición.
+- El usuario utiliza GitHub desde el teléfono.
+- CodeOnTheGo no se pudo instalar; no asumir que está disponible.
+- Es preferible entregar ZIP planos, con archivos en una sola carpeta, porque Android dificulta subir carpetas completas.
+- Las PWA requieren HTTPS para el funcionamiento previsto.
+- GitHub Pages sirve la versión publicada.
+- El navegador móvil no ofrece acceso irrestricto al sistema de archivos ni a todas las funciones del dispositivo.
+- La descarga de un archivo y su verificación deben tratarse como pasos distintos.
+- No incurrir en gastos nuevos innecesarios.
+- No asumir que hay PC, terminal local, herramientas de desarrollo o APIs disponibles.
+- Las pruebas deben adaptarse a la capacidad real del teléfono y no poner en riesgo sus datos.
+
+Los resultados comunicados por el usuario desde el teléfono se registran como pruebas realizadas por el usuario. No deben atribuirse a una verificación independiente de ChatGPT o Claude.
+
+## 7. Historia de versiones y estado de producción
+
+Repositorio:
+`https://github.com/acaballerorodriguez50-ui/oc-developer-assistant`
+
+GitHub Pages:
+`https://acaballerorodriguez50-ui.github.io/oc-developer-assistant/`
+
+### 7.1 v0.2.1 — versión estable publicada
+
+- Rama: `main`.
+- SHA de referencia registrado: `714d7e86cd3649cd16c2cab37e5fe1254dfa934f`.
+- GitHub Pages sirve v0.2.1.
+- El usuario confirmó que funciona en su Samsung Galaxy A05.
+- Autodiagnóstico Android: **69 superadas, 0 fallidas, 0 avisos y 0 no comprobadas**.
+- Se concedió protección de almacenamiento y se confirmó persistencia tras cerrar y reabrir.
+- Se generó, descargó y verificó una copia ZIP.
+- Se informó funcionamiento sin conexión.
+- Las pruebas internas cubrieron integridad, versiones, restauración, migración, ZIP, transacciones, aislamiento y otros escenarios.
+- No significa que todos los escenarios físicos extremos estén certificados.
+
+v0.2.1 permanece como producción y no debe alterarse sin aprobación explícita.
+
+### 7.2 v0.3.0 — Centro de Proyectos
+
+Objetivo: convertir el inicio en «Mis proyectos», con tarjetas, creación y apertura de proyectos y resumen de actividad, preservando el almacenamiento y las funciones anteriores.
+
+Alcance inicial:
+- lista de proyectos existentes;
+- crear y abrir proyectos;
+- resumen de versiones y actividad;
+- interfaz móvil en español;
+- acceso a herramientas y revisión;
+- mantener las operaciones previas de archivos, versiones, ZIP, restauración y autodiagnóstico.
+
+Fuera de alcance:
+- editor de código completo;
+- vista previa/ejecución de HTML;
+- Git y sincronización remota;
+- integración con modelos de IA;
+- adaptadores de motores;
+- borrado de proyectos.
+
+El formato IndexedDB v2 se conserva; `db.js`, `zip.js`, manifiesto e iconos heredados no se modificaron en esta entrega.
+
+### 7.3 Rama candidata y separación de producción
+
+- Rama candidata actual: `candidate/v0.3.0-clean`.
+- Se creó desde el SHA de `main` v0.2.1.
+- Se preparó limpia, sin ZIP de trabajo, capturas ni scripts temporales.
+- La comparación más reciente registrada con `main`: 36 commits por delante, 0 por detrás.
+- Incluye código, pruebas y documentación del candidato.
+- No se ha fusionado con `main`.
+- No se ha publicado en GitHub Pages.
+- La aprobación explícita del usuario es necesaria antes de publicar o fusionar.
+
+La vista previa temporal se utilizó para que el usuario comprobara la interfaz; no debe confundirse con una publicación oficial permanente.
+
+## 8. Trabajo técnico y correcciones importantes de v0.3.0
+
+Durante las revisiones se aplicaron cambios en la rama de desarrollo y luego se incorporaron al candidato limpio:
+
+### 8.1 Seguridad de copias entre proyectos
+- `confirmBackup` rechaza una copia moderna cuyo `pid` no coincide con el proyecto destino antes de escribir el registro.
+- Las copias antiguas sin `pid` conservan compatibilidad mediante coincidencia de contenido.
+- Se añadieron pruebas para dos proyectos con contenido idéntico, evitando aceptar una copia moderna de otro proyecto.
+
+**Limitación:** un ZIP antiguo sin identificadores no puede demostrar por sí solo de qué proyecto procede. La coincidencia de contenido no equivale a una prueba de identidad original.
+
+### 8.2 Service worker
+- Alcance de solicitudes y caché limitado a la instalación.
+- Coincidencia exacta de solicitudes.
+- No borrar cachés ajenas.
+- Rollback de instalación incompleta.
+- Navegación offline con recurso principal de respaldo.
+- Caché separada para v0.3.0.
+
+### 8.3 Protección de almacenamiento y navegación
+- Distinguir protección concedida, denegada, no disponible y error.
+- Evitar solicitudes silenciosas al crear proyectos.
+- Capturar errores al abrir tarjetas, volver y navegar con Atrás.
+- No presentar un rechazo del navegador como éxito.
+
+### 8.4 Estado de copias en tarjetas
+Se encontró que una tarjeta podía mostrar un mensaje verde genérico aunque hubiera versiones posteriores a la última copia comprobada.
+
+Se corrigió para indicar:
+- que no hay copia comprobada;
+- hasta qué versión llega la copia;
+- hasta qué versión llega el proyecto;
+- cuándo existen cambios posteriores sin copia;
+- cuándo se activa el umbral de aviso (cinco versiones de diferencia o más de siete días con cambios posteriores).
+
+El usuario abrió la vista previa corregida en su teléfono, entró en «Mis proyectos» y confirmó: **«Si funciona»**. Esta comprobación visual queda registrada como superada. No equivale a repetir toda la batería automatizada.
+
+### 8.5 Documentación
+Se actualizaron instrucciones, cambios, pruebas e informes para distinguir la rama candidata de la rama de trabajo antigua y para reflejar resultados y límites reales. Se registró también la limitación de ZIP antiguos.
+
+## 9. Pruebas realizadas y resultados
+
+Los resultados se mantienen separados por versión, entorno y tipo de prueba.
+
+### 9.1 v0.2.1 en Samsung Galaxy A05
+- 69/69 superadas.
+- 0 fallidas, 0 avisos, 0 no comprobadas.
+- Protección de almacenamiento concedida.
+- Persistencia tras cerrar y reabrir.
+- ZIP generado, descargado y verificado.
+- Funcionamiento sin conexión comunicado por el usuario.
+
+### 9.2 v0.3.0 en Chrome Android
+En una ejecución inicial el autodiagnóstico dio 73 superadas, 0 fallidas, 1 aviso y 1 no comprobada. El aviso correspondía a protección de almacenamiento no concedida y faltaba comprobar persistencia entre sesiones.
+
+Después:
+- Chrome concedió protección de almacenamiento.
+- El usuario cerró completamente Chrome y volvió a abrir la aplicación.
+- El autodiagnóstico dio **75 superadas, 0 fallidas, 0 avisos y 0 no comprobadas**.
+- El usuario probó el flujo sin conexión: se añadió el ZIP de Óxido y Ceniza y la app informó que la versión #4 quedó guardada y comprobada.
+- La copia ZIP física se creó, descargó, seleccionó y verificó correctamente en dos ocasiones.
+
+La prueba de v0.3.0 se hizo en Chrome Android. El User-Agent registrado indicaba Android 10 y Chrome 158, pero el modelo exacto del teléfono no quedó confirmado en ese registro. No atribuir automáticamente todas estas pruebas al Galaxy A05. La validación específica del Galaxy A05 sí está documentada para v0.2.1.
+
+### 9.3 Pruebas independientes en Chromium/Node
+- Sintaxis de seis módulos: 6/6 correctos.
+- Autodiagnóstico en ese entorno: 73 superadas, 0 fallidas, 1 aviso y 1 no comprobada; el navegador de prueba no concedió almacenamiento persistente y se necesitaba una segunda sesión.
+- Flujos de UI: crear proyecto, abrir, volver, recargar, añadir archivo, generar copia e importar copia.
+- Se comprobó que el service worker controlaba la página y que la navegación principal podía funcionar offline en ese entorno.
+- Descarga física externa desde ese entorno no quedó verificada.
+- La automatización de selector de archivos requirió inyectar un archivo sintético; no equivale a probar el selector nativo Android.
+
+### 9.4 Concurrencia real entre dos pestañas
+Banco aislado: `PRUEBA_DOS_PESTANAS.html`, rama `test/v0.3.0-cross-tab-isolated`.
+
+Resultado aportado por el usuario:
+- 20 versiones encontradas.
+- números del 1 al 20;
+- todos únicos;
+- secuencia completa, sin huecos;
+- **SUPERADA**.
+
+La prueba utilizó una base temporal separada. El usuario confirmó la limpieza de esa base. No repetirla sin una razón concreta.
+
+### 9.5 Fallos simulados y recuperación lógica
+Banco aislado: `PRUEBA_RECUPERACION_INTERRUPCIONES.html`, rama `test/v0.3.0-interruption-isolated`.
+
+Resultado aportado por el usuario: 16 comprobaciones superadas:
+- detección de fallos simulados;
+- ausencia de archivos o bloques parciales;
+- ninguna versión incompleta;
+- contador sin avance parcial;
+- versión anterior sigue legible;
+- reintento correcto crea la siguiente versión;
+- secuencia consistente;
+- recuperación lógica de una operación antigua;
+- operación reciente no se marca incorrectamente como interrumpida.
+
+El usuario confirmó limpieza de la base temporal. Esto prueba recuperación lógica ante fallos simulados, no un apagado físico real.
+
+### 9.6 Comparación de GitHub Pages y main
+Se consultaron archivos publicados con HTTP 200 y se compararon byte por byte con `main`. Coincidieron:
+- `app.js`
+- `vcs.js`
+- `selftest.js`
+- `db.js`
+- `zip.js`
+- `manifest.json`
+- `sw.js`
+
+El encabezado publicado y las constantes indicaban v0.2.1. Por tanto, GitHub Pages estaba sirviendo la versión estable, no la candidata.
+
+No se inspeccionó directamente la caché interna del teléfono comparándola con Pages. No afirmar que esa comprobación se hizo.
+
+### 9.7 Comprobación visual final
+El usuario confirmó que la vista previa de la candidata corregida funciona y que los nuevos mensajes de estado de copias se muestran correctamente en «Mis proyectos». Resultado: **superada**.
+
+## 10. Lo que todavía no se ha comprobado o no existe
+
+### 10.1 Escenarios físicos extremos no probados
+- llenar realmente el almacenamiento del teléfono;
+- apagar físicamente el dispositivo en mitad de una escritura;
+- comprobar todos los modelos y navegadores Android;
+- certificar todas las condiciones de red, batería y almacenamiento;
+- verificar todos los tipos de archivos y proyectos posibles.
+
+No realizar pruebas peligrosas en el teléfono ni usar los datos reales como banco de fallos.
+
+### 10.2 Funciones que no existen actualmente
+- sincronización remota;
+- Git integrado;
+- integración automática con ChatGPT, Claude u otros modelos;
+- editor de código completo;
+- vista previa/ejecución de videojuegos;
+- Game Tester;
+- diagnóstico universal de proyectos externos;
+- biblioteca automática de aprendizaje entre proyectos.
+
+Que estén en el plan no significa que existan.
+
+### 10.3 Limitaciones conocidas de la aplicación
+- IndexedDB guarda datos dentro del origen/navegador; borrar los datos del sitio o desinstalar puede provocar pérdida de datos.
+- El navegador no garantiza que una descarga se haya guardado; por eso existe «Verificar copia guardada».
+- Importar un ZIP crea una versión nueva; no reconstruye todo el historial.
+- La importación está diseñada para copias creadas por O&C; ZIP de otros programas no está soportado actualmente.
+- En Android se añaden archivos sueltos; las carpetas pueden conservarse al importar un ZIP de O&C.
+- El registro de operaciones puede crecer sin límite automático.
+- Cada versión de la app debe actualizar correctamente la constante de versión del service worker para renovar la caché.
+- Los ZIP antiguos sin `pid`/`sid` no prueban procedencia original.
+- No se debe usar un sitio de pruebas bajo el mismo origen `usuario.github.io` como si estuviera aislado: puede compartir IndexedDB y caché con otras aplicaciones del mismo origen.
+
+## 11. Ideas y planes futuros registrados
+
+Estas ideas no deben interrumpir la estabilidad de v0.3.0. Se priorizarán según necesidad real.
+
+### 11.1 Historial de errores y versiones con estados
+Estados previstos:
+- En desarrollo;
+- Estable;
+- Defectuosa;
+- Recuperada.
+
+Una versión defectuosa se conserva. Restaurar crea una nueva entrada sin borrar las posteriores. El estado estable requiere evidencia de pruebas. Los errores deben poder documentarse con información parcial, sin inventar causas.
+
+La propuesta está en `HISTORIAL_Y_APRENDIZAJE_TECNICO.md` y queda para una etapa posterior.
+
+### 11.2 Aprendizaje técnico entre proyectos
+Crear memoria individual y biblioteca compartida privada, con lecciones verificadas/experimentales/fallidas/requieren adaptación. Antes de aplicar una lección en otro proyecto, comparar contexto y pedir aprobación para modificar.
+
+### 11.3 Diagnóstico de proyectos y videojuegos externos
+Desarrollar un núcleo de diagnósticos e informes, con adaptadores por tipo de proyecto o motor. Separar análisis estático de ejecución controlada. Ejecutar código externo solo en entornos aislados y con permisos. Diagnosticar no autoriza a modificar.
+
+### 11.4 Editor y vista previa
+Después del Centro de Proyectos, evaluar un explorador de archivos más completo, edición controlada, comparación/diff y vista previa de formatos compatibles. No asumir que todo proyecto es HTML ni ejecutar código de manera insegura.
+
+### 11.5 Git y sincronización
+Evaluar Git local y sincronización remota como módulos opcionales. GitHub requiere conexión a Internet. Proteger tokens y secretos. Validar rendimiento en el teléfono. No incluir estas funciones hasta que exista una necesidad concreta y un diseño seguro.
+
+### 11.6 Colaboración multimodelo / O&C Roundtable
+Conservar el puente manual como base. Después, evaluar enrutamiento de tareas, relevo por cuota/disponibilidad, revisión cruzada y registro de contribuciones. Ningún modelo debe saltarse las autorizaciones del usuario.
+
+## 12. Procedimiento de trabajo para futuras etapas
+
+Para cada función:
+1. describir el problema real que resuelve;
+2. acordar objetivo y criterio de aceptación;
+3. definir qué queda fuera;
+4. revisar impacto en datos y compatibilidad;
+5. trabajar en rama separada;
+6. implementar el cambio mínimo útil;
+7. probar casos normales, errores y regresiones;
+8. probar en Android cuando afecte al uso móvil;
+9. documentar resultados y limitaciones;
+10. preparar un paquete plano si el usuario necesita instalar o revisar;
+11. solicitar autorización antes de fusionar/publicar o cambiar producción.
+
+Para cualquier cambio de datos:
+- conservar copias verificadas;
+- migraciones compatibles;
+- no borrar ni reescribir silenciosamente historial;
+- probar restauración;
+- separar bases temporales de bases reales.
+
+## 13. Estado actual y siguiente punto de control
+
+**Estado a 6 de diciembre de 2026:**
+- v0.2.1: estable y publicada en GitHub Pages.
+- v0.3.0: candidata en `candidate/v0.3.0-clean`, correcciones aplicadas, pruebas registradas y comprobación visual final confirmada por el usuario.
+- Comparación registrada: candidata 36 commits por delante de `main`, 0 por detrás.
+- `main` y GitHub Pages permanecen intactos en v0.2.1.
+- No hay autorización registrada para fusionar o publicar v0.3.0.
+- El usuario pidió consolidar el conocimiento y la planificación antes de continuar.
+
+**Siguiente punto de control:** revisar este registro maestro y corregir cualquier omisión o interpretación antes de iniciar otra etapa. Después, decidir explícitamente si se cierra la revisión de v0.3.0 y cuál será el siguiente trabajo. No publicar ni fusionar automáticamente.
+
+---
+
+## 14. Regla de mantenimiento de este documento
+
+Cada actualización futura debe:
+- llevar fecha;
+- indicar qué hecho, decisión o prueba se añade;
+- distinguir entre decisión del usuario, propuesta del asistente y resultado observado;
+- incluir entorno, versión y responsable de la prueba;
+- anotar límites y pruebas no realizadas;
+- evitar borrar resultados históricos: corregirlos mediante una nota fechada;
+- actualizar el estado actual y el siguiente punto de control.
+
+Este registro debe ser una memoria fiable del proyecto, no un catálogo de promesas.
