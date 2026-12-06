@@ -6,7 +6,7 @@ Hay tres grupos. No se mezclan.
 
 | Grupo | v0.2.1 (`main`) | v0.3.0 (rama de desarrollo, EN REVISIÓN) |
 |---|---|---|
-| **Pruebas realizadas por la persona responsable, en su Samsung Galaxy A05 (Android)** | Según informa: autodiagnóstico **69/69 superadas, 0 fallidas**; persistencia entre sesiones comprobada; almacenamiento persistente concedido; copia ZIP descargada y verificada; funcionamiento sin conexión confirmado | **Ninguna todavía** |
+| **Pruebas realizadas por la persona responsable, en su Samsung Galaxy A05 (Android)** | Según informa: autodiagnóstico **69/69 superadas, 0 fallidas**; persistencia entre sesiones comprobada; almacenamiento persistente concedido; copia ZIP descargada y verificada; funcionamiento sin conexión confirmado | La persona responsable informa que probó la vista previa con conexión y sin conexión y que, según su criterio, funciona correctamente. No se recibió desglose por operación ni salida completa del autodiagnóstico. |
 | **Pruebas ejecutadas por Claude** (Chromium de escritorio y Node; **no es Android**) | Todo lo descrito en las secciones 1 a 8 de este informe | Autodiagnóstico de una revisión anterior (76 comprobaciones; última ejecución 74 superadas, 0 fallidas, 1 aviso, 1 no comprobada), prueba de punta a punta, service worker, `persist`, aislamiento de copias y fuzzing del ZIP. **Tras las correcciones adicionales del 6/12/2026, esta batería aún debe repetirse; esos resultados no validan el código actual.** Detalle en `INFORME_V0.3.0.md`, `CORRECCIONES_V0.3.0.md` y `CORRECCION_confirmBackup.md` |
 | **Todavía no realizadas** | Ver «NO comprobado» más abajo (parte de ello lo cubrió el teléfono; se indica en cada punto) | Todo lo que exige el teléfono: instalación, actualización desde `main`, descargas, selector de archivos, gesto Atrás, rendimiento |
 
@@ -67,7 +67,7 @@ Nuevo proyecto → añadir archivos → colisión de mayúsculas (rechazada con 
 Cada byte de una copia válida (1275 bytes) alterado con 9 máscaras distintas: **11.475 mutaciones; 10.675 rechazadas; 800 aceptadas sin cambiar el contenido** (campos sin efecto: versiones, fecha, atributos); **0 aceptadas con contenido distinto**. Todos los truncados y los datos añadidos al final se rechazan. Límites (50 MB por archivo, ZIP64, demasiados archivos, tamaño mayor que el archivo) y ZIP con compresión de otro programa: rechazados con mensaje claro.
 
 ## NO comprobado por Claude (escritorio)
-Estos puntos Claude no los pudo probar. Los que la persona responsable confirmó en su teléfono para v0.2.1 se marcan «[teléfono: confirmado por la persona responsable]»; el resto sigue sin probar. Para v0.3.0, **todos** siguen pendientes de probar en el teléfono.
+Estos puntos Claude no los pudo probar. Los que la persona responsable confirmó en su teléfono para v0.2.1 se marcan «[teléfono: confirmado por la persona responsable]»; el resto sigue sin probar. Para v0.3.0, la persona responsable ya comunicó una prueba general con conexión y sin conexión. No se recibió detalle suficiente para atribuir resultados a cada operación individual ni para sustituir la batería completa de pruebas.
 
 - Instalación como PWA en Chrome Android. Concesión del almacenamiento persistente [teléfono: confirmado por la persona responsable, v0.2.1].
 - Rendimiento en el Galaxy A05 con proyectos grandes (SHA-256, ZIP, diff) y memoria disponible: no medido. El autodiagnóstico de 69 comprobaciones sí se superó en el teléfono [confirmado por la persona responsable].
