@@ -7,16 +7,12 @@ import * as dbDuplicated from './db.js?guard-regression=1';
 import * as V from './vcs.js';
 const $=document.getElementById('out');
 document.getElementById('go').onclick=()=>{
- $('').textContent='';
  const original=dbDuplicated.dbName(),temp=dbDuplicated.TEMP+'guard-'+crypto.randomUUID().replaceAll('-','');
  dbDuplicated.use(temp);
  const detected=typeof V.dbName==='function'&&V.dbName()!==dbDuplicated.dbName();
  dbDuplicated.use('oc-assistant');
  const restored=dbDuplicated.dbName()==='oc-assistant';
  const shared=V.dbName()===dbMain.dbName();
- $('').textContent='';
- $('').textContent='';
- $('').textContent='';
  $.textContent=[
   (detected?'✔':'✘')+' La instancia duplicada se detectó como distinta',
   (restored?'✔':'✘')+' La instancia duplicada volvió a oc-assistant',
