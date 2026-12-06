@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prueba aislada de fallos de almacenamiento · O&C</title>
+<style>
+:root{color-scheme:dark;font:16px system-ui;background:#171311;color:#f4eee9}body{max-width:760px;margin:auto;padding:20px}h1{font-size:1.35rem}
+.card{background:#28211d;border:1px solid #554238;border-radius:12px;padding:16px;margin:14px 0}button{font:inherit;padding:13px 18px;border:0;border-radius:9px;background:#c47b4b;color:#160f0c;font-weight:700}button:disabled{opacity:.5}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#100e0d;padding:14px;border-radius:9px;min-height:180px}.small{font-size:.9rem;color:#c7b9b0}
+</style>
+<h1>Prueba aislada de fallos de almacenamiento</h1>
+<div class="card">
+<p>Esta prueba utiliza una base IndexedDB temporal con nombre exclusivo. No accede a tus proyectos reales ni llena el almacenamiento del teléfono.</p>
+<p>Simula dos fallos: al guardar el contenido de un archivo y al confirmar una versión. Después comprueba que no queden versiones parciales y que se pueda reintentar.</p>
+<p class="small">Al terminar, la prueba intenta eliminar únicamente su propia base temporal.</p>
+<button id="start">Iniciar prueba</button>
+</div>
+<div class="card"><b>Resultado</b><pre id="log">Esperando para comenzar…</pre></div>
+<script type="module">
+import * as db from './db.js';
+import * as V from './vcs.js';
+const $=id=>document.getElementById(id), say=s=>$('log').textContent+=s+'\n';
+const data=n=>new TextEncoder().encode('contenido de prueba aislada '+n+' — '+('x'.repeat(4096)));
+$('start').onclick=async()=>{
+ $('start').disabled=true;$('log').textContent='';
+ const name='oc-selftest-storage-v030-'+crypto.randomUUID();let passed=0;
+ const check=(ok,label)=>{if(!ok)throw Error('FALLÓ: '+label);passed++;say('✔ '+label)};
+ try{
+  db.use(name);
+  if(typeof V.dbName!=='function'||V.dbName()!==db.dbName())throw Error('AISLAMIENTO RECHAZADO: no se ejecutó ninguna prueba ni se modificó ningún proyecto real.');
+  const p=await V.newProject('Proyecto temporal de almacenamiento');
+  db.inject(1);
+  let failed=false;
+  try{await V.commit(p.id,{'datos/a.txt':data(1)},'Fallo simulado al guardar el contenido')}catch{failed=true}
+  check(failed,'El fallo simulado al guardar contenido fue detectado');
+  check((await V.snaps(p.id)).length===0,'El fallo no creó una versión parcial');
+  const first=await V.commit(p.id,{'datos/a.txt':data(1)},'Reintento tras fallo de contenido');
+  check(first.n===1,'El reintento creó correctamente la versión #1');
+  db.inject(2);
+  failed=false;
+  try{await V.commit(p.id,{'datos/a.txt':data(2)},'Fallo simulado al confirmar versión')}catch{failed=true}
+  check(failed,'El fallo simulado durante la confirmación fue detectado');
+  const after=(await V.snaps(p.id)),project=await db.get('projects',p.id);
+  check(after.length===1,'La confirmación interrumpida no dejó una segunda versión parcial');
+  check(project.seq===1,'El contador de versiones no avanzó parcialmente');
+  check((await V.read(first.id))['datos/a.txt'].length===data(1).length,'La versión anterior sigue siendo legible');
+  const second=await V.commit(p.id,{'datos/a.txt':data(2)},'Reintento tras fallo de confirmación');
+  check(second.n===2,'El reintento creó la versión #2 sin saltos');
+  const final=await V.read(second.id);
+  check(new TextDecoder().decode(final['datos/a.txt'])===new TextDecoder().decode(data(2)),'La versión #2 contiene exactamente los datos esperados');
+  say('\nRESULTADO: '+passed+' comprobaciones superadas.');
+  say('NOTA: son fallos simulados; no prueban una cuota física agotada ni un apagado real.');
+ }catch(e){say('\nERROR: '+(e?.message||e))}
+ finally{
+  try{await db.drop();say('✔ Base temporal eliminada')}
+  catch(e){say('⚠ No se pudo confirmar la eliminación automática: '+e.message)}
+  $('start').disabled=false;
+ }
+};
+</script></html>
