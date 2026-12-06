@@ -10,9 +10,9 @@ La rama `work/v0.3.0-project-center` contiene ahora los archivos extraídos y la
 |---|---|
 | `index.html` | Nueva interfaz: «Mis proyectos» y «Trabajo del proyecto» |
 | `app.js` | Navegación entre pantallas, tarjetas, crear, abrir, volver; textos en español sencillo |
-| `vcs.js` | +8 líneas: función de solo lectura `summaries()`. Nada eliminado |
-| `selftest.js` | +5 pruebas del centro de proyectos y aislamiento |
-| `sw.js` | Versión `0.3.0` (para que Chrome ofrezca la actualización) |
+| `vcs.js` | Resumen de proyectos y verificación de copias vinculada al proyecto de origen |
+| `selftest.js` | Pruebas del centro de proyectos, aislamiento y rechazo de copias entre proyectos gemelos |
+| `sw.js` | Versión `0.3.0`, con operaciones limitadas al alcance de esta instalación |
 | `LEEME.md`, `CAMBIOS.md` | Aviso de versión en desarrollo y registro de cambios |
 | `INFORME_V0.3.0.md` | Este informe |
 
