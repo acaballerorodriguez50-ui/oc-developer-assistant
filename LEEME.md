@@ -1,6 +1,8 @@
-# O&C Developer Assistant v0.2.1
+# O&C Developer Assistant v0.3.0 (en desarrollo, sin publicar)
 
-Estado: **NO validada en Android.** Probada en Chromium de escritorio (IndexedDB, service worker y SHA-256 reales) y en Node. Hasta que el autodiagnóstico se ejecute en el Galaxy A05 no debe considerarse funcional en el teléfono. Detalle en `PRUEBAS.md`.
+> **Rama `work/v0.3.0-project-center`.** Añade el Centro de Proyectos («Mis proyectos»). La versión estable publicada sigue siendo la v0.2.1 de `main`. Informe de esta entrega: `INFORME_V0.3.0.md`. El resto de este documento describe la base v0.2.1.
+
+Estado: **EN VALIDACIÓN FINAL.** La persona responsable informa que probó la vista previa de v0.3.0 con conexión y sin conexión y que, desde su criterio, funciona correctamente. La rama actual coincide en sus ocho archivos principales con la instantánea probada. No se ha recibido el resultado completo del autodiagnóstico ni el desglose de todas las operaciones realizadas; por ello, no se declara superada toda la batería de pruebas Android. La versión estable publicada sigue siendo v0.2.1. Detalle en `PRUEBAS.md`.
 
 Versión de estabilización: corrige los hallazgos de la auditoría de v0.2.0 sin quitar funciones ni cambiar la arquitectura. Informe en `AUDITORIA.md`, cambios en `CAMBIOS.md`, pasos en `INSTRUCCIONES.md`.
 
