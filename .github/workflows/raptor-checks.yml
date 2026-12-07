@@ -19,7 +19,7 @@ jobs:
           node-version: 22
       - name: Comprobar sintaxis JavaScript
         run: npm run check
-      - name: Ejecutar pruebas del analizador
+      - name: Ejecutar pruebas automatizadas
         run: npm test
 
 # Revalidación tras corregir la prueba de archivos grandes.
