@@ -1,37 +1,98 @@
-/* Identidad visual Raptor Engine. Separada de la lógica para facilitar ajustes. */
+/* RAPTOR ENGINE — Depredador Tecnológico
+   Capa visual independiente. Paleta oficial inmutable.
+   Optimizada para Android, tacto, lectura y uso sin conexión. */
 :root{
- color-scheme:dark;
- --bg:#07090b;--fg:#e8eff1;--mut:#a1b1b6;--ac:#e5262b;
- --pn:#0c1a20;--ln:#1b3940;--bt:#13252b;--ok:#176f68;
+  color-scheme:dark;
+  --obsidiana:#090B0D;
+  --grafito:#171D20;
+  --rojo-reactor:#E33442;
+  --cian-diagnostico:#36D6B0;
+  --verde-sistema:#174C3B;
+  --plata-tecnica:#B5BEC4;
+  --texto:var(--plata-tecnica);
+  --texto-secundario:rgba(181,190,196,.78);
+  --borde:rgba(181,190,196,.22);
+  --fondo:var(--obsidiana);
+  --superficie:var(--grafito);
+  --accion:var(--rojo-reactor);
+  --estado:var(--cian-diagnostico);
+  --confirmacion:var(--verde-sistema);
+  --bg:var(--fondo);--fg:var(--texto);--mut:var(--texto-secundario);
+  --ac:var(--accion);--pn:var(--superficie);--ln:var(--borde);
+  --bt:var(--grafito);--ok:var(--confirmacion);
 }
-body{background:var(--bg);color:var(--fg);max-width:720px}
-header{display:flex;align-items:center;gap:10px;margin:4px 0 14px}
-header h1{color:var(--fg);font-size:22px;letter-spacing:.2px;margin:0}
-header h1::before{content:"";display:inline-block;width:34px;height:34px;margin-right:10px;vertical-align:middle;background:url("raptor-mark.svg") center/contain no-repeat}
-header small{display:block;min-width:0;overflow-wrap:anywhere;color:var(--mut)}
-section,.card,details{background:var(--pn);border:1px solid var(--ln);border-radius:13px}
-.card{box-shadow:0 4px 16px #0005}
-.card.nuevo{border-color:var(--ac);box-shadow:0 0 0 1px #e5262b66,0 4px 18px #0007}
-h1,h2{overflow-wrap:anywhere}
-h1{color:var(--ac)}
-h2{color:var(--fg)}
-button,input[type=text]{background:var(--bt);color:var(--fg);border-color:#31515a}
-button.primary{background:var(--ac);border-color:var(--ac);color:#fff}
-button:focus-visible,input:focus-visible{outline:3px solid #2fd6d0;outline-offset:2px}
-button:active{filter:brightness(1.16)}
-.info{background:#101b20;border:1px solid #24535a;border-left:3px solid #238c88;color:#dce9eb;padding:9px 12px;font-size:14px}
-.warn{background:#351719;border:1px solid #873036;color:#ffe5e5}
-.k.stable{background:var(--ok)}
-.k.restore{background:#55421d}
-#analysis{border-color:#24535a}
-#analysisOut{color:#d7e5e8}
-#net{color:var(--mut)}
-@media(prefers-reduced-motion:no-preference){button{transition:filter .12s,transform .12s}button:active{transform:scale(.99)}}
-
-/* Editor de cambios: controles cómodos en pantallas táctiles. */
-#patchEditor{border-color:#31515a}
-#patchEditor label{display:block;margin:10px 2px 4px;color:var(--fg)}
-#patchEditor select,#patchEditor textarea{display:block;width:100%;max-width:100%;font:inherit;color:var(--fg);background:#071217;border:1px solid #31515a;border-radius:10px;padding:11px;margin:5px 0 10px;min-height:48px}
+*{box-sizing:border-box}
+html{min-height:100%;background:var(--obsidiana);-webkit-text-size-adjust:100%}
+body{width:100%;max-width:720px;margin:0 auto;padding:12px max(14px,env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));background:var(--obsidiana);color:var(--plata-tecnica);font:16px/1.48 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{display:flex;align-items:center;gap:10px;min-height:48px;margin:2px 0 16px;padding:4px 0 12px;border-bottom:1px solid var(--borde)}
+header h1{display:flex;align-items:center;color:var(--plata-tecnica);font-size:22px;letter-spacing:.045em;margin:0}
+header h1::before{content:"";display:inline-block;flex:0 0 34px;width:34px;height:34px;margin-right:10px;background:url("raptor-mark.svg") center/contain no-repeat}
+header small{display:block;min-width:0;overflow-wrap:anywhere;color:var(--texto-secundario);font-size:12px}
+h1,h2,h3{overflow-wrap:anywhere}
+h2{color:var(--plata-tecnica);font-size:21px;line-height:1.25;margin:10px 0 5px}
+h3{color:var(--plata-tecnica);font-size:16px;letter-spacing:.025em;margin:16px 0 5px}
+p{margin:4px 0}
+small,.hint{color:var(--texto-secundario);font-size:14px}
+.hint{display:block;margin:3px 2px 11px;line-height:1.45}
+section,.card,details{background:var(--grafito);border:1px solid var(--borde);border-radius:10px;padding:14px;margin:10px 0}
+.card h2{font-size:19px;margin:0 0 7px}
+.card .dato{color:var(--plata-tecnica);margin:3px 0}
+.card .dato.mut{color:var(--texto-secundario);font-size:14px}
+.card.nuevo{border-color:var(--rojo-reactor);border-left:3px solid var(--rojo-reactor)}
+button,input[type=text],select,textarea{max-width:100%;font:inherit;color:var(--plata-tecnica);background:var(--grafito);border:1px solid var(--borde);border-radius:8px;min-height:48px;padding:10px 13px;margin:4px 0}
+button{min-width:44px;cursor:pointer;touch-action:manipulation}
+button.big{display:block;width:100%;min-height:52px;font-size:16px;font-weight:600;letter-spacing:.01em}
+button.primary{color:var(--obsidiana);background:var(--rojo-reactor);border-color:var(--rojo-reactor);clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px))}
+button.sm{min-height:44px;padding:8px 12px;margin:4px 6px 4px 0;font-size:14px}
+button:active{opacity:.86}
+input[type=text]{width:100%;background:var(--obsidiana)}
+:focus-visible{outline:3px solid var(--cian-diagnostico);outline-offset:2px}
+button:disabled,input:disabled,select:disabled,textarea:disabled{opacity:.58;cursor:not-allowed}
+.v{border-top:1px solid var(--borde);padding:12px 0}
+.v:first-child{border-top:0}
+.v .cab{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-weight:600}
+.v label{display:flex;align-items:center;gap:10px;min-height:44px;color:var(--texto-secundario);font-size:15px}
+.v input[type=checkbox]{width:24px;height:24px;accent-color:var(--rojo-reactor)}
+.k{font-size:13px;padding:2px 9px;border-radius:6px;background:var(--grafito);border:1px solid var(--borde);font-weight:500}
+.k.stable{background:var(--verde-sistema);color:var(--plata-tecnica)}
+.k.restore{background:var(--grafito);border-color:var(--rojo-reactor);color:var(--plata-tecnica)}
+.warn{background:var(--grafito);border:1px solid var(--rojo-reactor);border-left:3px solid var(--rojo-reactor);color:var(--plata-tecnica);padding:12px;border-radius:8px;margin:8px 0}
+.info{background:var(--grafito);border:1px solid var(--cian-diagnostico);border-left:3px solid var(--cian-diagnostico);color:var(--plata-tecnica);padding:10px 12px;border-radius:8px;margin:8px 0;font-size:14px}
+.info:empty,.warn:empty{display:none}
+.acc{display:block}
+.acc small{display:block;margin:0 2px 10px;line-height:1.4}
+details{padding:6px 14px}
+summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-weight:650;color:var(--plata-tecnica)}
+pre{white-space:pre-wrap;word-break:break-word;font-size:13px;max-height:50vh;overflow:auto;margin:0}
+#msgs{border:1px solid var(--borde);background:var(--grafito)}
+#msgs[hidden],[hidden]{display:none!important}
+#net{color:var(--texto-secundario)}
+#st.info{padding:9px 11px;font-size:13px}
+#up.info{padding:8px 10px;margin:6px 0;font-size:13px}
+#analysis,#learningPanel{border-color:var(--cian-diagnostico)}
+#analysisOut{color:var(--plata-tecnica)}
+#patchEditor{border-color:var(--borde)}
+#patchEditor label{display:block;margin:10px 2px 4px;color:var(--plata-tecnica)}
+#patchEditor select,#patchEditor textarea{display:block;width:100%;max-width:100%;min-height:48px;padding:11px;margin:5px 0 10px;border:1px solid var(--borde);border-radius:8px;background:var(--obsidiana);color:var(--plata-tecnica);font:inherit}
 #patchEditor textarea{resize:vertical;line-height:1.45;min-height:100px}
-#patchReview{border-color:#e5262b}\n#learningPanel{border-color:#24535a}\n#learningPanel h3{margin-top:2px}\n.learning-actions{display:grid;grid-template-columns:1fr;gap:5px}\n.learning-form,.learning-results{margin-top:12px;padding:12px;border:1px solid #24535a;border-radius:11px;background:#091318}\n.learning-field{display:block;margin:10px 0;color:var(--fg)}\n.learning-field span{display:block;margin:0 2px 5px;font-size:14px}\n.learning-field input,.learning-field textarea,.learning-field select{display:block;width:100%;max-width:100%;min-height:46px;padding:10px;border:1px solid #31515a;border-radius:9px;background:#071217;color:var(--fg);font:inherit}\n.learning-field textarea{min-height:76px;resize:vertical}\n.learning-card{padding:11px 0;border-top:1px solid #24535a;overflow-wrap:anywhere}\n.learning-card:first-of-type{border-top:0}\n.learning-card strong,.learning-card small{display:block;margin-bottom:5px}\n.learning-card small{color:var(--mut)}\n.learning-card p{margin:7px 0;font-size:14px}\n.learning-card button{margin:5px 6px 4px 0}\n.learning-success{padding:8px 10px;border-left:3px solid #238c88;background:#101b20;border-radius:7px;color:#dce9eb}\n#learningPanel button{min-height:48px}\n#learningPanel button.primary{background:var(--ac);border-color:var(--ac)}\n#up.info{padding:7px 10px;margin:6px 0;font-size:13px}\n#st.info{padding:8px 10px;font-size:13px}\n@media(min-width:480px){.learning-actions{grid-template-columns:1fr 1fr}.learning-actions button:last-child{grid-column:1/-1}}
+#patchReview{border-color:var(--rojo-reactor)}
 #patchDiff{max-height:45vh;overflow:auto}
+#learningPanel h3{margin-top:2px}
+.learning-actions{display:grid;grid-template-columns:1fr;gap:5px}
+.learning-form,.learning-results{margin-top:12px;padding:12px;border:1px solid var(--cian-diagnostico);border-radius:9px;background:var(--obsidiana)}
+.learning-field{display:block;margin:10px 0;color:var(--plata-tecnica)}
+.learning-field span{display:block;margin:0 2px 5px;font-size:14px}
+.learning-field input,.learning-field textarea,.learning-field select{display:block;width:100%;max-width:100%;min-height:46px;padding:10px;border:1px solid var(--borde);border-radius:8px;background:var(--grafito);color:var(--plata-tecnica);font:inherit}
+.learning-field textarea{min-height:76px;resize:vertical}
+.learning-card{padding:11px 0;border-top:1px solid var(--borde);overflow-wrap:anywhere}
+.learning-card:first-of-type{border-top:0}
+.learning-card strong,.learning-card small{display:block;margin-bottom:5px}
+.learning-card small{color:var(--texto-secundario)}
+.learning-card p{margin:7px 0;font-size:14px}
+.learning-card button{margin:5px 6px 4px 0}
+.learning-success{padding:8px 10px;border-left:3px solid var(--cian-diagnostico);background:var(--grafito);border-radius:7px;color:var(--plata-tecnica)}
+#learningPanel button{min-height:48px}
+#learningPanel button.primary{background:var(--rojo-reactor);border-color:var(--rojo-reactor)}
+@media(prefers-reduced-motion:no-preference){button{transition:opacity .12s,transform .12s}}
+@media(min-width:480px){.learning-actions{grid-template-columns:1fr 1fr}.learning-actions button:last-child{grid-column:1/-1}}
+@media(forced-colors:active){button,.card,section,details{border:1px solid ButtonText}}
