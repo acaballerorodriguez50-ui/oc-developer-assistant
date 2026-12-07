@@ -174,6 +174,27 @@ test('la procedencia se conserva y una lección Raptor no se confunde con una ap
  assert.ok(rows.some(x=>x.id===generated.id&&x.author==='raptor'));
 });
 
+\n
+test('aceptar un cambio registra author raptor-generated y conserva compatibilidad con raptor',async()=>{
+ const generated=await saveLesson({scope:'project',projectId:'project-A',author:'raptor-generated',source:{type:'patch-accept',ref:'project-A:3',context:'Cambio aceptado y verificado en integridad'},title:'Cambio de Raptor'});
+ const legacy=await saveLesson({scope:'project',projectId:'project-A',author:'raptor',source:{type:'patch-accept',ref:'project-A:2',context:'Registro anterior'},title:'Cambio anterior'});
+ assert.equal(generated.author,'raptor-generated');
+ assert.equal(legacy.author,'raptor');
+ assert.equal((await listLessons('project-A')).find(x=>x.id===generated.id).author,'raptor-generated');
+});
+
+test('fake-indexeddb emite TransactionInactiveError al escribir tras completar la transacción',async()=>{
+ const d=await db.open();
+ const tx=d.transaction(['lessons'],'readwrite');
+ const store=tx.objectStore('lessons');
+ await new Promise((resolve,reject)=>{
+  tx.oncomplete=resolve;
+  tx.onerror=()=>reject(tx.error||Error('La transacción de prueba falló'));
+  tx.onabort=()=>reject(tx.error||Error('La transacción de prueba fue abortada'));
+ });
+ assert.throws(()=>store.put({id:'late-write',title:'No debe guardarse'}),error=>error?.name==='TransactionInactiveError');
+ assert.equal(await db.get('lessons','late-write'),undefined);
+});
 
 test('la tabla completa de transiciones de propuestas coincide con el contrato',async()=>{
  const make=()=>createProposal({projectId:'transition-contract',title:'Contrato',problem:'Prueba de transición',evidence:'Estado controlado',recommendation:'Sin cambios'});
