@@ -145,3 +145,10 @@ Aplicada en la rama candidata `candidate/v0.3.0-clean`, sin modificar `main`:
 - **Cambio:** la interfaz captura ahora el identificador de la última versión antes de leer los bytes del ZIP y lo entrega a `importZip`. La comprobación compare-and-swap dentro de la transacción impide confirmar la importación si otra pestaña guardó entretanto.
 - **Resultado esperado:** ante una modificación concurrente, la importación se rechaza íntegramente y el usuario debe revisar el proyecto y repetirla. No se combina automáticamente ni se sobrescribe el trabajo nuevo.
 - **Verificación pendiente:** la función tiene prueba automatizada de rechazo con una base obsoleta; falta repetir el flujo completo desde la interfaz en Chrome Android y comprobar el mensaje mostrado.
+
+
+## Mensaje claro ante conflictos entre pestañas
+
+- **Problema real:** la protección compare-and-swap rechazaba correctamente una operación basada en una versión antigua, pero la interfaz mostraba el error técnico sin explicar qué debía hacer la persona.
+- **Cambio:** los controles protegidos traducen ese conflicto a un mensaje sencillo: otra pestaña guardó cambios, no se sobrescribió nada y hay que revisar la versión reciente antes de repetir.
+- **Alcance:** solo cambia la explicación del error; no modifica el mecanismo de protección ni reintenta automáticamente una operación rechazada.
