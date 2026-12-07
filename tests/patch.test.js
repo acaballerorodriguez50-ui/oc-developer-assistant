@@ -59,3 +59,28 @@ test('rechaza propuestas duplicadas y operaciones vacías', async () => {
   const empty={baseVersionId:snapshot.id,changes:[{path:'a.txt',expectedHash:await sha(original),operations:[]}]};
   await assert.rejects(()=>preparePatch(snapshot,{'a.txt':original},empty),/Operaciones/);
 });
+
+
+test('rechaza coincidencias solapadas como ambiguas', async () => {
+  const original=file('aaa');
+  const p=await proposal('a.txt',original,'aa','b');
+  await assert.rejects(()=>preparePatch(snapshot,{'a.txt':original},p),/más de una vez/);
+});
+
+test('permite operaciones secuenciales exactas y conserva intactos los demás archivos', async () => {
+  const original=file('alpha beta');
+  const untouched=file('sin cambios');
+  const p={baseVersionId:snapshot.id,changes:[{
+    path:'a.txt',expectedHash:await sha(original),operations:[
+      {find:'alpha',replace:'gamma'},
+      {find:'gamma',replace:'delta'}
+    ]
+  }]};
+  const base={'a.txt':original,'b.txt':untouched};
+  const prepared=await preparePatch(snapshot,base,p);
+  assert.equal(new TextDecoder().decode(prepared.files['a.txt']),'delta beta');
+  assert.equal(new TextDecoder().decode(prepared.files['b.txt']),'sin cambios');
+  assert.equal(new TextDecoder().decode(base['a.txt']),'alpha beta');
+  assert.equal(new TextDecoder().decode(base['b.txt']),'sin cambios');
+  assert.notEqual(prepared.files['b.txt'],base['b.txt']);
+});
