@@ -61,6 +61,8 @@ pre{white-space:pre-wrap;word-break:break-word;font-size:13px;max-height:50vh;ov
   <div class="acc"><button class="big" id="vf">Comprobar copia guardada</button><small>Elige el ZIP que descargaste para confirmar que está bien. Hasta entonces la copia no cuenta como segura.</small></div>
   <div class="acc"><button class="big" id="cmp">Comparar dos versiones</button>
   <div class="acc"><button class="big" id="analyze">Analizar archivos del proyecto</button><small>Reconoce los tipos de archivo y señala patrones que conviene revisar. No ejecuta el código.</small></div>
+  <div class="acc"><button class="big" id="browse">Explorar archivos del proyecto</button><small>Consulta los archivos de la última versión y abre los que se puedan leer como texto.</small></div>
+  <section id="fileBrowser" hidden><h3>Archivos del proyecto</h3><div id="fileList"></div><pre id="fileContent">Selecciona un archivo para consultarlo.</pre></section>
   <section id="analysis" hidden><h3>Informe de análisis</h3><pre id="analysisOut"></pre></section><small>Marca dos versiones de la lista y toca aquí para ver qué cambió.</small></div>
   <input id="fi" type="file" multiple hidden><input id="zi" type="file" accept=".zip,application/zip,application/x-zip-compressed" hidden><input id="vi" type="file" accept=".zip,application/zip,application/x-zip-compressed" hidden>
  </section>
