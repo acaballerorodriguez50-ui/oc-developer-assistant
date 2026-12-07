@@ -76,3 +76,15 @@ Aplicada en la rama candidata `candidate/v0.3.0-clean`, sin modificar `main`:
 - `sw.js`: restringe caché, solicitudes y limpieza al alcance registrado de esta instalación; usa coincidencia exacta de solicitudes.
 - `app.js`: navegación protegida ante errores y mensajes diferenciados para protección concedida, denegada, no disponible o con error; se evita solicitarla silenciosamente al crear cada proyecto.
 - Estas correcciones se probaron posteriormente en Chromium y en Chrome Android. Los resultados y sus límites están documentados en `PRUEBAS.md`.
+
+
+## Integración de propuestas seguras de cambios — Raptor Engine
+
+- Se añadió una interfaz para elegir un archivo de texto, indicar un fragmento exacto y proponer su sustitución.
+- Raptor prepara la modificación con `preparePatch`, valida la versión base y la huella SHA-256, y muestra el diff antes de guardar.
+- La propuesta no escribe en IndexedDB. Solo al pulsar «Aceptar y guardar como nueva versión» se crea una versión nueva e inmutable mediante `V.commit`.
+- Si se rechaza, se cancela o la versión base cambió, no se guarda la propuesta.
+- Se comprueba la nueva versión después del guardado. La versión anterior permanece en el historial.
+- Se añadieron pruebas al autodiagnóstico del navegador para verificar que preparar no modifica el original y que se rechazan huellas desactualizadas.
+- La interfaz actual es una herramienta de edición guiada por fragmentos exactos; todavía no genera propuestas por sí sola ni está conectada a un proveedor de IA.
+- Caché offline actualizada a `oc-dev-0.3.0-r10`.
