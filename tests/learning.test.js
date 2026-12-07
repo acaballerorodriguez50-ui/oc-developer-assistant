@@ -28,6 +28,7 @@ test('exige ejecución real, fecha, entorno y evidencia para crear una lección 
  const verified=await saveLesson({scope:'reusable',title:'Verificada',status:'verified',observations:'Observación',tests:'Prueba',testRun:executed});
  assert.equal(verified.status,'verified');assert.equal(verified.testRun.executed,true);
  await assert.rejects(saveLesson({scope:'reusable',title:'Fecha ausente',status:'verified',observations:'Obs',tests:'Prueba',testRun:{...executed,date:''}}),/fecha/i);
+ await assert.rejects(saveLesson({scope:'reusable',title:'Fecha imposible',status:'verified',observations:'Obs',tests:'Prueba',testRun:{...executed,date:'2026-02-30'}}),/fecha/i);
 });
 
 test('conserva fallos y bloquea la transición directa de fallida a verificada',async()=>{
