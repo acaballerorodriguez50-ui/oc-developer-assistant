@@ -1,14 +1,15 @@
 # Raptor Engine v0.3.0 — Informe general de estado
 Fecha de corte: 7 de diciembre de 2026
 Rama de trabajo: work/v0.3.0-raptor-learning
-Último commit probado por CI: 72618dfa9e53abf171fa28c506080dd44962e0df
+Último commit de código probado por CI: d1dd5f8429eecfc7d61a651f104be38a20cf6ee2
+Caché del Service Worker: oc-dev-0.3.0-r44
 
 ## 1. Resumen sencillo
 Raptor ya dejó de ser solo una idea o una pantalla inicial. Tiene una base funcional para crear proyectos, guardar versiones, recuperar versiones anteriores, hacer copias ZIP, analizar archivos y empezar a aprender de los problemas encontrados sin mezclar los datos privados de distintos proyectos.
 
 Pero todavía no es una herramienta terminada ni debe llamarse completamente estable. La parte central de almacenamiento y versionado está bastante avanzada; lo que falta es demostrar que todo se comporta correctamente en el navegador real del teléfono, especialmente cuando hay dos pestañas, se pierde internet, se actualiza la base de datos o se restaura una copia.
 
-La última tanda automatizada pasó: 48 pruebas de 48. Además, las nuevas pruebas descubrieron y permitieron corregir un error real en la validación de fechas. Es una buena señal del proceso de calidad, pero no demuestra por sí solo que todo el producto esté terminado.
+La última tanda automatizada pasó: 48 pruebas de 48, incluyendo las nuevas pruebas del módulo de aprendizaje y del flujo de parches. Además, las nuevas pruebas descubrieron y permitieron corregir un error real en la validación de fechas. Es una buena señal del proceso de calidad, pero no demuestra por sí solo que todo el producto esté terminado.
 
 ## 2. Qué es Raptor ahora
 Raptor es una aplicación web instalable (PWA) que guarda el trabajo localmente en el navegador. Su objetivo es ayudarte a desarrollar proyectos con más orden y seguridad, sin depender de una computadora ni conexión permanente.
@@ -56,7 +57,7 @@ El aprendizaje actual es una memoria técnica estructurada: registra experiencia
 6. Corregimos ese error y ejecutamos de nuevo toda la suite.
 
 **Resultado actual:** GitHub Actions terminó correctamente con 48 pruebas superadas, 0 fallidas. Informe:
-https://github.com/acaballerorodriguez50-ui/oc-developer-assistant/actions/runs/47878077698
+https://github.com/acaballerorodriguez50-ui/oc-developer-assistant/actions/runs/47878386591
 
 El primer intento de la tanda de parches falló precisamente porque encontró el error de fecha. No escondimos ese resultado: se corrigió el código y el segundo intento pasó. La corrección está en la rama de trabajo, no en main.
 
