@@ -52,8 +52,8 @@ async function renderWork(){const my=++seq,id=pid;$('fileBrowser').hidden=true;$
  if(bs.pending)w('info',`${bs.pending} copia(s) descargada(s) sin comprobar. Usa «Comprobar copia guardada» para confirmar que el archivo está bien.`);
  if(!snaps.length){l.append(D('p','','Aquí aparecerán tus versiones.'));return}
  l.append(D('p','hint','«Estable» es una versión que sabes que funciona bien. Al marcarla se descarga también una copia ZIP.'));
- snaps.forEach((s,i)=>{const kd=kinds[i],r=D('div','v'),cab=D('div','cab'),c=Object.assign(document.createElement('input'),{type:'checkbox',value:s.id,id:'c'+i});
-  cab.append(`Versión #${s.n}`,D('span','k '+kd,KIND[kd]||kd));r.append(cab,D('div','',s.msg||'(sin descripción)'),D('small','',`${fmt(s.ts)} · ${narch(Object.keys(s.tree).length)}`));
+ snaps.forEach((s,i)=>{const rawKind=kinds[i],kd=['dev','restore','stable'].includes(rawKind)?rawKind:'unknown',no=Number.isSafeInteger(s?.n)?s.n:'?',tree=s?.tree&&typeof s.tree==='object'&&!Array.isArray(s.tree)?s.tree:null,count=tree?Object.keys(tree).length:0,stamp=Number.isFinite(s?.ts)?fmt(s.ts):'fecha desconocida',msg=typeof s?.msg==='string'&&s.msg?s.msg:'(descripción no disponible)',r=D('div','v'),cab=D('div','cab'),c=Object.assign(document.createElement('input'),{type:'checkbox',value:s.id,id:'c'+i});
+  cab.append(`Versión #${no}`,D('span','k '+kd,KIND[kd]||kd));r.append(cab,D('div','',msg),D('small','',`${stamp} · ${narch(count)}${tree?'':' · contenido no disponible'}`));
   const lb=D('label','');lb.htmlFor=c.id;lb.append(c,'Elegir para comparar');r.append(lb);
   const B=(t,f)=>{const x=D('button','sm',t);x.onclick=guard(f);r.append(x)};
   const zipIt=async()=>{const{blob,rec}=await V.makeBackup(s.id);dl(blob,`${ss.name}_v${s.n}.zip`);await V.markDownloaded(rec.id);out(`Copia generada y descarga iniciada (${(rec.size/1024).toFixed(0)} KB). Aún NO cuenta como segura: busca el archivo en Descargas y usa «Comprobar copia guardada».`);await renderWork()};
