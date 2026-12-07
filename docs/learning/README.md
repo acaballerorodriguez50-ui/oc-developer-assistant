@@ -128,3 +128,7 @@ La rama de aprendizaje ya incorpora:
 ## Primera lección
 
 La primera observación se registra en [LESSON-001](lessons/LESSON-001-offline-observation.md). Se mantiene experimental porque la prueba observó una página ya abierta, no una apertura en frío sin conexión.
+
+## Segunda lección
+
+La auditoría conjunta y el método de revisión crítica entre asistentes se registran en [LESSON-002](lessons/LESSON-002-joint-technical-audit.md). Permanece experimental hasta resolver los hallazgos pendientes y ejecutar las pruebas descritas.
