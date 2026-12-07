@@ -14,6 +14,7 @@ afterEach(async()=>{await db.close();await db.dropTemp(activeDb);db.use('oc-assi
 
 const executed={executed:true,result:'passed',date:'2026-12-07',environment:'Node / fake-indexeddb',evidence:'Prueba automatizada aislada superada'};
 const projectLesson=(projectId,title,extra={})=>saveLesson({scope:'project',projectId,title,observations:'Observación documentada',tests:'Prueba descrita',...extra});
+const deleteLesson=async id=>{const d=await db.open();await new Promise((resolve,reject)=>{const tx=d.transaction(['lessons'],'readwrite');tx.objectStore('lessons').delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)})};
 
 test('separa lecciones privadas y reutilizables entre proyectos',async()=>{
  const local=await projectLesson('project-A','Privada A');
@@ -99,7 +100,7 @@ test('completa semillas parcialmente presentes sin duplicar las existentes',asyn
  await ensureInitialLessons();
  const rows=await listLessons('project-B'),seed=rows.find(x=>x.sourceKey==='RAPTOR-LEARN-001');
  assert.ok(seed);
- await db.tx(['lessons'],o=>o.lessons.delete(seed.id));
+ await deleteLesson(seed.id);
  assert.equal(await ensureInitialLessons(),true);
  const after=await listLessons('project-B');
  for(const key of ['RAPTOR-LEARN-001','RAPTOR-LEARN-004'])assert.equal(after.filter(x=>x.sourceKey===key).length,1);
