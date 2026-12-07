@@ -45,6 +45,7 @@ export async function initLearningPanel({projectId,versionId}={}){
  const testEvidence=field(form,'Evidencia del resultado (informe, referencia o descripción verificable)',el('textarea'));testEvidence.rows=2;
  const limitations=field(form,'Límites y dudas pendientes',el('textarea'));limitations.rows=2;
  const status=field(form,'Estado',select([['experimental','Experimental'],['verified','Verificada (requiere pruebas documentadas)'],['failed','Fallida']]));
+ note(form,'Si marcas «Verificada», Raptor registra que tú aportaste la verificación. Raptor no ejecuta las pruebas funcionales del proyecto.','hint');
  const confidence=field(form,'Confianza',select([['low','Baja'],['moderate','Moderada'],['high','Alta']]));
  const tags=field(form,'Etiquetas para encontrar esta lección después (separadas por comas)',el('input'));tags.placeholder='Ej.: eval, js, seguridad';
  const references=field(form,'Fuentes o referencias (una por línea)',el('textarea'));references.rows=2;
