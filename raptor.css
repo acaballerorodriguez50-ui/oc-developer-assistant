@@ -27,3 +27,11 @@ button:active{filter:brightness(1.16)}
 #analysisOut{color:#d7e5e8}
 #net{color:var(--mut)}
 @media(prefers-reduced-motion:no-preference){button{transition:filter .12s,transform .12s}button:active{transform:scale(.99)}}
+
+/* Editor de cambios: controles cómodos en pantallas táctiles. */
+#patchEditor{border-color:#31515a}
+#patchEditor label{display:block;margin:10px 2px 4px;color:var(--fg)}
+#patchEditor select,#patchEditor textarea{display:block;width:100%;max-width:100%;font:inherit;color:var(--fg);background:#071217;border:1px solid #31515a;border-radius:10px;padding:11px;margin:5px 0 10px;min-height:48px}
+#patchEditor textarea{resize:vertical;line-height:1.45;min-height:100px}
+#patchReview{border-color:#e5262b}
+#patchDiff{max-height:45vh;overflow:auto}
