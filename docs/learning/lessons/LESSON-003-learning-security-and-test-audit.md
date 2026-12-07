@@ -169,3 +169,17 @@ Estas pruebas usan `fake-indexeddb`: demuestran la lógica de las transacciones 
 **Estado de la lección:** continúa `experimental`. La ejecución verde es evidencia de esta tanda concreta, no una validación total del sistema.
 
 La primera ejecución conjunta detectó dos fallos en los datos sintéticos de las pruebas: las lecciones marcadas como `verified` no incluían el comprobante estructurado `testRun` que exige el código actual. Se corrigieron los fixtures para aportar evidencia sintética explícita y se volvió a ejecutar toda la suite. La ejecución #198 terminó con 38/38 pruebas superadas. Este ajuste no modificó la lógica de producción.
+
+
+## Seguimiento de implementación posterior a esta auditoría
+
+En la rama se incorporaron las siguientes defensas:
+- `findRelevantLessons` usa una lista positiva de estados activos (`experimental` y `verified`); las lecciones `failed` y `superseded` solo se muestran en el bloque histórico.
+- Una lección solo puede pasar a `superseded` si referencia otra lección existente, activa y del mismo ámbito o reutilizable.
+- El historial de lecciones y propuestas ya no trunca automáticamente sus entradas más antiguas.
+- Marcar una lección como `verified` exige un registro estructurado de ejecución real: resultado superado, fecha, entorno y evidencia. Un texto que solo describa pruebas no basta.
+- El formulario recoge esos datos y el panel no ofrece verificación si faltan.
+- El botón de rechazo de patch se deshabilita visualmente mientras una operación protegida está ocupada; la comprobación de `busy` permanece como defensa adicional.
+- Se añadieron pruebas al autodiagnóstico del navegador para estados históricos, credenciales redactadas y enlaces de sustitución.
+
+La suite CI confirma sintaxis y 32 pruebas Node superadas. Las nuevas pruebas del autodiagnóstico del navegador todavía no se han ejecutado en Chrome Android; por ello estas mejoras siguen pendientes de validación de integración y no convierten esta lección en verificada.
