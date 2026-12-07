@@ -2,8 +2,8 @@
 
 Fecha: 2026-12-07  
 Rama: `work/v0.3.0-raptor-learning`  
-Commit de código probado: `03186168006f7a34620bca05093acfcdcefb989c`  
-CI: [run #290 — 55/55 pruebas](https://github.com/acaballerorodriguez50-ui/oc-developer-assistant/actions/runs/47883516469)
+Commit de código probado: `a5f7a19e8294b038d1d9c57730c68d9296c92ca2`  
+CI: [run #294 — 57/57 pruebas](https://github.com/acaballerorodriguez50-ui/oc-developer-assistant/actions/runs/47883931597)
 
 ## Cambios realizados
 
@@ -82,12 +82,14 @@ GitHub Actions, run #290:
 
 - Instalación de dependencias: superada.
 - Comprobación de sintaxis JavaScript: superada.
-- Pruebas automatizadas: **55 superadas, 0 fallidas**.
-- Commit probado: `03186168006f7a34620bca05093acfcdcefb989c`.
+- Pruebas automatizadas: **57 superadas, 0 fallidas**.
+- Commit probado: `a5f7a19e8294b038d1d9c57730c68d9296c92ca2`.
 
 Incluye pruebas de:
 
-- Autoría y procedencia distintas.
+- Autoría y procedencia distintas, incluida su conservación en las propuestas relacionadas.
+- Redacción de posibles secretos dentro de los campos de procedencia.
+- Registro explícito del usuario como verificador al confirmar una lección experimental.
 - Verificador explícito en nuevas lecciones.
 - Rechazo de atribuir a Raptor pruebas que no ejecutó.
 - Migración v3→v4 sin inventar autoría.
