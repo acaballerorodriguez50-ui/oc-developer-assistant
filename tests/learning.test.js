@@ -126,7 +126,7 @@ test('completa semillas parcialmente presentes sin duplicar las existentes',asyn
  await ensureInitialLessons();
  const rows=await listLessons('project-B'),seed=rows.find(x=>x.sourceKey==='RAPTOR-LEARN-001');
  assert.ok(seed);
- await db.tx(['lessons'],o=>o.lessons.delete(seed.id));
+ await deleteLesson(seed.id);
  assert.equal(await ensureInitialLessons(),true);
  const after=await listLessons('project-B');
  for(const key of ['RAPTOR-LEARN-001','RAPTOR-LEARN-004'])assert.equal(after.filter(x=>x.sourceKey===key).length,1);
