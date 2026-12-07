@@ -28,7 +28,7 @@ async function renderHome(newId){const my=++seq,ss=await V.summaries(),items=[];
   c.append(b);c.onclick=safe(()=>openProject(s.id));items.push(c)}
  $('cards').replaceChildren(...items);if(newId){const n=$('cards').querySelector('.nuevo');if(n)n.scrollIntoView({block:'center'})}}
 async function openProject(id,fromPop){if(busy)return out('Espera un momento: hay otra operación en curso.');
- busy=true;try{pid=id;++seq;out('');for(const e of['wname','wsum','wsum2','bk','ls'])$(e).replaceChildren(); // nada del proyecto anterior queda a la vista
+ busy=true;try{pid=id;++seq;out('');clearPatchReview();$('fileBrowser').hidden=true;$('fileList').replaceChildren();$('fileContent').textContent='Selecciona un archivo para consultarlo.';$('analysis').hidden=true;$('analysisOut').textContent='';$('patchFind').value='';$('patchReplace').value='';for(const e of['wname','wsum','wsum2','bk','ls'])$(e).replaceChildren(); // nada del proyecto anterior queda a la vista
   if(!fromPop)history.pushState({v:'work',id},'');show('work');await renderWork()
  }finally{busy=false;if(reloadWanted)location.reload()}}
 async function goHome(){if(busy)return out('Espera un momento: hay otra operación en curso.');pid=null;++seq;out('');show('home');await renderHome();await status()}
