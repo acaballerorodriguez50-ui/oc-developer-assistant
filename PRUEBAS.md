@@ -345,3 +345,12 @@ La candidata `candidate/v0.3.0-clean` está revisada y probada en los escenarios
 
 - **Cambio:** la aplicación ya no oculta silenciosamente un error al revisar el diario de recuperación durante el arranque; muestra un aviso y no intenta reparar automáticamente.
 - **Estado:** revisión estática realizada. Falta comprobar el mensaje y que la pantalla principal siga accesible en Chrome Android cuando IndexedDB rechaza la lectura del diario.
+
+
+## Pruebas de registros de copias e historial — 7 de diciembre de 2026
+
+- **Añadida al autodiagnóstico:** copia verificada válida, registro con número que no coincide con la instantánea y registro huérfano que apunta a una versión inexistente. Se comprueba que los registros incorrectos no conceden cobertura y activan el contador de advertencias.
+- **Añadida al autodiagnóstico:** instantánea con huella inválida. Se comprueba que no aumenta el recuento de versiones válidas y que queda reflejada como registro inválido.
+- **Revisión estática:** `backupStatus`, `confirmBackup`, `makeBackup`, `summaries` y los mensajes de la interfaz revisados.
+- **Estado de ejecución:** las nuevas pruebas están incorporadas al autodiagnóstico del navegador, pero todavía no se han ejecutado en Chrome Android. La CI de Node no ejecuta IndexedDB ni estas pruebas de navegador.
+- **Límite:** un registro local coherente no prueba que el archivo externo continúe guardado. La confirmación original sí comprueba el ZIP seleccionado en ese momento.
