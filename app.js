@@ -1,5 +1,5 @@
-import*as V from './vcs.js';import{run}from './selftest.js';import{analyzeSnapshot,formatBytes,classifyFile}from'./analyzer.js';
-const VER='0.3.0',$=i=>document.getElementById(i),out=m=>{$('out').textContent=m||'';$('msgs').hidden=!m;if(m)$('msgs').scrollIntoView({block:'nearest'})};let pid=null,busy=false,reloadWanted=false,seq=0;
+import*as V from './vcs.js';import{run}from './selftest.js';import{analyzeSnapshot,formatBytes,classifyFile}from'./analyzer.js';import{preparePatch}from'./patch.js';
+const VER='0.3.0',$=i=>document.getElementById(i),out=m=>{$('out').textContent=m||'';$('msgs').hidden=!m;if(m)$('msgs').scrollIntoView({block:'nearest'})};let pid=null,busy=false,reloadWanted=false,seq=0,pendingPatch=null;
 const dl=(blob,name)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name.replace(/[\\/:*?"<>|\x00-\x1f]/g,'_');a.hidden=true;document.body.append(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(a.href)},6e4)};
 const guard=f=>async(...a)=>{if(busy)return out('Espera un momento: hay otra operación en curso.');busy=true;try{await f(...a)}catch(e){out('No se pudo completar: '+e.message);V.log('error',e.message)}finally{busy=false;if(reloadWanted)location.reload()}};
 addEventListener('error',e=>V.log('error',e.message));addEventListener('unhandledrejection',e=>V.log('error',e.reason&&e.reason.message));
@@ -36,7 +36,7 @@ addEventListener('popstate',e=>safe(async()=>{const s=e.state;if(busy){history.p
  if(s&&s.v==='work'&&s.id)await openProject(s.id,true);else await goHome()})());
 history.replaceState(null,'');
 async function renderWork(){const my=++seq,id=pid,ss=(await V.summaries()).find(x=>x.id===id);if(my!==seq||pid!==id)return;
- if(!ss){out('Ese proyecto ya no está disponible.');return goHome()}
+ if(!ss){out('Ese proyecto ya no está disponible.');return goHome()}\n await refreshPatchFiles();clearPatchReview();
  $('wname').textContent=ss.name;$('wsum').textContent=ss.versions?`${nver(ss.versions)} · ${narch(ss.files)} en la última`:'Aún no tiene versiones';
  $('wsum2').textContent=ss.last?'Última actividad: '+when(ss.last):'Todavía no hay nada guardado: toca «Añadir archivos» para guardar la primera versión.';
  const b=$('bk'),l=$('ls'),bs=await V.backupStatus(id),snaps=(await V.snaps(id)).reverse(),kinds=await Promise.all(snaps.map(V.kindOf));if(my!==seq||pid!==id)return;
@@ -75,6 +75,51 @@ $('fi').onchange=guard(async e=>{const fs=[...e.target.files],id=pid;e.target.va
  const s=await V.commit(id,m.files,msg);out(`Versión #${s.n} guardada y comprobada.\n`+lst('Añadidos',m.added)+lst('Reemplazados',m.replaced)+lst('Sin cambios',m.unchanged));await renderWork()});
 $('zi').onchange=guard(async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const id=pid,s=await V.importZip(id,new Uint8Array(await f.arrayBuffer()));out(`Copia recuperada y comprobada: quedó como versión #${s.n}.`);await renderWork()});
 $('vi').onchange=guard(async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const r=await V.confirmBackup(pid,new Uint8Array(await f.arrayBuffer()));out(`✔ Copia comprobada: el archivo guardado está bien y coincide con la versión #${r.n}.`);await renderWork()});
+// ---- Cambios de texto con revisión y autorización explícita ----
+function clearPatchReview(){pendingPatch=null;$('patchReview').hidden=true;$('patchDiff').textContent='';$('patchMeta').textContent=''}
+$('patchReject').onclick=()=>{clearPatchReview();out('Propuesta rechazada. No se guardó ningún cambio.')};
+$('patchPrepare').onclick=guard(async()=>{
+ const id=pid,path=$('patchFile').value,find=$('patchFind').value,replace=$('patchReplace').value;
+ clearPatchReview();
+ if(!id)return out('Abre primero un proyecto.');
+ if(!path)return out('Selecciona un archivo de texto.');
+ if(!find)return out('Escribe el fragmento exacto que quieres cambiar.');
+ const snaps=await V.snaps(id);if(!snaps.length)return out('Este proyecto todavía no tiene una versión.');
+ const base=snaps.reduce((a,b)=>a.n>b.n?a:b),files=await V.read(base.id),original=files[path];
+ if(!(original instanceof Uint8Array))return out('El archivo ya no está disponible en la última versión. Actualiza la lista.');
+ const expectedHash=await V.sha(original);
+ const prepared=await preparePatch(base,files,{baseVersionId:base.id,changes:[{path,expectedHash,operations:[{find,replace}]}]});
+ const oldText=new TextDecoder('utf-8',{fatal:true}).decode(original),newText=new TextDecoder('utf-8',{fatal:true}).decode(prepared.files[path]);
+ const lines=V.lineDiff(oldText,newText);
+ pendingPatch={pid:id,baseVersionId:base.id,prepared,path};
+ $('patchDiff').textContent=lines?lines.slice(0,240).join('\\n'):'El cambio está preparado, pero el diff supera el límite de comparación.';
+ $('patchMeta').textContent='Proyecto: '+$('wname').textContent+' · Archivo: '+path+' · Versión base: #'+base.n+' · '+prepared.summary[0].oldBytes+' → '+prepared.summary[0].newBytes+' bytes. Aún no se ha guardado.';
+ $('patchReview').hidden=false;$('patchReview').scrollIntoView({block:'nearest'});
+});
+$('patchAccept').onclick=guard(async()=>{
+ const p=pendingPatch;if(!p)return out('No hay ninguna propuesta pendiente.');
+ if(p.pid!==pid)return out('El proyecto cambió. Prepara de nuevo la propuesta.');
+ const snaps=await V.snaps(pid),head=snaps.reduce((a,b)=>a.n>b.n?a:b);
+ if(!head||head.id!==p.baseVersionId){clearPatchReview();return out('La versión del proyecto cambió desde la revisión. No se guardó nada; prepara de nuevo el cambio.')}
+ const msg=prompt('Describe brevemente este cambio para el historial:','Cambio revisado con Raptor');if(msg===null)return;
+ const saved=await V.commit(pid,p.prepared.files,msg);
+ const verified=await V.read(saved.id);
+ if(saved.th!==await V.th(saved.tree)||Object.keys(verified).length!==Object.keys(p.prepared.files).length)throw Error('La nueva versión no superó la comprobación posterior al guardado.');
+ clearPatchReview();$('patchFind').value='';$('patchReplace').value='';
+ out('Cambio aceptado y comprobado. Se guardó como versión nueva #'+saved.n+'. La versión anterior permanece intacta.');
+ await renderWork();
+});
+async function refreshPatchFiles(){
+ const sel=$('patchFile');sel.replaceChildren();
+ if(!pid){sel.append(new Option('Abre un proyecto primero',''));return}
+ const snaps=await V.snaps(pid);if(!snaps.length){sel.append(new Option('Añade archivos primero',''));return}
+ const latest=snaps.reduce((a,b)=>a.n>b.n?a:b),files=await V.read(latest.id);
+ sel.append(new Option('Selecciona un archivo de texto',''));
+ for(const path of Object.keys(files).sort()){
+  const bytes=files[path];if(bytes.length>524288||bytes.subarray(0,Math.min(bytes.length,4096)).some(x=>x===0))continue;
+  try{new TextDecoder('utf-8',{fatal:true}).decode(bytes);sel.append(new Option(path,path))}catch{}
+ }
+}
 $('browse').onclick=guard(async()=>{const id=pid;if(!id)return out('Abre primero un proyecto.');const snaps=await V.snaps(id);if(!snaps.length)return out('Este proyecto todavía no tiene una versión.');const latest=snaps.reduce((a,b)=>a.n>b.n?a:b),files=await V.read(latest.id),list=$('fileList');list.replaceChildren();$('fileContent').textContent='Selecciona un archivo para consultarlo.';for(const path of Object.keys(files).sort()){const bytes=files[path],info=classifyFile(path),b=D('button','sm',path+' · '+info.type+' · '+formatBytes(bytes.length));b.onclick=()=>{const binary=bytes.subarray(0,Math.min(bytes.length,4096)).some(x=>x===0);if(binary){$('fileContent').textContent='Archivo binario: '+path+'\nTipo: '+info.type+'\nTamaño: '+formatBytes(bytes.length)+'\nLa vista previa de este tipo de archivo todavía no está implementada.';return}if(bytes.length>524288){$('fileContent').textContent='Archivo de texto demasiado grande para mostrarlo aquí ('+formatBytes(bytes.length)+'). El archivo original permanece intacto.';return}const text=new TextDecoder('utf-8',{fatal:false}).decode(bytes);$('fileContent').textContent='ARCHIVO: '+path+'\nTIPO: '+info.type+' · '+formatBytes(bytes.length)+'\n\n'+text};list.append(b)}$('fileBrowser').hidden=false;$('fileBrowser').scrollIntoView({block:'nearest'});});
 $('analyze').onclick=guard(async()=>{const id=pid;if(!id)return out('Abre primero un proyecto.');const snaps=await V.snaps(id);if(!snaps.length)return out('Este proyecto todavía no tiene una versión. Añade archivos y vuelve a intentarlo.');const latest=snaps.reduce((a,b)=>a.n>b.n?a:b),files=await V.read(latest.id),r=await analyzeSnapshot(latest,files),rows=[];rows.push('RAPTOR ENGINE · ANÁLISIS LOCAL');rows.push('Versión analizada: #'+r.version+(r.message?' · '+r.message:''));rows.push('Archivos: '+r.fileCount+' · '+formatBytes(r.totalBytes)+' · '+r.textCount+' de texto · '+r.binaryCount+' binarios');rows.push('');rows.push('TIPOS DE ARCHIVO');for(const [k,v] of Object.entries(r.byType).sort((a,b)=>b[1]-a[1]))rows.push('• '+k+': '+v);rows.push('');rows.push('ARCHIVOS MÁS GRANDES');for(const f of r.largest)rows.push('• '+f.path+' — '+formatBytes(f.size));rows.push('');rows.push('PUNTOS PARA REVISAR: '+r.issues.length);for(const x of r.issues.slice(0,60))rows.push('['+x.level.toUpperCase()+'] '+x.path+(x.line?':'+x.line:'')+' — '+x.code+': '+x.detail);if(r.issues.length>60)rows.push('… y '+(r.issues.length-60)+' avisos más.');rows.push('');rows.push('LÍMITES');for(const x of r.limitations)rows.push('• '+x);$('analysisOut').textContent=rows.join('\n');$('analysis').hidden=false;$('analysis').scrollIntoView({block:'nearest'});});
 $('cmp').onclick=guard(async()=>{const ids=[...document.querySelectorAll('#ls input:checked')].map(x=>x.value);if(ids.length!==2)return out('Marca exactamente 2 versiones en la lista (casilla «Elegir para comparar»).');
