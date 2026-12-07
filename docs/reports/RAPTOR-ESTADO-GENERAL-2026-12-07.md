@@ -2,7 +2,7 @@
 Fecha de corte: 7 de diciembre de 2026
 Rama de trabajo: work/v0.3.0-raptor-learning
 Último commit probado por CI: 85945d50b03b7fb82cade0ca713f83daf0d0f98f
-Caché del Service Worker: oc-dev-0.3.0-r45
+Caché del Service Worker: oc-dev-0.3.0-r46
 
 ## 1. Resumen sencillo
 Raptor ya dejó de ser solo una idea o una pantalla inicial. Tiene una base funcional para crear proyectos, guardar versiones, recuperar versiones anteriores, hacer copias ZIP, analizar archivos y empezar a aprender de los problemas encontrados sin mezclar los datos privados de distintos proyectos.
