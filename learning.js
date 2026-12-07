@@ -42,7 +42,7 @@ export async function saveLesson(input={}){
  const source={type:sourceType,ref:text(sourceInput.ref||'',300,'Referencia de procedencia'),context:text(sourceInput.context||'',500,'Contexto de procedencia')};
  if(source.type==='patch-accept'&&!source.ref)throw Error('Una procedencia patch-accept necesita la referencia de la versión resultante');
  if(author==='raptor-generated'&&source.type==='patch-accept'){
-  const field=name=>source.context.match(new RegExp('(?:^|;)'+name+'=([^;]+)'))?.[1]?.trim()||'';
+  const field=name=>source.context.match(new RegExp('(?:^|;)\\s*'+name+'\\s*=([^;]+)'))?.[1]?.trim()||'';
   const baseVersionId=field('baseVersionId'),baseVersionNumber=field('baseVersionNumber'),resultVersionId=field('resultVersionId'),file=field('file'),patchFingerprint=field('patchFingerprint');
   if(!baseVersionId||!/^\d+$/.test(baseVersionNumber)||Number(baseVersionNumber)<1||!resultVersionId||resultVersionId!==source.ref||!file||!/^[a-f0-9]{64}$/i.test(patchFingerprint))throw Error('Una lección patch-accept generada por Raptor necesita versión base, número base, versión resultante coincidente, archivo y huella SHA-256 válidos');
  }
