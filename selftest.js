@@ -1,6 +1,6 @@
 // Autodiagnóstico v0.3.0. Usa una base temporal (prefijo oc-selftest-). La elimina al terminar una ejecución normal; si no puede verificar su contenido o encuentra datos previos, la conserva y avisa.
 // Cada fila es [nombre, estado, detalle]. Estados: ok (superada) · fail (fallida) · warn (aviso: no es un fallo del código) · skip (NO comprobada).
-import*as db from './db.js';import*as V from './vcs.js';import{zip,unzip,crc,checkPath,LIM}from './zip.js';import{analyzeSnapshot,classifyFile}from'./analyzer.js';import{preparePatch}from'./patch.js';
+import*as db from './db.js';import*as V from './vcs.js';import{zip,unzip,crc,checkPath,LIM}from './zip.js';import{analyzeSnapshot,classifyFile}from'./analyzer.js';import{preparePatch}from'./patch.js';import{saveLesson,listLessons,updateLessonState,createProposal,updateProposalStatus,proposeFromIssue,listProposals}from'./learning.js';
 const e=new TextEncoder(),D=new TextDecoder(),F=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,e.encode(v)]));
 const BOOT=crypto.randomUUID(); // identifica esta carga de la app: una marca de persistencia solo vale si es de OTRA carga
 export const NOT_CHECKED=['Escrituras simultáneas desde DOS pestañas (solo se probó dentro de una)','Almacenamiento lleno real (se simula un fallo de escritura)','Apagado del teléfono en mitad de una escritura (se prueba la lógica de recuperación)','Que el archivo ZIP descargado quedó realmente guardado: solo lo confirma "Verificar copia guardada"','Que los archivos en caché coincidan con los publicados en GitHub Pages (el autodiagnóstico solo comprueba que la caché está completa y es de esta versión)','Funcionamiento sin conexión real (activa el modo avión y reabre la app)','Sincronización remota y Git: no implementados'];
@@ -20,7 +20,7 @@ export async function run(opts={}){const r=[],add=(n,s,d='')=>r.push([n,s,d]);
   return{rows:r,marker:'No se ejecutaron pruebas de escritura ni se modificaron proyectos: falló la comprobación de aislamiento.',notChecked:NOT_CHECKED};
  }
  // La base temporal debe estar vacía antes de ejecutar pruebas.
- const stores=['projects','snaps','blobs','log','marks','backups','meta'];
+ const stores=['projects','snaps','blobs','log','marks','backups','meta','lessons','proposals'];
  let occupied=[];
  try{
   const counts=await Promise.all(stores.map(async s=>(await db.all(s)).length));
@@ -212,6 +212,32 @@ export async function run(opts={}){const r=[],add=(n,s,d='')=>r.push([n,s,d]);
    return ok.length===1&&bad.length===1&&versions.length===2&&head.id===ok[0].value.id&&/cambió/.test(bad[0].reason.message)});
   await T('Analizador reconoce formatos de código, configuración y 3D',()=>classifyFile('src/main.js').type==='JavaScript'&&classifyFile('assets/scene.glb').type==='Modelo 3D'&&classifyFile('project.godot').type==='Proyecto Godot'&&!classifyFile('x.unknown').known);
   await T('Analizador detecta JSON inválido y señales revisables sin ejecutar código',async()=>{const r=await analyzeSnapshot({n:1,msg:'prueba'},F({'config.json':'{mal}','src/main.js':'debugger;\nconst x = eval("1");\n// TODO: revisar'}));return r.issues.some(x=>x.code==='JSON inválido')&&r.issues.some(x=>x.code==='Depuración')&&r.issues.some(x=>x.code==='Eval')&&r.issues.some(x=>x.code==='Pendiente')});
+  // --- Aprendizaje supervisado de Raptor ---
+  await T('Aprendizaje: separa lecciones del proyecto y conocimiento reutilizable',async()=>{
+   const LP=(await V.newProject('Proyecto de aprendizaje')).id;
+   const local=await saveLesson({scope:'project',projectId:LP,title:'Lección local',observations:'Observación comprobada',status:'experimental'});
+   const shared=await saveLesson({scope:'reusable',title:'Lección técnica compartida',observations:'Observación general',status:'experimental'});
+   const here=await listLessons(LP),elsewhere=await listLessons('otro-proyecto');
+   return local.projectId===LP&&shared.projectId===null&&here.some(x=>x.id===local.id)&&here.some(x=>x.id===shared.id)&&!elsewhere.some(x=>x.id===local.id)&&elsewhere.some(x=>x.id===shared.id)
+  });
+  await X('Aprendizaje: no permite verificar una lección sin pruebas',()=>saveLesson({scope:'reusable',title:'Sin pruebas',status:'verified'}),/Pruebas/);
+  await T('Aprendizaje: una lección experimental solo se verifica con pruebas registradas',async()=>{
+   const LP=(await V.newProject('Verificación de lección')).id,one=await saveLesson({scope:'project',projectId:LP,title:'Prueba registrada',tests:'Autodiagnóstico: 5/5 pruebas relevantes superadas'});
+   const done=await updateLessonState(one.id,'verified');
+   return done.status==='verified'&&done.revision===2&&done.tests.includes('5/5')
+  });
+  await T('Propuestas: autorizar preparación no aplica cambios y conserva la transición',async()=>{
+   const LP=(await V.newProject('Propuesta')).id,one=await createProposal({projectId:LP,title:'Revisar JSON',problem:'config.json inválido',recommendation:'Revisar sintaxis',tests:'Volver a analizar'});
+   const approved=await updateProposalStatus(one.id,'approved-for-preparation','Solo autorización para preparar');
+   let blocked=false;try{await updateProposalStatus(one.id,'validated')}catch(e){blocked=/Transición no permitida/.test(e.message)}
+   const list=await listProposals(LP);
+   return approved.status==='approved-for-preparation'&&blocked&&list.length===1&&list[0].status===approved.status
+  });
+  await T('Propuestas: el analizador genera sugerencias prudentes y evita duplicarlas',async()=>{
+   const LP=(await V.newProject('Propuesta heurística')).id,issue={code:'Eval',path:'src/app.js',line:4,detail:'Se encontró eval()'};
+   const first=await proposeFromIssue(LP,LP+':1',issue),again=await proposeFromIssue(LP,LP+':1',issue),rows=await listProposals(LP);
+   return first.id===again.id&&rows.length===1&&first.confidence==='moderate'&&first.recommendation.includes('eval()')
+  });
   await T('Datos siguen tras cerrar y reabrir la base (misma sesión)',async()=>{const n0=(await V.snaps(P)).length;await db.close();const l=await V.snaps(P);if(l.length!==n0||n0<10)return false;await V.read(l[l.length-1].id);return `${n0} versiones leídas y verificadas`});
  }catch(x){add('Error inesperado en la batería','fail',x.message)}
  finally{let derr='';try{await db.drop()}catch(x){derr=x.message}db.use('oc-assistant');
