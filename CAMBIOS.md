@@ -203,3 +203,10 @@ Aplicada en la rama candidata `candidate/v0.3.0-clean`, sin modificar `main`:
 
 - **Cambio:** los resúmenes identifican proyectos cuyo ID no es una cadena válida. La tarjeta informa del problema y desactiva la apertura para evitar operar sobre un proyecto ambiguo. No elimina ni repara el registro.
 - **Caché:** actualizada a `oc-dev-0.3.0-r25`.
+
+
+## Pruebas unitarias del validador de instantáneas
+
+- Se expuso el validador interno de metadatos para probarlo de forma aislada sin abrir IndexedDB.
+- Se añadieron ocho pruebas Node: instantánea válida, ID incoherente, proyecto incorrecto, huella de archivo inválida, ruta peligrosa, colisión por mayúsculas, huella de árbol incorrecta y compatibilidad de registros antiguos sin árbol.
+- **Caché:** actualizada a `oc-dev-0.3.0-r26`.
