@@ -33,7 +33,7 @@ export async function initLearningPanel({projectId,versionId}={}){
  suggestBtn.disabled=!projectId||!versionId;
  actions.append(addBtn,listBtn,suggestBtn);root.append(actions);
  const scope=field(form,'Dónde debe servir este conocimiento',select([['project','Solo este proyecto'],['reusable','Conocimiento técnico reutilizable']]));
- const sourceType=field(form,'Origen de esta experiencia',select([['manual','Registro manual'],['manual-test','Prueba manual en dispositivo'],['patch-accept','Cambio aceptado en Raptor'],['import','Importación']]));
+ const sourceType=field(form,'Origen de esta experiencia',select([['manual','Registro manual'],['manual-test','Prueba manual en dispositivo'],['import','Importación']]));
  const sourceRef=field(form,'Referencia de origen',el('input'));sourceRef.placeholder='Ej.: selftest_2026-12-07T19:27:48.425Z';
  const sourceContext=field(form,'Contexto de procedencia',el('textarea'));sourceContext.rows=2;
  const supersedes=field(form,'Lección anterior que esta experiencia sustituye (opcional)',select([['','No sustituye ninguna'] ]));
