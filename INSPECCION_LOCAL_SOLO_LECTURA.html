@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14110d">
+<title>Inspección segura de bases temporales O&C</title>
+<style>
+body{margin:0 auto;max-width:720px;padding:18px;background:#14110d;color:#eee0c5;font:16px/1.5 system-ui,sans-serif}
+h1{font-size:1.35rem;color:#e2a15e}section{background:#292219;border:1px solid #665039;border-radius:12px;padding:14px;margin:14px 0}
+button{font:inherit;padding:12px 16px;border-radius:9px;border:1px solid #b77a3e;background:#4a3827;color:white;min-height:48px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#18140f;padding:12px;border-radius:8px}
+.good{color:#9be0a1}.warn{color:#ffd18a}.bad{color:#ff9d91}
+</style>
+</head>
+<body>
+<h1>Inspección segura de bases temporales de O&C</h1>
+<section>
+<strong>Solo lectura.</strong>
+<p>Esta página consulta los nombres de las bases <code>oc-selftest-*</code> y cuenta registros en sus almacenes. No lee ni muestra el contenido de los archivos o proyectos. No crea, modifica ni elimina bases ni registros.</p>
+<p><strong>No cierres otras pestañas de O&C mientras se realiza la inspección.</strong></p>
+<button id="scan">Inspeccionar bases temporales</button>
+</section>
+<section><div id="status">Pulsa el botón para comenzar.</div><pre id="result"></pre></section>
+<script>
+const $=id=>document.getElementById(id);
+const PREFIX='oc-selftest-';
+const stores=['projects','snaps','blobs','log','marks','backups','meta'];
+const requestResult=req=>new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||Error('Error de lectura'))});
+async function inspect(name){
+ const req=indexedDB.open(name);
+ const db=await requestResult(req);
+ try{
+  const present=stores.filter(s=>db.objectStoreNames.contains(s));
+  const missing=stores.filter(s=>!db.objectStoreNames.contains(s));
+  const counts={};
+  if(present.length){
+   const tx=db.transaction(present,'readonly');
+   await Promise.all(present.map(async s=>{counts[s]=await requestResult(tx.objectStore(s).count())}));
+   await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error||Error('Lectura cancelada'));tx.onerror=()=>reject(tx.error||Error('Error de lectura'))});
+  }
+  return {name,counts,missing,total:Object.values(counts).reduce((a,b)=>a+b,0),status:'leída'};
+ }finally{db.close()}
+}
+$('scan').onclick=async()=>{
+ $('scan').disabled=true;$('status').textContent='Inspeccionando en modo de solo lectura…';$('result').textContent='';
+ try{
+  if(!indexedDB.databases)throw Error('Este Chrome no ofrece la lista de bases de datos necesaria. No se ha inspeccionado ni modificado nada.');
+  const all=await indexedDB.databases();
+  const names=all.map(x=>x.name).filter(n=>n&&n.startsWith(PREFIX)).sort();
+  if(!names.length){$('status').textContent='No se encontraron bases oc-selftest-* en este origen.';$('result').textContent='No se abrió ni modificó ninguna base.';return}
+  const rows=[];
+  for(const name of names){
+   try{rows.push(await inspect(name))}
+   catch(e){rows.push({name,status:'no se pudo leer: '+(e.message||e),counts:{},total:null,missing:[]})}
+  }
+  const lines=['Fecha: '+new Date().toLocaleString(),'Bases encontradas: '+rows.length,'','No se han leído contenidos; solo se contaron registros.',''];
+  for(const r of rows){
+   lines.push(r.name);
+   if(r.total===null)lines.push('  ESTADO: '+r.status);
+   else{
+    lines.push('  Total de registros: '+r.total);
+    for(const s of stores)lines.push('  '+s+': '+(r.counts[s]??(r.missing.includes(s)?'no existe':'no contado')));
+    if(r.missing.length)lines.push('  Almacenes ausentes: '+r.missing.join(', '));
+   }
+   lines.push('');
+  }
+  $('status').textContent='Inspección terminada. No se borró ni modificó ninguna base.';
+  $('result').textContent=lines.join('\n');
+ }catch(e){$('status').textContent='No se pudo completar la inspección: '+(e.message||e);$('result').textContent='No se ejecutó ninguna operación de escritura o borrado.'}
+ finally{$('scan').disabled=false}
+};
+</script>
+</body>
+</html>
