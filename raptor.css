@@ -7,7 +7,7 @@
 body{background:var(--bg);color:var(--fg);max-width:720px}
 header{display:flex;align-items:center;gap:10px;margin:4px 0 14px}
 header h1{color:var(--fg);font-size:22px;letter-spacing:.2px;margin:0}
-header h1::before{content:"////";display:inline-block;color:var(--ac);font-size:18px;letter-spacing:-4px;margin-right:12px;transform:skewY(-12deg)}
+header h1::before{content:"R";display:inline-grid;place-items:center;width:30px;height:30px;border:2px solid var(--ac);border-radius:9px;color:var(--ac);font-size:18px;font-weight:900;margin-right:10px;transform:skewY(-8deg)}
 header small{display:block;color:var(--mut)}
 section,.card,details{background:var(--pn);border:1px solid var(--ln);border-radius:13px}
 .card{box-shadow:0 4px 16px #0005}
@@ -19,11 +19,11 @@ button,input[type=text]{background:var(--bt);color:var(--fg);border-color:#31515
 button.primary{background:var(--ac);border-color:var(--ac);color:#fff}
 button:focus-visible,input:focus-visible{outline:3px solid #2fd6d0;outline-offset:2px}
 button:active{filter:brightness(1.16)}
-.info{background:#102b30;border:1px solid #23615f;color:#d8f5f1}
+.info{background:#101b20;border:1px solid #24535a;border-left:3px solid #238c88;color:#dce9eb;padding:9px 12px;font-size:14px}
 .warn{background:#351719;border:1px solid #873036;color:#ffe5e5}
 .k.stable{background:var(--ok)}
 .k.restore{background:#55421d}
-#analysis{border-color:#23615f}
+#analysis{border-color:#24535a}
 #analysisOut{color:#d7e5e8}
 #net{color:var(--mut)}
 @media(prefers-reduced-motion:no-preference){button{transition:filter .12s,transform .12s}button:active{transform:scale(.99)}}
@@ -33,5 +33,5 @@ button:active{filter:brightness(1.16)}
 #patchEditor label{display:block;margin:10px 2px 4px;color:var(--fg)}
 #patchEditor select,#patchEditor textarea{display:block;width:100%;max-width:100%;font:inherit;color:var(--fg);background:#071217;border:1px solid #31515a;border-radius:10px;padding:11px;margin:5px 0 10px;min-height:48px}
 #patchEditor textarea{resize:vertical;line-height:1.45;min-height:100px}
-#patchReview{border-color:#e5262b}
+#patchReview{border-color:#e5262b}\n#learningPanel{border-color:#24535a}\n#learningPanel h3{margin-top:2px}\n.learning-actions{display:grid;grid-template-columns:1fr;gap:5px}\n.learning-form,.learning-results{margin-top:12px;padding:12px;border:1px solid #24535a;border-radius:11px;background:#091318}\n.learning-field{display:block;margin:10px 0;color:var(--fg)}\n.learning-field span{display:block;margin:0 2px 5px;font-size:14px}\n.learning-field input,.learning-field textarea,.learning-field select{display:block;width:100%;max-width:100%;min-height:46px;padding:10px;border:1px solid #31515a;border-radius:9px;background:#071217;color:var(--fg);font:inherit}\n.learning-field textarea{min-height:76px;resize:vertical}\n.learning-card{padding:11px 0;border-top:1px solid #24535a;overflow-wrap:anywhere}\n.learning-card:first-of-type{border-top:0}\n.learning-card strong,.learning-card small{display:block;margin-bottom:5px}\n.learning-card small{color:var(--mut)}\n.learning-card p{margin:7px 0;font-size:14px}\n.learning-card button{margin:5px 6px 4px 0}\n.learning-success{padding:8px 10px;border-left:3px solid #238c88;background:#101b20;border-radius:7px;color:#dce9eb}\n#learningPanel button{min-height:48px}\n#learningPanel button.primary{background:var(--ac);border-color:var(--ac)}\n#up.info{padding:7px 10px;margin:6px 0;font-size:13px}\n#st.info{padding:8px 10px;font-size:13px}\n@media(min-width:480px){.learning-actions{grid-template-columns:1fr 1fr}.learning-actions button:last-child{grid-column:1/-1}}
 #patchDiff{max-height:45vh;overflow:auto}
