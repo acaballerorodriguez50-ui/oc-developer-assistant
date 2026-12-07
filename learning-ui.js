@@ -8,7 +8,7 @@ const field=(parent,labelText,control)=>{const wrap=el('label','learning-field')
 const select=(items)=>{const s=el('select');for(const [value,label] of items){const o=el('option','',label);o.value=value;s.append(o)}return s};
 const button=(label,fn,cls='sm')=>{const b=el('button',cls,label);b.type='button';b.addEventListener('click',fn);return b};
 const note=(parent,message,kind='hint')=>parent.append(el('p',kind,message));
-const authorName={raptor:'Raptor',user:'Usuario', 'user-reported':'Usuario (declaración manual)',imported:'Importada',unknown:'Desconocida'};
+const authorName={raptor:'Raptor (registro anterior)', 'raptor-generated':'Generada por Raptor',user:'Usuario', 'user-reported':'Usuario (declaración manual)',imported:'Importada',unknown:'Desconocida'};
 const sourceName={manual:'Registro manual','manual-test':'Prueba manual', 'patch-accept':'Cambio aceptado en Raptor',seed:'Lección inicial',import:'Importación',legacy:'Registro anterior',unknown:'Sin clasificar'};
 const verifierName={user:'Verificada por el usuario (Raptor no ejecutó las pruebas).','external-tool':'Verificada con evidencia de una herramienta externa (no ejecutada por Raptor).',raptor:'Verificada por Raptor',unknown:'Verificación histórica: no consta quién la realizó.'};
 const stateName={experimental:'Experimental',verified:'Verificada',failed:'Fallida',superseded:'Sustituida',proposed:'Propuesta','approved-for-preparation':'Autorizada para preparar',rejected:'Rechazada',prepared:'Cambio preparado',validated:'Validada'};
