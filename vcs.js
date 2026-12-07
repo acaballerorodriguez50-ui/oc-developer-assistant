@@ -12,7 +12,7 @@ export const dbName=()=>db.dbName();
 export const dbInstance=()=>db.instanceId();
 export async function newProject(name){name=String(name||'').trim().slice(0,60);if(!name)throw Error('Nombre vacío');const p={id:crypto.randomUUID(),name,created:Date.now(),seq:0};await db.tx(['projects'],o=>o.projects.put(p));await log('info','proyecto: '+name);return p}
 export const snaps=async pid=>(await db.tx(['snaps'],o=>o.snaps.byP(pid),'readonly')).sort((a,b)=>a.n-b.n);
-export async function commit(pid,files,msg,kind='dev'){
+export async function commit(pid,files,msg,kind='dev',expectedHeadId=null){
  const ks=Object.keys(files),tree=nul(),bl=nul();let tot=0;if(!ks.length)throw Error('Sin archivos');if(ks.length>LIM.files)throw Error('Demasiados archivos');
  if(!['dev','restore'].includes(kind))throw Error('Tipo de versión no válido');
  for(const p of ks)checkPath(p);checkCollisions(ks);
@@ -25,7 +25,9 @@ export async function commit(pid,files,msg,kind='dev'){
   // Verificación byte a byte dentro de la misma transacción; no se espera crypto/red mientras está abierta.
   for(const h in bl){const got=await o.blobs.get(h),src=bl[h];if(!got||got.byteLength!==src.length)throw Error('Escritura no verificada');const dst=new Uint8Array(got);for(let i=0;i<src.length;i++)if(dst[i]!==src[i])throw Error('Escritura no verificada')}
   const pr=await o.projects.get(pid);if(!pr)throw Error('Proyecto inexistente');
-  const n=(pr.seq??await o.snaps.cnt(pid))+1,s={id:pid+':'+n,pid,n,parent:n-1,ts:Date.now(),msg:String(msg).slice(0,200),kind,tree,th:t};
+  const currentSeq=pr.seq??await o.snaps.cnt(pid);
+  if(expectedHeadId!==null&&expectedHeadId!==pid+':'+currentSeq)throw Error('El proyecto cambió mientras se preparaba la operación. No se guardó nada; vuelve a revisar la versión más reciente.');
+  const n=currentSeq+1,s={id:pid+':'+n,pid,n,parent:n-1,ts:Date.now(),msg:String(msg).slice(0,200),kind,tree,th:t};
   await o.snaps.add(s);pr.seq=n;await o.projects.put(pr);return s});
   await log('info',`#${s.n} [${kind}] ${s.msg}`);return s}
  catch(e){await log('error','commit falló: '+e.message);throw e}}
@@ -47,8 +49,8 @@ export async function restore(pid,sid){
  const target=await read(sid),cur=await read(head.id); // todo se lee y verifica ANTES de escribir nada
  const j={k:'j'+Date.now()+'-'+crypto.randomUUID().slice(0,8),op:'restore',pid,sid,st:'start',t:Date.now(),boot:BOOT},n=tg.n;
  await meta(j);
- try{await commit(pid,cur,'Punto de restauración previo a restaurar #'+n,'restore');
-  const s=await commit(pid,target,'Restaurado desde #'+n);await read(s.id);
+ try{const before=await commit(pid,cur,'Punto de restauración previo a restaurar #'+n,'restore',head.id);
+  const s=await commit(pid,target,'Restaurado desde #'+n,'dev',before.id);await read(s.id);
   if(s.th!==await th(tg.tree))throw Error('La restauración no coincide con el original');
   await meta({...j,st:'done'});return s}
  catch(e){await meta({...j,st:'failed',err:String(e.message).slice(0,200)}).catch(()=>{});await log('error','restauración falló: '+e.message);throw e}}
