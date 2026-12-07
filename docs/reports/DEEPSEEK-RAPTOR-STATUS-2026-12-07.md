@@ -35,7 +35,7 @@ La suite ampliada reveló que learning.js tenía un patrón de expresión regula
 
 ### Resultado CI actual
 GitHub Actions run #216, ID 47878077698:
-https://github.com/acaballerorodriguez50-ui/oc-developer-assistant/actions/runs/47878077698
+https://github.com/acaballerorodriguez50-ui/oc-developer-assistant/actions/runs/47878743970
 Commit probado: 72618dfa9e53abf171fa28c506080dd44962e0df
 Resultado inicial tras corrección de fecha: success; 48/48.
 Después se añadieron dos pruebas de migración v2→v3. CI #219 (ID 47878743970), commit 85945d50b03b7fb82cade0ca713f83daf0d0f98f: success; 50 tests, 50 pass, 0 fail. Las pruebas verifican conservación de proyectos/snapshots/metadatos y creación/escritura de lessons/proposals.
