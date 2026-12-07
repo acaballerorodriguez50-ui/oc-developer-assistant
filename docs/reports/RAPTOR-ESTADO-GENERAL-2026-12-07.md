@@ -2,14 +2,14 @@
 Fecha de corte: 7 de diciembre de 2026
 Rama de trabajo: work/v0.3.0-raptor-learning
 Último commit probado por CI: 85945d50b03b7fb82cade0ca713f83daf0d0f98f
-Caché del Service Worker: oc-dev-0.3.0-r44
+Caché del Service Worker: oc-dev-0.3.0-r45
 
 ## 1. Resumen sencillo
 Raptor ya dejó de ser solo una idea o una pantalla inicial. Tiene una base funcional para crear proyectos, guardar versiones, recuperar versiones anteriores, hacer copias ZIP, analizar archivos y empezar a aprender de los problemas encontrados sin mezclar los datos privados de distintos proyectos.
 
 Pero todavía no es una herramienta terminada ni debe llamarse completamente estable. La parte central de almacenamiento y versionado está bastante avanzada; lo que falta es demostrar que todo se comporta correctamente en el navegador real del teléfono, especialmente cuando hay dos pestañas, se pierde internet, se actualiza la base de datos o se restaura una copia.
 
-La última tanda automatizada pasó: 48 pruebas de 48, incluyendo las nuevas pruebas del módulo de aprendizaje y del flujo de parches. Además, las nuevas pruebas descubrieron y permitieron corregir un error real en la validación de fechas. Es una buena señal del proceso de calidad, pero no demuestra por sí solo que todo el producto esté terminado.
+La última tanda automatizada pasó: 50 pruebas de 50, incluyendo las nuevas pruebas del módulo de aprendizaje y del flujo de parches. Además, las nuevas pruebas descubrieron y permitieron corregir un error real en la validación de fechas. Es una buena señal del proceso de calidad, pero no demuestra por sí solo que todo el producto esté terminado.
 
 ## 2. Qué es Raptor ahora
 Raptor es una aplicación web instalable (PWA) que guarda el trabajo localmente en el navegador. Su objetivo es ayudarte a desarrollar proyectos con más orden y seguridad, sin depender de una computadora ni conexión permanente.
@@ -40,7 +40,7 @@ El aprendizaje actual es una memoria técnica estructurada: registra experiencia
 
 ### Análisis y aprendizaje
 - Analizador local basado en reglas; sus resultados son sugerencias, no diagnósticos infalibles.
-- Memoria local de lecciones y propuestas; ya registra automáticamente una observación offline experimental y una lección de depuración de fechas verificada por CI.
+- Memoria local de lecciones y propuestas; registra automáticamente una observación offline experimental y una lección de depuración de fechas verificada por CI.
 - Separación entre conocimiento de un proyecto y conocimiento reutilizable.
 - Estados para distinguir lo experimental, verificado, fallido y sustituido.
 - El conocimiento fallido se conserva como historial, no se presenta como solución vigente.
@@ -105,7 +105,7 @@ No sería honesto darte un porcentaje exacto: no existe todavía una lista de ac
 
 Mi valoración:
 - **Base técnica:** avanzada para una primera versión; ya hay funciones reales y protecciones importantes.
-- **Pruebas automatizadas:** buen avance; 48/48 superadas en el último CI.
+- **Pruebas automatizadas:** buen avance; 50/50 superadas en el último CI.
 - **Pruebas en teléfono del código actual:** incompletas.
 - **Funcionamiento offline completo:** pendiente de demostrar en arranque en frío.
 - **Portabilidad total de la memoria de aprendizaje:** pendiente.
