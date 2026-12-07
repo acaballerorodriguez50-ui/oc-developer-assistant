@@ -199,3 +199,15 @@ La primera ejecución de esta tanda (CI #214, commit 8522ce224b29408742e00256c54
 Enlace: https://github.com/acaballerorodriguez50-ui/oc-developer-assistant/actions/runs/47878077698
 
 **Alcance:** las pruebas de patch verifican el flujo de datos y CAS mediante fake-indexeddb. No prueban todavía el DOM real, los gestos táctiles, dos pestañas del navegador ni el dispositivo Android. La lección continúa experimental.
+
+
+## Tercera tanda — migración IndexedDB v2→v3
+
+Se añadió tests/db-migration.test.js. Las dos pruebas crean una base v2 aislada con registros antiguos y luego abren la base mediante el módulo actual (v3):
+1. Comprueba que se conservan proyectos, snapshots y metadatos, y que se crean los almacenes lessons y proposals vacíos.
+2. Comprueba que los almacenes nuevos aceptan escrituras y que los registros antiguos siguen disponibles.
+
+**Resultado CI #219:** 50/50 pruebas superadas, 0 fallidas, commit 85945d50b03b7fb82cade0ca713f83daf0d0f98f.
+https://github.com/acaballerorodriguez50-ui/oc-developer-assistant/actions/runs/47878743970
+
+**Límite:** fake-indexeddb demuestra la lógica de migración en pruebas Node, pero no sustituye una actualización real de Chrome Android, ni verifica el comportamiento de versionchange/blocked con pestañas reales. La migración en dispositivo sigue pendiente.
