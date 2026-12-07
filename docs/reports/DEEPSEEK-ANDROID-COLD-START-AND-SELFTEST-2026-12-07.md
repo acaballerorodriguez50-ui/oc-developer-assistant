@@ -3,7 +3,7 @@
 Fecha: 2026-12-07  
 Rama de trabajo: `work/v0.3.0-raptor-learning`  
 Producción: `main` permanece intacta.  
-CI candidato actualizado: run #313, **63/63 pruebas superadas**, commit `1a0c572651526ee4c87406a7daf0622800d5c2f7`.  
+CI candidato actualizado: run #315, **63/63 pruebas superadas**, commit `966560e1eaea8c709c3ea2b036849db8ca452b23`.  
 Cambios posteriores a la prueba Android: endurecimiento del autodiagnóstico, verificación de limpieza de caché r48, procedencia explícita para pruebas manuales, sustitución de lecciones experimentales y pruebas de semillas parciales/concurrentes. El CI valida sintaxis y pruebas Node/fake-indexeddb; no sustituye las pruebas físicas Android.
 
 ## 1. Evidencia nueva aportada por el usuario
@@ -165,8 +165,8 @@ No se ha añadido una corrección nueva a este flujo en esta ronda.
 
 ### 10.7 CI actualizado y límites
 
-- GitHub Actions run #313: [63/63 pruebas superadas](https://github.com/acaballerorodriguez50-ui/oc-developer-assistant/actions/runs/47895957529).
-- Commit probado: `1a0c572651526ee4c87406a7daf0622800d5c2f7`.
+- GitHub Actions run #315: [63/63 pruebas superadas](https://github.com/acaballerorodriguez50-ui/oc-developer-assistant/actions/runs/47896173883).
+- Commit probado: `966560e1eaea8c709c3ea2b036849db8ca452b23`.
 - Rama: `work/v0.3.0-raptor-learning`.
 - `main` permanece en `714d7e86cd3649cd16c2cab37e5fe1254dfa934f`.
 
