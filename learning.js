@@ -15,7 +15,7 @@ export async function saveLesson(input={}){
  if(!LESSON_STATES.has(status))throw Error('Estado de lección no válido');
  if(!CONFIDENCE.has(confidence))throw Error('Nivel de confianza no válido');
  const projectId=scope==='project'?text(input.projectId,100,'Proyecto',true):null;
- if(status==='verified'&&!text(input.tests||'',3000,'Pruebas',true))throw Error('Una lección verificada necesita pruebas documentadas');
+ if(status==='verified'&&(!text(input.tests||'',3000,'Pruebas',true)||!text(input.observations||'',3000,'Observaciones',true)))throw Error('Una lección verificada necesita observaciones y pruebas documentadas');
  const record={id:id(),scope,projectId,status,confidence,
   title:text(input.title,120,'Título',true),summary:text(input.summary||'',600,'Resumen'),
   problem:text(input.problem||'',2000,'Problema'),observations:text(input.observations||'',3000,'Observaciones'),
@@ -23,7 +23,7 @@ export async function saveLesson(input={}){
   tests:text(input.tests||'',3000,'Pruebas'),limitations:text(input.limitations||'',2000,'Limitaciones'),
   references:Array.isArray(input.references)?input.references.slice(0,20).map(x=>text(x,300,'Referencia')):[],
   tags:Array.isArray(input.tags)?[...new Set(input.tags.map(x=>text(String(x),50,'Etiqueta').toLowerCase()).filter(Boolean))].slice(0,20):[],
-  createdAt:stamp(),updatedAt:stamp(),revision:1};
+  createdAt:stamp(),updatedAt:stamp(),revision:1,history:[{from:null,to:status,at:stamp(),note:'Lección creada'}]};
  await db.tx(['lessons'],o=>o.lessons.add(record));
  return record;
 }
@@ -34,21 +34,26 @@ export async function listLessons(projectId=null){
 export async function updateLessonState(lessonId,status,tests=''){
  if(!LESSON_STATES.has(status))throw Error('Estado de lección no válido');
  return db.tx(['lessons'],async o=>{const old=await o.lessons.get(lessonId);if(!old)throw Error('Lección no encontrada');
-  if(status==='verified'&&!text(tests||old.tests||'',3000,'Pruebas',true))throw Error('No se puede verificar una lección sin pruebas documentadas');
-  const next={...old,status,tests:tests?text(tests,3000,'Pruebas'):old.tests,updatedAt:stamp(),revision:(old.revision||1)+1};
+  const allowed=(old.status==='experimental'&&['verified','failed'].includes(status))||(['verified','failed'].includes(old.status)&&status==='superseded');
+  if(!allowed)throw Error('Cambio de estado no permitido. Conserva la lección anterior y crea otra si hay nueva evidencia.');
+  const nextTests=tests?text(tests,3000,'Pruebas'):old.tests;
+  if(status==='verified'&&(!text(nextTests||'',3000,'Pruebas',true)||!text(old.observations||'',3000,'Observaciones',true)))throw Error('No se puede verificar sin observaciones y pruebas documentadas');
+  if(status==='failed'&&!text(old.observations||nextTests||'',3000,'Evidencia del fallo',true))throw Error('Para conservar un fallo hace falta registrar qué ocurrió');
+  const at=stamp(),history=[...(Array.isArray(old.history)?old.history:[]),{from:old.status,to:status,at,note:'Cambio de estado registrado'}].slice(-20);
+  const next={...old,status,tests:nextTests,history,updatedAt:at,revision:(old.revision||1)+1};
   await o.lessons.put(next);return next});
 }
 export async function createProposal(input={}){
  const projectId=text(input.projectId,100,'Proyecto',true);
  const record={id:id(),projectId,sourceVersionId:text(input.sourceVersionId||'',120,'Versión de origen'),
   title:text(input.title,160,'Título',true),problem:text(input.problem,2000,'Problema',true),
-  evidence:text(input.evidence||'',3000,'Evidencia'),cause:text(input.cause||'',2000,'Causa probable'),
+  evidence:text(input.evidence,3000,'Evidencia',true),cause:text(input.cause||'',2000,'Causa probable'),
   alternatives:text(input.alternatives||'',2000,'Alternativas'),recommendation:text(input.recommendation,3000,'Propuesta',true),
   affectedFiles:Array.isArray(input.affectedFiles)?input.affectedFiles.slice(0,30).map(x=>text(x,300,'Archivo')):[],
   risks:text(input.risks||'',2000,'Riesgos'),tests:text(input.tests||'',2000,'Pruebas propuestas'),
   confidence:CONFIDENCE.has(input.confidence)?input.confidence:'low',
   relatedLessons:Array.isArray(input.relatedLessons)?input.relatedLessons.slice(0,5).map(x=>({id:text(x.id,100,'Lección relacionada',true),title:text(x.title,120,'Título relacionado',true),scope:TYPES.has(x.scope)?x.scope:'project',status:LESSON_STATES.has(x.status)?x.status:'experimental',confidence:CONFIDENCE.has(x.confidence)?x.confidence:'low',limitations:text(x.limitations||'',1000,'Limitaciones relacionadas')})):[],status:'proposed',
-  approvalNote:'',createdAt:stamp(),updatedAt:stamp(),revision:1};
+  approvalNote:'',createdAt:stamp(),updatedAt:stamp(),revision:1,history:[{from:null,to:'proposed',at:stamp(),note:'Propuesta creada'}]};
  await db.tx(['proposals'],o=>o.proposals.add(record));return record;
 }
 export async function listProposals(projectId){
@@ -65,7 +70,8 @@ export async function updateProposalStatus(proposalId,status,note=''){
  if(!PROPOSAL_STATES.has(status))throw Error('Estado de propuesta no válido');
  return db.tx(['proposals'],async o=>{const old=await o.proposals.get(proposalId);if(!old)throw Error('Propuesta no encontrada');
   if(!NEXT[old.status]?.has(status))throw Error('Transición no permitida: '+old.status+' → '+status);
-  const next={...old,status,approvalNote:text(note,1000,'Nota'),updatedAt:stamp(),revision:(old.revision||1)+1};
+  const at=stamp(),history=[...(Array.isArray(old.history)?old.history:[]),{from:old.status,to:status,at,note:text(note,1000,'Nota')}].slice(-20);
+  const next={...old,status,approvalNote:text(note,1000,'Nota'),history,updatedAt:at,revision:(old.revision||1)+1};
   await o.proposals.put(next);return next});
 }
 
@@ -100,7 +106,7 @@ export async function ensureInitialLessons(){
   solution:'Separar las pruebas de continuidad de una sesión, recarga offline y apertura en frío. No afirmar que el modo offline está completo hasta probar la apertura en frío.',
   tests:'Prueba manual: sesión previamente abierta sin conexión; controles siguieron respondiendo. Apertura en frío: pendiente.',
   limitations:'No demuestra que Chrome pueda abrir la app desde cero sin internet, que todas las rutas estén en caché ni que todos los recursos estén disponibles.',
-  references:['Informe manual del usuario, 2026-12-07','docs/learning/lessons/LESSON-001-offline-observation.md'],
+  references:['Informe manual del usuario, 2026-12-07','docs/learning/lessons/LESSON-001-offline-observation.md'],history:[{from:null,to:'experimental',at:now,note:'Observación inicial; apertura en frío pendiente'}],
   tags:['offline','pwa','service-worker','chrome-android','cache','navigation'],createdAt:now,updatedAt:now,revision:1};
  await db.tx(['lessons'],async o=>{if(!await o.lessons.get(record.id))await o.lessons.add(record)});
  return true;
