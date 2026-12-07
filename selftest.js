@@ -1,6 +1,6 @@
 // Autodiagnóstico v0.3.0. Usa una base temporal (prefijo oc-selftest-). La elimina al terminar una ejecución normal; si no puede verificar su contenido o encuentra datos previos, la conserva y avisa.
 // Cada fila es [nombre, estado, detalle]. Estados: ok (superada) · fail (fallida) · warn (aviso: no es un fallo del código) · skip (NO comprobada).
-import*as db from './db.js';import*as V from './vcs.js';import{zip,unzip,crc,checkPath,LIM}from './zip.js';
+import*as db from './db.js';import*as V from './vcs.js';import{zip,unzip,crc,checkPath,LIM}from './zip.js';import{analyzeSnapshot,classifyFile}from'./analyzer.js';
 const e=new TextEncoder(),D=new TextDecoder(),F=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,e.encode(v)]));
 const BOOT=crypto.randomUUID(); // identifica esta carga de la app: una marca de persistencia solo vale si es de OTRA carga
 export const NOT_CHECKED=['Escrituras simultáneas desde DOS pestañas (solo se probó dentro de una)','Almacenamiento lleno real (se simula un fallo de escritura)','Apagado del teléfono en mitad de una escritura (se prueba la lógica de recuperación)','Que el archivo ZIP descargado quedó realmente guardado: solo lo confirma "Verificar copia guardada"','Que los archivos en caché coincidan con los publicados en GitHub Pages (el autodiagnóstico solo comprueba que la caché está completa y es de esta versión)','Funcionamiento sin conexión real (activa el modo avión y reabre la app)','Sincronización remota y Git: no implementados'];
@@ -171,6 +171,8 @@ export async function run(opts={}){const r=[],add=(n,s,d='')=>r.push([n,s,d]);
    const x1=await V.commit(X,F({'x.txt':'1'}),'x1');await V.commit(X,F({'x.txt':'2'}),'x2');await V.restore(X,x1.id);
    const ly=await V.snaps(Y),fy=await V.read(y1.id),ss=await V.summaries();
    return ly.length===1&&Object.keys(fy).join()==='y.txt'&&ss.find(s=>s.id===Y).versions===1&&ss.find(s=>s.id===X).versions===4});
+  await T('Analizador reconoce formatos de código, configuración y 3D',()=>classifyFile('src/main.js').type==='JavaScript'&&classifyFile('assets/scene.glb').type==='Modelo 3D'&&classifyFile('project.godot').type==='Proyecto Godot'&&!classifyFile('x.unknown').known);
+  await T('Analizador detecta JSON inválido y señales revisables sin ejecutar código',async()=>{const r=await analyzeSnapshot({n:1,msg:'prueba'},F({'config.json':'{mal}','src/main.js':'debugger;\\nconst x = eval("1");\\n// TODO: revisar'}));return r.issues.some(x=>x.code==='JSON inválido')&&r.issues.some(x=>x.code==='Depuración')&&r.issues.some(x=>x.code==='Eval')&&r.issues.some(x=>x.code==='Pendiente')});
   await T('Datos siguen tras cerrar y reabrir la base (misma sesión)',async()=>{const n0=(await V.snaps(P)).length;await db.close();const l=await V.snaps(P);if(l.length!==n0||n0<10)return false;await V.read(l[l.length-1].id);return `${n0} versiones leídas y verificadas`});
  }catch(x){add('Error inesperado en la batería','fail',x.message)}
  finally{let derr='';try{await db.drop()}catch(x){derr=x.message}db.use('oc-assistant');
