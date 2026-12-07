@@ -217,3 +217,10 @@ Aplicada en la rama candidata `candidate/v0.3.0-clean`, sin modificar `main`:
 - **Cambio:** la validación de instantáneas en resúmenes y estado de copias se realiza secuencialmente, evitando lanzar al mismo tiempo operaciones criptográficas para todo el historial. El cálculo de la fecha de cobertura usa una reducción incremental en lugar de expandir listas grandes como argumentos.
 - **Motivo:** reducir picos de trabajo y memoria en móviles de recursos limitados, manteniendo las mismas comprobaciones.
 - **Caché:** actualizada a `oc-dev-0.3.0-r27`.
+
+
+## Detección de versiones huérfanas entre proyectos
+
+- **Problema:** una instantánea podía tener un ID con el prefijo de un proyecto, pero el campo `pid` apuntar a otro proyecto o a uno inexistente. Al agrupar solo por `pid`, el registro quedaba invisible en el resumen del proyecto al que su ID parecía pertenecer.
+- **Cambio:** los resúmenes consideran tanto el campo `pid` como el prefijo del ID de la versión. Si discrepan, el validador la marca como incoherente para los proyectos implicados; no la cuenta como versión válida ni modifica datos.
+- **Caché:** actualizada a `oc-dev-0.3.0-r28`.
