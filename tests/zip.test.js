@@ -52,7 +52,7 @@ test('rechaza nombres que colisionan por mayúsculas o normalización Unicode', 
 
 
 test('rechaza nombres no portables en Windows y rutas con caracteres reservados', () => {
-  for (const path of ['CON', 'con.txt', 'PRN.log', 'AUX', 'NUL.json', 'CONIN, 'COM9.txt', 'LPT1', 'LPT9.bin', 'COM¹', 'LPT³', 'carpeta/CON.txt', 'archivo:flujo.txt', 'a<b.txt', 'a>b.txt', 'a|b.txt', 'a?b.txt', 'a*b.txt', 'a\\"b.txt', 'final.', 'final ', 'carpeta/final.']) {
+  for (const path of ['CON', 'con.txt', 'PRN.log', 'AUX', 'NUL.json', 'CONIN$', 'CONOUT$.txt', 'COM1', 'COM9.txt', 'LPT1', 'LPT9.bin', 'COM¹', 'LPT³', 'carpeta/CON.txt', 'archivo:flujo.txt', 'a<b.txt', 'a>b.txt', 'a|b.txt', 'a?b.txt', 'a*b.txt', 'a\\"b.txt', 'final.', 'final ', 'carpeta/final.']) {
     assert.throws(() => checkPath(path), undefined, path);
   }
 });
