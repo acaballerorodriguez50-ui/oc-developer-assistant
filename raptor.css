@@ -1,0 +1,29 @@
+/* Identidad visual Raptor Engine. Separada de la lógica para facilitar ajustes. */
+:root{
+ color-scheme:dark;
+ --bg:#07090b;--fg:#e8eff1;--mut:#a1b1b6;--ac:#e5262b;
+ --pn:#0c1a20;--ln:#1b3940;--bt:#13252b;--ok:#176f68;
+}
+body{background:var(--bg);color:var(--fg);max-width:720px}
+header{display:flex;align-items:center;gap:10px;margin:4px 0 14px}
+header h1{color:var(--fg);font-size:22px;letter-spacing:.2px;margin:0}
+header h1::before{content:"////";display:inline-block;color:var(--ac);font-size:18px;letter-spacing:-4px;margin-right:12px;transform:skewY(-12deg)}
+header small{display:block;color:var(--mut)}
+section,.card,details{background:var(--pn);border:1px solid var(--ln);border-radius:13px}
+.card{box-shadow:0 4px 16px #0005}
+.card.nuevo{border-color:var(--ac);box-shadow:0 0 0 1px #e5262b66,0 4px 18px #0007}
+h1,h2{overflow-wrap:anywhere}
+h1{color:var(--ac)}
+h2{color:var(--fg)}
+button,input[type=text]{background:var(--bt);color:var(--fg);border-color:#31515a}
+button.primary{background:var(--ac);border-color:var(--ac);color:#fff}
+button:focus-visible,input:focus-visible{outline:3px solid #2fd6d0;outline-offset:2px}
+button:active{filter:brightness(1.16)}
+.info{background:#102b30;border:1px solid #23615f;color:#d8f5f1}
+.warn{background:#351719;border:1px solid #873036;color:#ffe5e5}
+.k.stable{background:var(--ok)}
+.k.restore{background:#55421d}
+#analysis{border-color:#23615f}
+#analysisOut{color:#d7e5e8}
+#net{color:var(--mut)}
+@media(prefers-reduced-motion:no-preference){button{transition:filter .12s,transform .12s}button:active{transform:scale(.99)}}
