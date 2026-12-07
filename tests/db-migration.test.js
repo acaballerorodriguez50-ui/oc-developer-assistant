@@ -70,7 +70,7 @@ function createVersionTwoDatabase(name) {
   });
 }
 
-test('la migración v2→v3 conserva datos antiguos y crea los dos almacenes de aprendizaje', async () => {
+test('la migración v2→v4 conserva datos antiguos y crea los dos almacenes de aprendizaje', async () => {
   await createVersionTwoDatabase(activeDb);
 
   const connection = await db.open();
@@ -93,7 +93,7 @@ test('la migración v2→v3 conserva datos antiguos y crea los dos almacenes de 
   assert.deepEqual(proposals, []);
 });
 
-test('los almacenes añadidos en v3 aceptan escrituras sin alterar los registros antiguos', async () => {
+test('los almacenes de aprendizaje aceptan escrituras sin alterar los registros antiguos', async () => {
   await createVersionTwoDatabase(activeDb);
   await db.open();
 
