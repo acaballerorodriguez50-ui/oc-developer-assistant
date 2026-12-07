@@ -36,7 +36,8 @@ addEventListener('popstate',e=>safe(async()=>{const s=e.state;if(busy){history.p
  if(s&&s.v==='work'&&s.id)await openProject(s.id,true);else await goHome()})());
 history.replaceState(null,'');
 async function renderWork(){const my=++seq,id=pid,ss=(await V.summaries()).find(x=>x.id===id);if(my!==seq||pid!==id)return;
- if(!ss){out('Ese proyecto ya no está disponible.');return goHome()}\n await refreshPatchFiles();clearPatchReview();
+ if(!ss){out('Ese proyecto ya no está disponible.');return goHome()}
+ await refreshPatchFiles();clearPatchReview();
  $('wname').textContent=ss.name;$('wsum').textContent=ss.versions?`${nver(ss.versions)} · ${narch(ss.files)} en la última`:'Aún no tiene versiones';
  $('wsum2').textContent=ss.last?'Última actividad: '+when(ss.last):'Todavía no hay nada guardado: toca «Añadir archivos» para guardar la primera versión.';
  const b=$('bk'),l=$('ls'),bs=await V.backupStatus(id),snaps=(await V.snaps(id)).reverse(),kinds=await Promise.all(snaps.map(V.kindOf));if(my!==seq||pid!==id)return;
@@ -92,7 +93,7 @@ $('patchPrepare').onclick=guard(async()=>{
  const oldText=new TextDecoder('utf-8',{fatal:true}).decode(original),newText=new TextDecoder('utf-8',{fatal:true}).decode(prepared.files[path]);
  const lines=V.lineDiff(oldText,newText);
  pendingPatch={pid:id,baseVersionId:base.id,prepared,path};
- $('patchDiff').textContent=lines?lines.slice(0,240).join('\\n'):'El cambio está preparado, pero el diff supera el límite de comparación.';
+ $('patchDiff').textContent=lines?lines.slice(0,240).join('\n'):'El cambio está preparado, pero el diff supera el límite de comparación.';
  $('patchMeta').textContent='Proyecto: '+$('wname').textContent+' · Archivo: '+path+' · Versión base: #'+base.n+' · '+prepared.summary[0].oldBytes+' → '+prepared.summary[0].newBytes+' bytes. Aún no se ha guardado.';
  $('patchReview').hidden=false;$('patchReview').scrollIntoView({block:'nearest'});
 });
