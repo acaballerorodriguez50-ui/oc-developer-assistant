@@ -399,3 +399,11 @@ La candidata `candidate/v0.3.0-clean` está revisada y probada en los escenarios
 ### Prueba de copia con proyecto incorrecto
 
 El caso de copia huérfana ahora altera también el campo `pid`, manteniendo una referencia `sid` del proyecto original. Se comprueba que el registro se detecta como inválido y no afecta la cobertura verificada.
+
+
+### Resultado CI — ejecución 112
+
+- Comprobación de sintaxis: superada.
+- Pruebas automatizadas Node: **32 superadas, 0 fallidas**.
+- Incluye el cambio de detección de instantáneas y copias huérfanas entre proyectos.
+- El autodiagnóstico de navegador con IndexedDB todavía requiere ejecución en Chrome Android.
