@@ -130,20 +130,43 @@ export async function findHistoricalLessons(projectId,issue={}){
  return(await rankLessons(projectId,issue)).filter(x=>['failed','superseded'].includes(x.status)).slice(0,5).map(compactRelated);
 }
 export async function ensureInitialLessons(){
- const key='RAPTOR-LEARN-001',existing=await db.all('lessons');if(existing.some(x=>x.sourceKey===key))return false;
- const now=stamp(),record={id:'raptor-learning-001-offline',sourceKey:key,scope:'reusable',projectId:null,status:'experimental',confidence:'moderate',
-  title:'Distinguir una sesión abierta de una apertura offline real',
-  summary:'Una página que sigue respondiendo tras perder internet no demuestra que pueda abrirse desde cero sin conexión.',
-  problem:'Comprobar el funcionamiento sin conexión de una PWA en Chrome para Android.',
-  observations:'En la prueba manual del 7 de diciembre de 2026, Raptor ya estaba abierto cuando se activó el modo avión. La página permaneció visible, no mostró error y sus botones siguieron respondiendo. La barra blanca de progreso de recarga se detuvo. El usuario observó el mismo comportamiento en dos páginas.',
-  hypotheses:'La sesión cargada pudo seguir ejecutándose desde la memoria del navegador. No se confirmó que la navegación se atendiera desde la caché del Service Worker.',
-  solution:'Separar las pruebas de continuidad de una sesión, recarga offline y apertura en frío. No afirmar que el modo offline está completo hasta probar la apertura en frío.',
-  tests:'Prueba manual: sesión previamente abierta sin conexión; controles siguieron respondiendo. Apertura en frío: pendiente.',
-  limitations:'No demuestra que Chrome pueda abrir la app desde cero sin internet, que todas las rutas estén en caché ni que todos los recursos estén disponibles.',
-  references:['Informe manual del usuario, 2026-12-07','docs/learning/lessons/LESSON-001-offline-observation.md'],verificationBlocked:true,verificationReason:'Falta comprobar una apertura en frío sin conexión',testRun:{executed:false,result:'not-run',date:'',environment:'Chrome Android',evidence:'Apertura en frío pendiente'},history:[{from:null,to:'experimental',at:now,note:'Observación inicial; apertura en frío pendiente'}],
-  tags:['offline','pwa','service-worker','chrome-android','cache','navigation'],createdAt:now,updatedAt:now,revision:1};
- await db.tx(['lessons'],async o=>{if(!await o.lessons.get(record.id))await o.lessons.add(record)});
- return true;
+ const existing=await db.all('lessons'),now=stamp();
+ const seeds=[
+  {id:'raptor-learning-001-offline',sourceKey:'RAPTOR-LEARN-001',scope:'reusable',projectId:null,status:'experimental',confidence:'moderate',
+   title:'Distinguir una sesión abierta de una apertura offline real',
+   summary:'Una página que sigue respondiendo tras perder internet no demuestra que pueda abrirse desde cero sin conexión.',
+   problem:'Comprobar el funcionamiento sin conexión de una PWA en Chrome para Android.',
+   observations:'En la prueba manual del 7 de diciembre de 2026, Raptor ya estaba abierto cuando se activó el modo avión. La página permaneció visible, no mostró error y sus botones siguieron respondiendo. La barra blanca de progreso de recarga se detuvo. El usuario observó el mismo comportamiento en dos páginas.',
+   hypotheses:'La sesión cargada pudo seguir ejecutándose desde la memoria del navegador. No se confirmó que la navegación se atendiera desde la caché del Service Worker.',
+   solution:'Separar las pruebas de continuidad de una sesión, recarga offline y apertura en frío. No afirmar que el modo offline está completo hasta probar la apertura en frío.',
+   tests:'Prueba manual: sesión previamente abierta sin conexión; controles siguieron respondiendo. Apertura en frío: pendiente.',
+   limitations:'No demuestra que Chrome pueda abrir la app desde cero sin internet, que todas las rutas estén en caché ni que todos los recursos estén disponibles.',
+   references:['Informe manual del usuario, 2026-12-07','docs/learning/lessons/LESSON-001-offline-observation.md'],
+   verificationBlocked:true,verificationReason:'Falta comprobar una apertura en frío sin conexión',
+   testRun:{executed:false,result:'not-run',date:'',environment:'Chrome Android',evidence:'Apertura en frío pendiente'},
+   history:[{from:null,to:'experimental',at:now,note:'Observación inicial; apertura en frío pendiente'}],
+   tags:['offline','pwa','service-worker','chrome-android','cache','navigation'],createdAt:now,updatedAt:now,revision:1,redactedFields:[]},
+  {id:'raptor-learning-004-date-validation',sourceKey:'RAPTOR-LEARN-004',scope:'reusable',projectId:null,status:'verified',confidence:'moderate',
+   title:'Investigar fallos de CI por fecha ISO con el dato real del fixture',
+   summary:'Una validación debe aceptar fechas ISO válidas y rechazar fechas inexistentes sin debilitar las pruebas.',
+   problem:'El primer CI de la nueva memoria de aprendizaje rechazó una fecha ISO válida en saveLesson.',
+   observations:'La primera ejecución falló en cuatro pruebas por la validación de fecha. Se inspeccionaron los logs y el fixture; después de sustituir la validación por parseo de calendario y conversión de vuelta a ISO, la suite completa pasó.',
+   hypotheses:'La validación anterior no aceptaba el dato válido en el entorno de prueba. No se atribuye una causa más específica sin evidencia.',
+   solution:'Validar longitud y separadores, comprobar Date.parse y comparar la conversión a ISO con el valor original. Mantener pruebas para fechas válidas e inexistentes.',
+   tests:'GitHub Actions: 48/48 pruebas superadas; ejecución 47878386591, commit d1dd5f8429eecfc7d61a651f104be38a20cf6ee2.',
+   limitations:'CI usa IndexedDB simulado para Node. La fecha, el entorno y la referencia de ejecución son datos registrados; no constituyen una firma criptográfica ni validan la app en Android.',
+   references:['https://github.com/acaballerorodriguez50-ui/oc-developer-assistant/actions/runs/47878386591','docs/learning/lessons/LESSON-004-ci-date-validation.md'],
+   verificationBlocked:false,verificationReason:'',
+   testRun:{executed:true,result:'passed',date:'2026-12-07',environment:'GitHub Actions · Node.js · fake-indexeddb',evidence:'48/48 pruebas superadas; run 47878386591; commit d1dd5f8429eecfc7d61a651f104be38a20cf6ee2'},
+   history:[{from:null,to:'verified',at:now,note:'CI ejecutada: 48/48 pruebas superadas'}],
+   tags:['date-validation','iso-date','javascript','node','github-actions','testing'],createdAt:now,updatedAt:now,revision:1,redactedFields:[]}
+ ];
+ let added=false;
+ for(const record of seeds){
+  if(existing.some(x=>x.sourceKey===record.sourceKey))continue;
+  await db.tx(['lessons'],async o=>{const rows=await o.lessons.all();checkCapacity(rows,null,MAX_LESSONS,MAX_PROJECT_RECORDS);if(!await o.lessons.get(record.id)){await o.lessons.add(record);added=true}});
+ }
+ return added;
 }
 export async function proposeFromIssue(projectId,versionId,issue){
  const g=guidanceForIssue(issue),related=await findRelevantLessons(projectId,issue),historical=await findHistoricalLessons(projectId,issue),title='Revisar: '+String(issue?.code||'hallazgo').slice(0,120),problem=[issue?.path,issue?.line?'línea '+issue.line:null,issue?.detail||issue?.code].filter(Boolean).join(' · ');
