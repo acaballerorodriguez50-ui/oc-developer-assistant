@@ -60,7 +60,7 @@ Revisar especialmente:
 
 GitHub Actions ha completado con éxito:
 - comprobación de sintaxis JavaScript;
-- pruebas automatizadas Node: 48 pasadas, 0 fallidas (incluye `tests/learning.test.js` y `tests/patch-flow.test.js`).
+- pruebas automatizadas Node: 50 pasadas, 0 fallidas (incluye `tests/learning.test.js` y `tests/patch-flow.test.js`).
 
 El autodiagnóstico del navegador contiene pruebas nuevas para:
 - aislamiento de lecciones;
