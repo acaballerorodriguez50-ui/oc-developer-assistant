@@ -7,7 +7,7 @@
 body{background:var(--bg);color:var(--fg);max-width:720px}
 header{display:flex;align-items:center;gap:10px;margin:4px 0 14px}
 header h1{color:var(--fg);font-size:22px;letter-spacing:.2px;margin:0}
-header h1::before{content:"R";display:inline-grid;place-items:center;width:30px;height:30px;border:2px solid var(--ac);border-radius:9px;color:var(--ac);font-size:18px;font-weight:900;margin-right:10px;transform:skewY(-8deg)}
+header h1::before{content:"";display:inline-block;width:34px;height:34px;margin-right:10px;vertical-align:middle;background:url("raptor-mark.svg") center/contain no-repeat}
 header small{display:block;color:var(--mut)}
 section,.card,details{background:var(--pn);border:1px solid var(--ln);border-radius:13px}
 .card{box-shadow:0 4px 16px #0005}
