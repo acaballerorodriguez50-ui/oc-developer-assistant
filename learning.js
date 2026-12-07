@@ -40,6 +40,12 @@ export async function saveLesson(input={}){
  const sourceInput=input.source&&typeof input.source==='object'?input.source:{};
  const sourceType=SOURCE_TYPES.has(sourceInput.type)?sourceInput.type:(author==='user'?'manual':author==='raptor'?'patch-accept':author==='imported'?'import':'unknown');
  const source={type:sourceType,ref:text(sourceInput.ref||'',300,'Referencia de procedencia'),context:text(sourceInput.context||'',500,'Contexto de procedencia')};
+ if(source.type==='patch-accept'&&!source.ref)throw Error('Una procedencia patch-accept necesita la referencia de la versión resultante');
+ if(author==='raptor-generated'&&source.type==='patch-accept'){
+  const field=name=>source.context.match(new RegExp('(?:^|;)\\s*'+name+'\\s*=([^;]+)'))?.[1]?.trim()||'';
+  const baseVersionId=field('baseVersionId'),baseVersionNumber=field('baseVersionNumber'),resultVersionId=field('resultVersionId'),file=field('file'),patchFingerprint=field('patchFingerprint');
+  if(!baseVersionId||!/^\d+$/.test(baseVersionNumber)||Number(baseVersionNumber)<1||!resultVersionId||resultVersionId!==source.ref||!file||!/^[a-f0-9]{64}$/i.test(patchFingerprint))throw Error('Una lección patch-accept generada por Raptor necesita versión base, número base, versión resultante coincidente, archivo y huella SHA-256 válidos');
+ }
  if(status==='verified'&&input.verifiedBy==='raptor')throw Error('Raptor no ejecuta pruebas funcionales; no puede atribuirse la verificación a sí mismo');
  const verifiedBy=status==='verified'?(VERIFIERS.has(input.verifiedBy)&&input.verifiedBy!=='raptor'?input.verifiedBy:'user'):null;
  if(status==='verified'&&verifiedBy==='unknown')throw Error('Una lección nueva no puede verificarse sin indicar quién aportó la verificación');
