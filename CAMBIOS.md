@@ -129,3 +129,11 @@ Aplicada en la rama candidata `candidate/v0.3.0-clean`, sin modificar `main`:
 - **Compatibilidad:** se mantienen nombres habituales, subcarpetas, acentos y emoji. La regla se aplica tanto al guardar archivos como al importar ZIP.
 - **Pruebas:** se añadieron pruebas automatizadas para nombres reservados, rutas anidadas, caracteres prohibidos y nombres Unicode portables.
 - **Límite:** no se ha probado la extracción con todas las versiones de Windows, Android ni gestores ZIP externos; la validación reduce incompatibilidades conocidas, no garantiza compatibilidad universal.
+
+
+## Vistas coherentes después de guardar o restaurar
+
+- **Problema real:** el explorador y el análisis podían permanecer visibles después de crear una versión nueva dentro del mismo proyecto. Sus resultados correspondían a la versión anterior y podían confundirse con el estado actual.
+- **Cambio:** cada actualización de la pantalla de trabajo oculta y limpia el explorador y el análisis antes de volver a mostrar el resumen del proyecto.
+- **Alcance:** no borra ni modifica archivos guardados; solo descarta vistas temporales que deben volver a consultarse sobre la versión actual.
+- **Verificación pendiente:** confirmar este comportamiento en Chrome Android al añadir archivos, restaurar una versión y volver a abrir el explorador y el análisis.
