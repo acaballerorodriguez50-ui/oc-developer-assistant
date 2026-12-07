@@ -373,3 +373,12 @@ La candidata `candidate/v0.3.0-clean` está revisada y probada en los escenarios
 - Archivo: `tests/vcs-metadata.test.js`.
 - **Ocho casos** prueban el validador directamente con Node, sin navegador ni datos reales.
 - La ejecución de CI de la nueva versión debe confirmar el recuento total actualizado. Las pruebas de IndexedDB y de la interfaz siguen requiriendo el autodiagnóstico del navegador.
+
+
+### Resultado CI — ejecución 98
+
+- Commit probado: `89bf1bead5f346d924aa5cd243a3f9ab557d4e76`.
+- Comprobación de sintaxis JavaScript: superada.
+- Pruebas automatizadas Node: **32 superadas, 0 fallidas**.
+- Las ocho pruebas nuevas del validador de instantáneas se ejecutaron correctamente.
+- Esta CI no sustituye las pruebas de IndexedDB, interfaz y Service Worker en Chrome Android.
