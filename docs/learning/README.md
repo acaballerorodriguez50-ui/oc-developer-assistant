@@ -110,7 +110,8 @@ La rama de aprendizaje ya incorpora:
 - Detección de propuestas repetidas para la misma señal y versión.
 - Estados de autorización con transiciones restringidas. `approved-for-preparation` solo autoriza preparar un cambio; no autoriza aplicarlo.
 - Panel móvil para registrar experiencias, consultar lecciones y revisar propuestas.
-- Al aceptar un cambio de texto, Raptor registra una lección experimental con el historial y la comprobación de integridad; no la marca como verificada porque todavía faltan pruebas funcionales.
+- Al aceptar un cambio de texto, Raptor registra una lección experimental con el historial y la comprobación de integridad; bloquea su verificación hasta que existan pruebas funcionales del proyecto.
+- La primera observación offline también queda bloqueada para verificación mientras no se complete la apertura en frío.
 - Copia manual de una consulta técnica para DeepSeek o Claude. No hay envío automático ni acceso remoto a los archivos.
 - Nuevas comprobaciones del autodiagnóstico para separación de conocimientos, verificación con pruebas, transiciones de propuestas y migración v2→v3.
 
