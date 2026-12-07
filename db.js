@@ -1,6 +1,6 @@
 // IndexedDB v2. Migración v1→v2 conserva todos los datos. Sin API de borrado de datos del usuario:
 // drop()/dropTemp() solo funcionan sobre bases temporales del autodiagnóstico (prefijo TEMP).
-export const TEMP='oc-selftest-',VERSION=2;
+export const TEMP='oc-selftest-',VERSION=3;
 let name='oc-assistant',_db=null,failAt=0;
 const instanceToken=Symbol('oc-db-instance');
 export const instanceId=()=>instanceToken;
@@ -18,7 +18,8 @@ export const open=()=>{if(_db)return _db;
   try{r=indexedDB.open(name,VERSION)}catch(e){return fail(e)}
   r.onupgradeneeded=e=>{const d=r.result,o=e.oldVersion;
    if(o<1){d.createObjectStore('projects',{keyPath:'id'});d.createObjectStore('snaps',{keyPath:'id'}).createIndex('p','pid');d.createObjectStore('blobs');d.createObjectStore('log',{autoIncrement:true})}
-   if(o<2){d.createObjectStore('marks',{keyPath:'id'});d.createObjectStore('backups',{keyPath:'id'});d.createObjectStore('meta',{keyPath:'k'})}};
+   if(o<2){d.createObjectStore('marks',{keyPath:'id'});d.createObjectStore('backups',{keyPath:'id'});d.createObjectStore('meta',{keyPath:'k'})}
+   if(o<3){d.createObjectStore('lessons',{keyPath:'id'});d.createObjectStore('proposals',{keyPath:'id'})}};
   r.onsuccess=()=>{const c=r.result;
    if(settled){c.close();return} // la apertura ya se dio por fallida (p. ej. estuvo bloqueada): no dejar una conexión abierta
    c.onversionchange=()=>{c.close();if(_db===p)_db=null};c.onclose=()=>{if(_db===p)_db=null};settled=true;clearTimeout(timer);res(c)};
