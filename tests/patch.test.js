@@ -36,8 +36,10 @@ test('rechaza archivos modificados desde que se creó la propuesta', async () =>
 
 test('rechaza fragmentos inexistentes o ambiguos', async () => {
   const original=file('same same');
-  await assert.rejects(()=>preparePatch(snapshot,{'a.txt':original},await proposal('a.txt',original,'missing','x')),/No se encontró/);
-  await assert.rejects(()=>preparePatch(snapshot,{'a.txt':original},await proposal('a.txt',original,'same','x')),/más de una vez/);
+  const missing=await proposal('a.txt',original,'missing','x');
+  const ambiguous=await proposal('a.txt',original,'same','x');
+  await assert.rejects(()=>preparePatch(snapshot,{'a.txt':original},missing),/No se encontró/);
+  await assert.rejects(()=>preparePatch(snapshot,{'a.txt':original},ambiguous),/más de una vez/);
 });
 
 test('rechaza rutas peligrosas y archivos binarios', async () => {
@@ -45,7 +47,8 @@ test('rechaza rutas peligrosas y archivos binarios', async () => {
   const bad=await proposal('../secret.txt',original,'hello','hi');
   await assert.rejects(()=>preparePatch(snapshot,{'../secret.txt':original},bad));
   const binary=Uint8Array.from([0,255,0]);
-  await assert.rejects(()=>preparePatch(snapshot,{'image.png':binary},await proposal('image.png',binary,'x','y')),/binario/);
+  const binaryProposal=await proposal('image.png',binary,'x','y');
+  await assert.rejects(()=>preparePatch(snapshot,{'image.png':binary},binaryProposal),/binario/);
 });
 
 test('rechaza propuestas duplicadas y operaciones vacías', async () => {
@@ -53,5 +56,6 @@ test('rechaza propuestas duplicadas y operaciones vacías', async () => {
   const p=await proposal('a.txt',original,'hello','hi');
   p.changes.push(p.changes[0]);
   await assert.rejects(()=>preparePatch(snapshot,{'a.txt':original},p),/repite el archivo/);
-  await assert.rejects(()=>preparePatch(snapshot,{'a.txt':original},{baseVersionId:snapshot.id,changes:[{path:'a.txt',expectedHash:await sha(original),operations:[]}]}),/Operaciones/);
+  const empty={baseVersionId:snapshot.id,changes:[{path:'a.txt',expectedHash:await sha(original),operations:[]}]};
+  await assert.rejects(()=>preparePatch(snapshot,{'a.txt':original},empty),/Operaciones/);
 });
