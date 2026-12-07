@@ -98,13 +98,13 @@ test('dos transiciones incompatibles simultáneas de una propuesta: solo una se 
  const p=await createProposal({projectId:'project-race',title:'Carrera',problem:'Dos pestañas',evidence:'Estado inicial',recommendation:'Revisar'});
  const results=await Promise.allSettled([
   updateProposalStatus(p.id,'approved-for-preparation','Aprobación'),
-  updateProposalStatus(p.id,'rejected','Rechazo')
+  updateProposalStatus(p.id,'approved-for-preparation','Aprobación duplicada')
  ]);
  const passed=results.filter(x=>x.status==='fulfilled'),failed=results.filter(x=>x.status==='rejected');
  assert.equal(passed.length,1,'solo una transición incompatible debe confirmarse');
  assert.equal(failed.length,1,'la transición que llega después debe rechazarse');
  const current=(await listProposals('project-race'))[0];
- assert.ok(['approved-for-preparation','rejected'].includes(current.status));
+ assert.equal(current.status,'approved-for-preparation');
  assert.equal(current.history.length,2);
  assert.equal(current.revision,2);
 });
