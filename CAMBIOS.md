@@ -154,3 +154,12 @@ Aplicada en la rama candidata `candidate/v0.3.0-clean`, sin modificar `main`:
 - **Alcance:** solo cambia la explicación del error; no modifica el mecanismo de protección ni reintenta automáticamente una operación rechazada.
 
 - **Ajuste adicional de portabilidad:** también se rechazan `CONIN$` y `CONOUT$`, nombres especiales de consola de Windows. Se añadieron a la batería automatizada.
+
+
+## Validación estructural de instantáneas antes de leer o restaurar
+
+- **Riesgo detectado:** la lectura verificaba el hash del árbol y los bytes de cada archivo, pero dependía de que la estructura del árbol ya tuviera forma válida. Una instantánea dañada podía contener metadatos inconsistentes, una ruta no portable o una huella que no tuviera formato SHA-256.
+- **Cambio:** antes de acceder a los blobs, `read` valida la relación entre identificador, proyecto y número de versión; exige un árbol de archivos de tipo objeto, no vacío y dentro del límite; valida cada ruta, las colisiones de nombres y el formato de cada huella; y después conserva las comprobaciones de hash del árbol y de los bytes.
+- **Protección:** como `restore` lee y verifica tanto la versión elegida como la versión actual antes de escribir, una instantánea con estructura inválida se rechaza antes de iniciar la restauración.
+- **Pruebas añadidas al autodiagnóstico del navegador:** huella inválida y ruta peligrosa dentro de una instantánea. Estas pruebas están incorporadas, pero todavía no se han ejecutado en el teléfono.
+- **Caché:** actualizada a `oc-dev-0.3.0-r20`.
