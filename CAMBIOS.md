@@ -224,3 +224,9 @@ Aplicada en la rama candidata `candidate/v0.3.0-clean`, sin modificar `main`:
 - **Problema:** una instantánea podía tener un ID con el prefijo de un proyecto, pero el campo `pid` apuntar a otro proyecto o a uno inexistente. Al agrupar solo por `pid`, el registro quedaba invisible en el resumen del proyecto al que su ID parecía pertenecer.
 - **Cambio:** los resúmenes consideran tanto el campo `pid` como el prefijo del ID de la versión. Si discrepan, el validador la marca como incoherente para los proyectos implicados; no la cuenta como versión válida ni modifica datos.
 - **Caché:** actualizada a `oc-dev-0.3.0-r28`.
+
+
+### Referencias de copia con proyecto incorrecto
+
+El recuento de registros de copia también busca referencias por el prefijo del identificador de versión. Si el campo `pid` fue alterado pero `sid` o `id` todavía señalan al proyecto original, el registro se cuenta como incoherente en vez de desaparecer silenciosamente del diagnóstico.
+- **Caché:** actualizada a `oc-dev-0.3.0-r29`.
