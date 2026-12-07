@@ -17,6 +17,12 @@ export async function initLearningPanel({projectId,versionId}={}){
  const root=document.getElementById('learningPanel');if(!root)return;
  root.replaceChildren();
  const head=el('div','learning-head');head.append(el('h3','','Aprendizaje de Raptor'),el('p','hint','Experiencias y propuestas locales. No se envían a otros servicios ni se incluyen en los ZIP de proyectos todavía.'));root.append(head);
+ const transitions=el('details','learning-transitions');transitions.append(el('summary','','Reglas de estados de propuestas'));
+ transitions.append(el('p','','Propuesta → Autorizada para preparar o Rechazada.'));
+ transitions.append(el('p','','Autorizada para preparar → Cambio preparado o Rechazada.'));
+ transitions.append(el('p','','Cambio preparado → Validada o Fallida.'));
+ transitions.append(el('p','','Validada, Rechazada y Fallida son estados finales. Autorizar preparar no aplica cambios al proyecto.'));
+ root.append(transitions);
  const actions=el('div','learning-actions');
  const form=el('form','learning-form');form.hidden=true;
  const lessons=el('section','learning-results');lessons.id='learningLessons';
