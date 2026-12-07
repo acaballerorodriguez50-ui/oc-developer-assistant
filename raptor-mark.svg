@@ -1,9 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-<rect x="18" y="18" width="476" height="476" rx="112" fill="#07090b" stroke="#e5262b" stroke-width="18"/>
-<path fill="#e5262b" d="M105 382c22-38 39-74 48-111 8-34 7-66 22-94 19-37 57-65 103-73 37-7 76 1 108 20l68 43-78 16 62 44-72 29-54 4c-19 29-47 50-81 61l-24 76-52-3-16-37-34 25z"/>
-<path fill="#07090b" d="M163 272c26-16 52-25 79-28 29-3 58 2 86 13-25 25-57 40-93 43-26 2-50-7-72-28z"/>
-<path fill="#2fd6d0" d="M287 191c15-11 35-11 49 0-14 14-34 16-49 0z"/>
-<circle cx="310" cy="191" r="7" fill="#07090b"/>
-<path fill="#e8eff1" d="M354 286l-14 24-8-22zm-37 7-13 22-9-23z"/>
-<path d="M158 359c42 19 89 20 134 2" fill="none" stroke="#07090b" stroke-width="14" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Raptor Engine">
+  <path d="M104 20h304l84 84v304l-84 84H104l-84-84V104z" fill="#090b0d" stroke="#e33442" stroke-width="16" stroke-linejoin="bevel"/>
+  <path d="M145 385V127h164c81 0 124 39 124 105 0 53-28 88-80 103l83 50h-99l-69-46h-37v46z" fill="#e33442"/>
+  <path d="M231 201v69h72c31 0 46-12 46-35s-15-34-46-34z" fill="#090b0d"/>
+  <path d="M251 306l-43 54h-63l38-54z" fill="#e33442"/>
+  <path d="M300 302l55 83h-69l-42-58z" fill="#e33442"/>
+  <path d="M278 224h47l-27 18h-20z" fill="#36d6b0"/>
+  <path d="M94 256h34M384 256h34" stroke="#36d6b0" stroke-width="8" stroke-linecap="square"/>
 </svg>
