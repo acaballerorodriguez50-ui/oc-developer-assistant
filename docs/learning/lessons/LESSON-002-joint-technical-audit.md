@@ -27,7 +27,9 @@ Estas retractaciones deben conservarse como historial de auditoría, no borrarse
 
 DeepSeek informó que `patchReject` no está envuelto en `guard()` y que podría limpiar la propuesta mientras una aceptación ya iniciada continúa hasta guardar el cambio.
 
-**Estado de este hallazgo: pendiente de resolver.** En una inspección anterior de ChatGPT se observó una comprobación explícita de `busy` en `patchReject`. La ausencia de `guard()` no demuestra por sí sola ausencia de protección. Antes de clasificarlo como vulnerabilidad hay que comprobar la función exacta de la misma revisión, reconstruir el orden de ejecución y reproducir el caso. No modificar código hasta resolver esta discrepancia.
+**Resultado de la inspección de la rama:** `patchAccept` sí está envuelto en `guard()`, que establece `busy=true` de forma síncrona antes de su primer `await`. `patchReject` comprueba `busy` antes de limpiar la propuesta y se detiene si una aceptación ya comenzó. Si el rechazo ocurre primero, limpia `pendingPatch` y la aceptación posterior no encuentra una propuesta. Por tanto, la ausencia de `guard()` en el botón de rechazo no demuestra por sí sola una carrera; la protección explícita observada parece cubrir el orden de eventos descrito.
+
+**Estado:** no se ha confirmado un defecto en el código inspeccionado. Mantener como comprobación manual pendiente en la interfaz real, sin cambiar la función solo para añadir un wrapper redundante.
 
 ### B. Filtrado de lecciones por estado
 
