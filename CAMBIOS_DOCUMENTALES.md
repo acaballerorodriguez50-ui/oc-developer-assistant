@@ -64,3 +64,13 @@ Fecha: 2026-12-07
 - La implementación debe permanecer acotada: sin rediseños adicionales, funciones nuevas innecesarias, dependencias externas ni pulido estético infinito. Se priorizan estructura existente, legibilidad, controles táctiles y rendimiento.
 - Esta aprobación es exclusivamente visual/conceptual. No constituye aprobación de la integración funcional, de la rama candidata, de la PWA ni del Pull Request para fusionar.
 - Se mantienen pendientes las pruebas de humo, regresión, Android y funcionamiento offline, así como la validación final de DeepSeek.
+
+
+## Verificación de usabilidad solicitada por Dirección Técnica — 2026-12-07
+
+- Se revisó `raptor.css`: botones base con `min-height:48px`; se añadió `min-width:44px` a todos los botones para asegurar el objetivo táctil mínimo sin rediseño visual.
+- Estados de visibilidad: `[hidden]{display:none!important}` y `#msgs[hidden]` conservan el comportamiento del atributo HTML `hidden`; no se encontraron reglas para `.active` que interfieran con clases lógicas. La única declaración `!important` protege el estado `hidden`.
+- Contraste calculado WCAG: Plata técnica `#B5BEC4` sobre Grafito `#171D20` = 9.02:1; texto secundario (rgba(181,190,196,.78) sobre Grafito, color compuesto aproximado `#90999E`) = 5.87:1. Ambos superan AA para texto normal (4.5:1).
+- El Service Worker incluye `raptor.css` y `raptor-mark.svg` en la lista de precarga. La inspección del código confirma que los recursos se agregan al caché durante instalación; esto no sustituye la prueba real en modo avión.
+- No se han ejecutado todavía las pruebas en Galaxy A05, Chrome Android, modo avión ni regresión funcional con persistencia. No se afirma éxito en esas pruebas.
+- Workflow disponible: `.github/workflows/raptor-checks.yml` ejecuta `npm run check` y `npm test` en push a ramas `work/**` / `candidate/**` y en PR hacia `main`. La última ejecución del commit candidato debe consultarse por SHA; no se declara CI superada sin evidencia.
