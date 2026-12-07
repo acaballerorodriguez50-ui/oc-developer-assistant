@@ -148,5 +148,5 @@ export async function summaries(){const ps=await projects(),all=await db.all('sn
  for(const s of all){if(!s||typeof s.pid!=='string')continue;let a=by.get(s.pid);if(!a)by.set(s.pid,a=[]);a.push(s)}
  const out=[];
  for(const p of ps){const l=(by.get(p.id)||[]).sort((a,b)=>(Number.isSafeInteger(a?.n)?a.n:Number.MAX_SAFE_INTEGER)-(Number.isSafeInteger(b?.n)?b.n:Number.MAX_SAFE_INTEGER)),checked=await Promise.all(l.map(async s=>({s,check:await inspectSnapshot(s,p.id,true)}))),good=checked.filter(x=>x.check.ok),h=good[good.length-1];
-  out.push({id:p.id,name:typeof p.name==='string'&&p.name.trim()?p.name:'Sin nombre',created:Number.isFinite(p.created)?p.created:null,versions:good.length,invalidVersions:checked.length-good.length,files:h?h.check.files:0,last:h&&Number.isFinite(h.s.ts)?h.s.ts:null})}
+  out.push({id:p.id,invalidProject:typeof p.id!=='string'||!p.id.trim(),name:typeof p.name==='string'&&p.name.trim()?p.name:'Sin nombre',created:Number.isFinite(p.created)?p.created:null,versions:good.length,invalidVersions:checked.length-good.length,files:h?h.check.files:0,last:h&&Number.isFinite(h.s.ts)?h.s.ts:null})}
  return out.sort((a,b)=>(b.last||b.created||0)-(a.last||a.created||0))}
