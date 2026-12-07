@@ -233,7 +233,7 @@ export async function run(opts={}){const r=[],add=(n,s,d='')=>r.push([n,s,d]);
   });
   await T('Aprendizaje: compara contexto y no comparte lecciones privadas de otros proyectos',async()=>{
    const A=(await V.newProject('Contexto A')).id,B=(await V.newProject('Contexto B')).id;
-   const shared=await saveLesson({scope:'reusable',title:'Eval JavaScript',tags:['eval','js'],status:'verified',tests:'Prueba documentada'});
+   const shared=await saveLesson({scope:'reusable',title:'Eval JavaScript',tags:['eval','js'],status:'verified',observations:'Se reprodujo el caso de uso.',tests:'Prueba documentada'});
    const local=await saveLesson({scope:'project',projectId:A,title:'Eval local',tags:['eval','js']});
    await saveLesson({scope:'project',projectId:B,title:'Privada B',tags:['eval','js']});
    const found=await findRelevantLessons(A,{code:'Eval',path:'src/app.js'});
@@ -241,16 +241,22 @@ export async function run(opts={}){const r=[],add=(n,s,d='')=>r.push([n,s,d]);
   });
   await X('Aprendizaje: no permite verificar una lección sin pruebas',()=>saveLesson({scope:'reusable',title:'Sin pruebas',status:'verified'}),/Pruebas/);
   await T('Aprendizaje: una lección experimental solo se verifica con pruebas registradas',async()=>{
-   const LP=(await V.newProject('Verificación de lección')).id,one=await saveLesson({scope:'project',projectId:LP,title:'Prueba registrada',tests:'Autodiagnóstico: 5/5 pruebas relevantes superadas'});
+   const LP=(await V.newProject('Verificación de lección')).id,one=await saveLesson({scope:'project',projectId:LP,title:'Prueba registrada',observations:'Se repitió el caso de prueba y se observó el resultado esperado.',tests:'Autodiagnóstico: 5/5 pruebas relevantes superadas'});
    const done=await updateLessonState(one.id,'verified');
    return done.status==='verified'&&done.revision===2&&done.tests.includes('5/5')
   });
   await T('Propuestas: autorizar preparación no aplica cambios y conserva la transición',async()=>{
-   const LP=(await V.newProject('Propuesta')).id,one=await createProposal({projectId:LP,title:'Revisar JSON',problem:'config.json inválido',recommendation:'Revisar sintaxis',tests:'Volver a analizar'});
+   const LP=(await V.newProject('Propuesta')).id,one=await createProposal({projectId:LP,title:'Revisar JSON',problem:'config.json inválido',evidence:'El analizador marcó JSON inválido.',recommendation:'Revisar sintaxis',tests:'Volver a analizar'});
    const approved=await updateProposalStatus(one.id,'approved-for-preparation','Solo autorización para preparar');
    let blocked=false;try{await updateProposalStatus(one.id,'validated')}catch(e){blocked=/Transición no permitida/.test(e.message)}
    const list=await listProposals(LP);
    return approved.status==='approved-for-preparation'&&blocked&&list.length===1&&list[0].status===approved.status
+  });
+  await T('Aprendizaje: conserva el historial y no permite reescribir una lección fallida como verificada',async()=>{
+   const LP=(await V.newProject('Historial aprendizaje')).id,one=await saveLesson({scope:'project',projectId:LP,title:'Lección con fallo',observations:'El caso no produjo el resultado esperado.',tests:'Prueba inicial fallida'});
+   const failed=await updateLessonState(one.id,'failed'),history=failed.history.length;let blocked=false;
+   try{await updateLessonState(one.id,'verified','Nueva prueba')}catch(e){blocked=/Cambio de estado no permitido/.test(e.message)}
+   return failed.status==='failed'&&history===2&&blocked&&(await listLessons(LP)).find(x=>x.id===one.id).status==='failed'
   });
   await T('Propuestas: el analizador genera sugerencias prudentes y evita duplicarlas',async()=>{
    const LP=(await V.newProject('Propuesta heurística')).id,issue={code:'Eval',path:'src/app.js',line:4,detail:'Se encontró eval()'};
