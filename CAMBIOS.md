@@ -137,3 +137,11 @@ Aplicada en la rama candidata `candidate/v0.3.0-clean`, sin modificar `main`:
 - **Cambio:** cada actualización de la pantalla de trabajo oculta y limpia el explorador y el análisis antes de volver a mostrar el resumen del proyecto.
 - **Alcance:** no borra ni modifica archivos guardados; solo descarta vistas temporales que deben volver a consultarse sobre la versión actual.
 - **Verificación pendiente:** confirmar este comportamiento en Chrome Android al añadir archivos, restaurar una versión y volver a abrir el explorador y el análisis.
+
+
+## Recuperación ZIP: fijar la versión al iniciar la operación
+
+- **Riesgo detectado:** la interfaz esperaba a que el navegador leyera el archivo ZIP antes de capturar la versión actual del proyecto. Si otra pestaña guardaba durante esa lectura, la importación podía tomar esa versión nueva como base y reemplazarla sin detectar que el proyecto había cambiado desde que se inició la recuperación.
+- **Cambio:** la interfaz captura ahora el identificador de la última versión antes de leer los bytes del ZIP y lo entrega a `importZip`. La comprobación compare-and-swap dentro de la transacción impide confirmar la importación si otra pestaña guardó entretanto.
+- **Resultado esperado:** ante una modificación concurrente, la importación se rechaza íntegramente y el usuario debe revisar el proyecto y repetirla. No se combina automáticamente ni se sobrescribe el trabajo nuevo.
+- **Verificación pendiente:** la función tiene prueba automatizada de rechazo con una base obsoleta; falta repetir el flujo completo desde la interfaz en Chrome Android y comprobar el mensaje mostrado.
