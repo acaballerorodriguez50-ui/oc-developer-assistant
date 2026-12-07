@@ -40,7 +40,7 @@ La función `findRelevantLessons()` excluye `failed` y `superseded`. La función
 
 **Endurecimiento recomendado:** usar una lista positiva explícita (`experimental` y `verified`) en la consulta de recomendaciones, para que un estado futuro o desconocido no se recomiende por accidente.
 
-La transición a `superseded` actualmente no exige un campo estructurado `supersededBy`. El historial de cambios se limita a las últimas 20 entradas; no cumple todavía una política append-only ilimitada.
+La transición a `superseded` debe exigir `supersededBy`; el historial debe conservar todas las transiciones y no truncar automáticamente entradas.
 
 ### 3. Estados de propuestas
 
@@ -69,7 +69,7 @@ En `learning.js` se observaron estos límites:
 
 Hay una función de redacción de secretos que reconoce ciertos formatos de claves privadas, tokens y credenciales. También guarda nombres de campos afectados en `redactedFields`. No equivale a la política más amplia propuesta por DeepSeek: no se observó un registro detallado de patrón y cantidad, ni cobertura demostrada de correos, IP o rutas personales.
 
-La validación de `verified` exige observaciones y pruebas documentadas, pero no exige una referencia estructurada a una ejecución de pruebas real. Los campos actuales no constituyen todavía un esquema completo de procedencia y evidencia.
+La validación de `verified` exige observaciones, pruebas descritas y un registro estructurado de ejecución real con resultado, fecha, entorno y evidencia. Los campos actuales no constituyen todavía un esquema completo de procedencia y evidencia.
 
 ### 6. Pruebas existentes revisadas
 
