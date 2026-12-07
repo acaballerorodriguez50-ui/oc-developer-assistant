@@ -3,81 +3,91 @@ import { beforeEach, afterEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as db from '../db.js';
 import {
-  saveLesson,
-  findRelevantLessons,
-  findHistoricalLessons,
-  createProposal,
-  listProposals
+ saveLesson,listLessons,updateLessonState,createProposal,listProposals,
+ updateProposalStatus,proposeFromIssue,findRelevantLessons,findHistoricalLessons,
+ ensureInitialLessons
 } from '../learning.js';
 
-beforeEach(() => {
-  db.use(db.TEMP + crypto.randomUUID());
+let activeDb;
+beforeEach(async()=>{await db.close();activeDb=db.TEMP+crypto.randomUUID().replaceAll('-','');db.use(activeDb)});
+afterEach(async()=>{await db.close();await db.dropTemp(activeDb);db.use('oc-assistant')});
+
+const executed={executed:true,result:'passed',date:'2026-12-07',environment:'Node / fake-indexeddb',evidence:'Prueba automatizada aislada superada'};
+const projectLesson=(projectId,title,extra={})=>saveLesson({scope:'project',projectId,title,observations:'Observación documentada',tests:'Prueba descrita',...extra});
+
+test('separa lecciones privadas y reutilizables entre proyectos',async()=>{
+ const local=await projectLesson('project-A','Privada A');
+ const shared=await saveLesson({scope:'reusable',title:'Compartida'});
+ const a=await listLessons('project-A'),b=await listLessons('project-B');
+ assert.ok(a.some(x=>x.id===local.id));assert.ok(a.some(x=>x.id===shared.id));
+ assert.ok(!b.some(x=>x.id===local.id));assert.ok(b.some(x=>x.id===shared.id));
 });
 
-afterEach(async () => {
-  await db.drop();
+test('exige ejecución real, fecha, entorno y evidencia para crear una lección verificada',async()=>{
+ await assert.rejects(saveLesson({scope:'reusable',title:'Sin evidencia',status:'verified',observations:'Dato',tests:'Pruebas'}),/pruebas ejecutadas/i);
+ const verified=await saveLesson({scope:'reusable',title:'Verificada',status:'verified',observations:'Observación',tests:'Prueba',testRun:executed});
+ assert.equal(verified.status,'verified');assert.equal(verified.testRun.executed,true);
+ await assert.rejects(saveLesson({scope:'reusable',title:'Fecha ausente',status:'verified',observations:'Obs',tests:'Prueba',testRun:{...executed,date:''}}),/fecha/i);
 });
 
-const lesson = (projectId, status, title) => saveLesson({
-  scope: 'project',
-  projectId,
-  status,
-  title,
-  summary: title,
-  observations: 'Observación documentada para la prueba',
-  tests: 'Prueba documentada para la prueba',
-  testRun: { executed: true, result: 'passed', date: '2026-12-07', environment: 'Fixture aislado de fake-indexeddb', evidence: 'Dato sintético de prueba para validar el filtro de estados' },
-  tags: ['offline']
+test('conserva fallos y bloquea la transición directa de fallida a verificada',async()=>{
+ const one=await projectLesson('project-A','Experiencia');
+ const failed=await updateLessonState(one.id,'failed');
+ assert.equal(failed.status,'failed');assert.equal(failed.history.length,2);
+ await assert.rejects(updateLessonState(one.id,'verified','Nueva prueba'),/Cambio de estado no permitido/);
+ assert.equal((await listLessons('project-A')).find(x=>x.id===one.id).status,'failed');
 });
 
-test('las recomendaciones excluyen lecciones failed y superseded, pero el historial las conserva', async () => {
-  const pid = 'project-learning-a';
-  await lesson(pid, 'experimental', 'Experimental vigente');
-  await lesson(pid, 'verified', 'Verificada vigente');
-  await lesson(pid, 'failed', 'Lección fallida');
-  await lesson(pid, 'superseded', 'Lección sustituida');
-
-  const relevant = await findRelevantLessons(pid, { code: 'offline' });
-  const historical = await findHistoricalLessons(pid, { code: 'offline' });
-
-  assert.deepEqual(
-    relevant.map(x => x.title).sort(),
-    ['Experimental vigente', 'Verificada vigente']
-  );
-  assert.deepEqual(
-    historical.map(x => x.title).sort(),
-    ['Lección fallida', 'Lección sustituida']
-  );
+test('solo permite sustituir una lección con enlace a otra lección activa compatible',async()=>{
+ const old=await saveLesson({scope:'reusable',title:'Antigua',status:'verified',observations:'Obs',tests:'Prueba',testRun:executed});
+ await assert.rejects(updateLessonState(old.id,'superseded'),/Lección sustituta/);
+ const replacement=await saveLesson({scope:'reusable',title:'Nueva'});
+ const done=await updateLessonState(old.id,'superseded','',replacement.id);
+ assert.equal(done.status,'superseded');assert.equal(done.supersededBy,replacement.id);
+ await assert.rejects(saveLesson({scope:'reusable',title:'Superseded directo',status:'superseded'}),/solo puede sustituirse/i);
 });
 
-test('las lecciones de un proyecto no aparecen en las recomendaciones de otro', async () => {
-  await lesson('project-A', 'verified', 'Solo proyecto A');
-  await lesson('project-B', 'verified', 'Solo proyecto B');
-
-  const a = await findRelevantLessons('project-A', { code: 'offline' });
-  const b = await findRelevantLessons('project-B', { code: 'offline' });
-
-  assert.deepEqual(a.map(x => x.title), ['Solo proyecto A']);
-  assert.deepEqual(b.map(x => x.title), ['Solo proyecto B']);
+test('las recomendaciones excluyen failed y superseded, pero el historial los conserva',async()=>{
+ const active=await saveLesson({scope:'reusable',title:'Eval activa',tags:['eval','js'],status:'verified',observations:'Obs',tests:'Prueba',testRun:executed});
+ const failed=await saveLesson({scope:'reusable',title:'Eval fallida',tags:['eval','js'],status:'failed',observations:'Falló'});
+ const old=await saveLesson({scope:'reusable',title:'Eval antigua',tags:['eval','js'],status:'verified',observations:'Obs',tests:'Prueba',testRun:executed});
+ await updateLessonState(old.id,'superseded','',active.id);
+ const issue={code:'Eval',path:'src/app.js'},current=await findRelevantLessons('project-A',issue),history=await findHistoricalLessons('project-A',issue);
+ assert.deepEqual(current.map(x=>x.id),[active.id]);
+ assert.ok(history.some(x=>x.id===failed.id));assert.ok(history.some(x=>x.id===old.id));
 });
 
-test('las propuestas se listan únicamente dentro de su proyecto', async () => {
-  const create = projectId => createProposal({
-    projectId,
-    title: 'Revisión de prueba',
-    problem: 'Problema de prueba',
-    evidence: 'Evidencia reproducible',
-    recommendation: 'Revisar antes de aplicar'
-  });
+test('las propuestas heurísticas se deduplican y enlazan lecciones vigentes',async()=>{
+ await saveLesson({scope:'reusable',title:'Eval JS',tags:['eval','js'],observations:'Obs',tests:'Prueba',testRun:executed,status:'verified'});
+ const issue={code:'Eval',path:'src/app.js',line:3,detail:'Se encontró eval()'};
+ const first=await proposeFromIssue('project-A','project-A:1',issue),again=await proposeFromIssue('project-A','project-A:1',issue);
+ assert.equal(first.id,again.id);assert.equal(first.relatedLessons.length,1);
+ assert.equal((await listProposals('project-A')).length,1);
+});
 
-  await create('project-A');
-  await create('project-B');
+test('las transiciones de propuesta registran historial y no aplican código',async()=>{
+ const p=await createProposal({projectId:'project-A',title:'Revisar',problem:'Problema',evidence:'Hallazgo',recommendation:'Revisar antes de aplicar'});
+ const approved=await updateProposalStatus(p.id,'approved-for-preparation','Permiso para preparar solamente');
+ assert.equal(approved.status,'approved-for-preparation');assert.equal(approved.history.length,2);
+ await assert.rejects(updateProposalStatus(p.id,'validated'),/Transición no permitida/);
+});
 
-  const a = await listProposals('project-A');
-  const b = await listProposals('project-B');
+test('redacta tokens y credenciales antes de persistir',async()=>{
+ const secret='ghp_abcdefghijklmnopqrstuvwxyz1234567890';
+ const item=await projectLesson('project-A','Credenciales',{observations:'Token '+secret+' api_key=AbCdEfGh1234567890'});
+ assert.ok(!item.observations.includes(secret));assert.ok(!item.observations.includes('AbCdEfGh1234567890'));
+ assert.ok(item.observations.includes('REDACTADO'));assert.ok(item.redactedFields.includes('observations'));
+});
 
-  assert.equal(a.length, 1);
-  assert.equal(b.length, 1);
-  assert.equal(a[0].projectId, 'project-A');
-  assert.equal(b[0].projectId, 'project-B');
+test('la memoria se detiene al alcanzar el límite del proyecto sin borrar datos',async()=>{
+ for(let i=0;i<150;i++)await projectLesson('project-A','Lección '+i);
+ await assert.rejects(projectLesson('project-A','Lección extra'),/Memoria llena/);
+ assert.equal((await listLessons('project-A')).length,150);
+});
+
+test('la primera lección offline se crea una sola vez y no se verifica prematuramente',async()=>{
+ assert.equal(await ensureInitialLessons(),true);assert.equal(await ensureInitialLessons(),false);
+ const seed=(await listLessons('project-B')).find(x=>x.sourceKey==='RAPTOR-LEARN-001');
+ assert.ok(seed);assert.equal(seed.status,'experimental');assert.equal(seed.verificationBlocked,true);
+ await assert.rejects(updateLessonState(seed.id,'verified'),/comprobación pendiente/);
 });
