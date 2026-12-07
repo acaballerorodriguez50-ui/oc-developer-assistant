@@ -111,3 +111,12 @@ Aplicada en la rama candidata `candidate/v0.3.0-clean`, sin modificar `main`:
 - **Cambio:** el diario registra el identificador y número del punto de protección. El error explica que la restauración no se completó, indica la versión donde quedó protegido el estado anterior y permite continuar desde ella.
 - **Prueba añadida al autodiagnóstico:** provoca un fallo en la segunda fase y comprueba que el punto de protección permanece íntegro, que el diario lo identifica y que el mensaje no afirma falsamente que la restauración terminó.
 - **Límite:** esto no convierte las dos fases en una sola transacción. Evita pérdida silenciosa y confusión, pero una restauración interrumpida puede dejar una versión adicional de tipo «restore» en el historial.
+
+
+## Protección de importaciones y añadido de archivos frente a concurrencia
+
+- **Problema real:** al verificar un ZIP o preparar la combinación de archivos hay operaciones asíncronas. Otra pestaña puede guardar una versión nueva durante ese intervalo. Sin una comprobación final, la importación o combinación podría partir de datos antiguos y dejar fuera cambios recientes.
+- **Importación ZIP:** captura la versión base antes de verificar el archivo y exige que siga siendo la versión actual al guardar. Si cambió, no crea una versión y pide revisar de nuevo.
+- **Añadir archivos:** la interfaz pasa a la operación de guardado la versión exacta que leyó al preparar la combinación. El control compare-and-swap ya existente rechaza la escritura si otra pestaña avanzó el proyecto.
+- **Pruebas:** dos pruebas del autodiagnóstico simulan guardados paralelos y comprueban que la importación y la combinación se rechazan sin sobrescribir ni perder la versión más reciente.
+- **Límite:** el rechazo protege la integridad; no combina automáticamente los dos trabajos. El usuario debe volver a revisar y repetir la operación sobre la versión actual.
