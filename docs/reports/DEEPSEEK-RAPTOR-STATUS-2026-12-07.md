@@ -3,7 +3,7 @@ Fecha de corte: 7 de diciembre de 2026
 Repositorio: acaballerorodriguez50-ui/oc-developer-assistant
 Rama examinada: work/v0.3.0-raptor-learning
 HEAD probado por CI: 85945d50b03b7fb82cade0ca713f83daf0d0f98f
-Producción/main: sin modificar; no se ha fusionado ni publicado release.
+Producción/main: no se ha fusionado esta rama de trabajo ni se ha publicado release. Al cierre, main apunta a 660ea1afa594852e6448e0791258eef914fca597; su último commit es un cambio documental independiente que añade LESSON-004 (60 líneas), sin archivos de aplicación. Este informe y las pruebas nuevas permanecen en la rama de aprendizaje.
 
 ## 1. Objetivo y contexto
 Raptor es una PWA local-first para organizar proyectos, conservar versiones, inspeccionar archivos, analizar señales técnicas y mantener memoria de aprendizaje supervisada. No es todavía un programador autónomo ni un agente que genere y ejecute código libremente. El usuario trabaja desde un Samsung Galaxy A05 Android, Chrome y GitHub móvil; no dispone de PC y necesita una interfaz simple, tolerante a conectividad lenta y con funcionamiento offline.
