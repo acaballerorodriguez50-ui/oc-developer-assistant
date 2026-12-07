@@ -27,3 +27,18 @@ No se tocó código, producción, base de datos, manifiesto ni iconos. No se pub
 - Verificación estructural: CSS enlazado, bloque inline retirado, referencia a `app.js` preservada, manifiesto actualizado y `sw.js` idéntico al de la rama principal.
 - La comparación GitHub confirma que la candidata está 4 commits por delante y 0 detrás de la principal.
 - Pendiente antes de integrar: revisión visual y pruebas reales en Android, pruebas offline/PWA y validación de regresiones. No se ha declarado aprobada ni estable.
+
+## Auditoría correctiva posterior a la revisión de DeepSeek
+
+Fecha: 2026-12-07
+
+- Se detectó y corrigió una referencia duplicada a `raptor.css` en `index.html`.
+- Se alineó el color de tema HTML con la paleta oficial: `#090B0D`.
+- Se detectó que la hoja CSS anterior utilizaba tonos adicionales no aprobados. Se reemplazó por variables basadas exclusivamente en los seis colores oficiales, permitiendo únicamente opacidad para bordes y texto secundario.
+- Se añadió un chaflán CSS mediante `clip-path` al botón primario.
+- Se eliminaron sombras, gradientes y efectos de animación innecesarios. Las transiciones se limitan a opacidad y transformación.
+- El CSS permanece por debajo del límite de 50 KB.
+- `sw.js` ya incluye `raptor.css` y `raptor-mark.svg` en su lista de precarga. No requiere modificación para incorporar estos dos archivos.
+- Se confirmó que el `index.html` de la rama principal y el de reconciliación conservan los mismos IDs y estructura funcional; la referencia a `app.js` sigue presente.
+- La rama principal avanzó un commit adicional que modifica únicamente `.github/workflows/raptor-checks.yml` para habilitar ejecución manual. La rama candidata queda un commit detrás; esta actualización de historial aún debe integrarse antes de declarar resuelto el estado de divergencia.
+- No se ha ejecutado una prueba real en Android, Lighthouse ni una prueba offline. No se declara validación funcional ni aprobación para merge.
