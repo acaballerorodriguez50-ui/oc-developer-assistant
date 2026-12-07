@@ -9,7 +9,7 @@ const select=(items)=>{const s=el('select');for(const [value,label] of items){co
 const button=(label,fn,cls='sm')=>{const b=el('button',cls,label);b.type='button';b.addEventListener('click',fn);return b};
 const note=(parent,message,kind='hint')=>parent.append(el('p',kind,message));
 const authorName={raptor:'Raptor',user:'Usuario',imported:'Importada',unknown:'Desconocida'};
-const sourceName={manual:'Registro manual', 'patch-accept':'Cambio aceptado en Raptor',seed:'Lección inicial',import:'Importación',legacy:'Registro anterior',unknown:'Sin clasificar'};
+const sourceName={manual:'Registro manual','manual-test':'Prueba manual', 'patch-accept':'Cambio aceptado en Raptor',seed:'Lección inicial',import:'Importación',legacy:'Registro anterior',unknown:'Sin clasificar'};
 const verifierName={user:'Verificada por el usuario (Raptor no ejecutó las pruebas).','external-tool':'Verificada con evidencia de una herramienta externa (no ejecutada por Raptor).',raptor:'Verificada por Raptor',unknown:'Verificación histórica: no consta quién la realizó.'};
 const stateName={experimental:'Experimental',verified:'Verificada',failed:'Fallida',superseded:'Sustituida',proposed:'Propuesta','approved-for-preparation':'Autorizada para preparar',rejected:'Rechazada',prepared:'Cambio preparado',validated:'Validada'};
 
@@ -27,12 +27,16 @@ export async function initLearningPanel({projectId,versionId}={}){
  const form=el('form','learning-form');form.hidden=true;
  const lessons=el('section','learning-results');lessons.id='learningLessons';
  const proposals=el('section','learning-results');proposals.id='learningProposals';
- const addBtn=button('Registrar experiencia',()=>form.hidden=!form.hidden,'big');
+ const addBtn=button('Registrar experiencia',async()=>{form.hidden=!form.hidden;if(!form.hidden)await refreshSupersedesOptions()},'big');
  const listBtn=button('Consultar lecciones',()=>showLessons(),'big');
  const suggestBtn=button('Analizar y proponer mejoras',()=>generateProposals(),'big primary');
  suggestBtn.disabled=!projectId||!versionId;
  actions.append(addBtn,listBtn,suggestBtn);root.append(actions);
  const scope=field(form,'Dónde debe servir este conocimiento',select([['project','Solo este proyecto'],['reusable','Conocimiento técnico reutilizable']]));
+ const sourceType=field(form,'Origen de esta experiencia',select([['manual','Registro manual'],['manual-test','Prueba manual en dispositivo'],['patch-accept','Cambio aceptado en Raptor'],['import','Importación']]));
+ const sourceRef=field(form,'Referencia de origen',el('input'));sourceRef.placeholder='Ej.: selftest_2026-12-07T19:27:48.425Z';
+ const sourceContext=field(form,'Contexto de procedencia',el('textarea'));sourceContext.rows=2;
+ const supersedes=field(form,'Lección anterior que esta experiencia sustituye (opcional)',select([['','No sustituye ninguna'] ]));
  const title=field(form,'Título',el('input'));title.maxLength=120;title.required=true;title.placeholder='Ej.: Evitar una restauración con datos incompletos';
  const problem=field(form,'Problema o pregunta',el('textarea'));problem.rows=2;
  const observations=field(form,'Qué observamos (hechos)',el('textarea'));observations.rows=3;
@@ -49,11 +53,13 @@ export async function initLearningPanel({projectId,versionId}={}){
  const confidence=field(form,'Confianza',select([['low','Baja'],['moderate','Moderada'],['high','Alta']]));
  const tags=field(form,'Etiquetas para encontrar esta lección después (separadas por comas)',el('input'));tags.placeholder='Ej.: eval, js, seguridad';
  const references=field(form,'Fuentes o referencias (una por línea)',el('textarea'));references.rows=2;
+ const refreshSupersedesOptions=async()=>{const rows=await listLessons(projectId),previous=supersedes.value;supersedes.replaceChildren(new Option('No sustituye ninguna',''));for(const x of rows){if(!['experimental','verified','failed'].includes(x.status))continue;if(x.scope==='reusable'&&scope.value!=='reusable')continue;const o=new Option(x.title+' · '+(stateName[x.status]||x.status),x.id);supersedes.add(o)}if([...supersedes.options].some(o=>o.value===previous))supersedes.value=previous};
  const save=el('button','big primary','Guardar experiencia');save.type='submit';
  const cancel=button('Cancelar',()=>{form.reset();form.hidden=true},'big');
  form.append(save,cancel);form.addEventListener('submit',async e=>{e.preventDefault();save.disabled=true;try{
-  await saveLesson({scope:scope.value,projectId,author:'user',source:{type:'manual',ref:'registro manual',context:'Experiencia registrada manualmente por el usuario'},title:title.value,problem:problem.value,observations:observations.value,hypotheses:hypotheses.value,solution:solution.value,tests:tests.value,limitations:limitations.value,status:status.value,confidence:confidence.value,testRun:{executed:testResult.value!=='not-run',result:testResult.value,date:testDate.value,environment:testEnvironment.value,evidence:testEvidence.value},tags:tags.value.split(',').map(x=>x.trim()).filter(Boolean),references:references.value.split('\n').map(x=>x.trim()).filter(Boolean)});
-  form.reset();form.hidden=true;await showLessons();note(root,'Experiencia guardada en la memoria local de Raptor.','learning-success');
+  const saved=await saveLesson({scope:scope.value,projectId,author:'user',source:{type:sourceType.value,ref:sourceRef.value||'registro manual',context:sourceContext.value||'Experiencia registrada manualmente por el usuario'},title:title.value,problem:problem.value,observations:observations.value,hypotheses:hypotheses.value,solution:solution.value,tests:tests.value,limitations:limitations.value,status:status.value,confidence:confidence.value,testRun:{executed:testResult.value!=='not-run',result:testResult.value,date:testDate.value,environment:testEnvironment.value,evidence:testEvidence.value},tags:tags.value.split(',').map(x=>x.trim()).filter(Boolean),references:references.value.split('\n').map(x=>x.trim()).filter(Boolean)});
+  let supersedeWarning='';if(supersedes.value){try{await updateLessonState(supersedes.value,'superseded','',saved.id)}catch(x){supersedeWarning=' La experiencia nueva quedó guardada, pero no se pudo sustituir la lección anterior: '+x.message}}
+  form.reset();form.hidden=true;await showLessons();note(root,'Experiencia guardada en la memoria local de Raptor.'+supersedeWarning,supersedeWarning?'warn':'learning-success');
  }catch(x){note(form,x.message,'warn')}finally{save.disabled=false}});
  root.append(form,lessons,proposals);
 
