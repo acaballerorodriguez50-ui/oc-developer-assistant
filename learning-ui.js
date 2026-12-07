@@ -1,0 +1,75 @@
+// Interfaz ligera del aprendizaje supervisado. No ejecuta código ni escribe archivos del proyecto.
+import * as V from './vcs.js';
+import { analyzeSnapshot } from './analyzer.js';
+import { saveLesson,listLessons,updateLessonState,listProposals,proposeFromIssue,updateProposalStatus } from './learning.js';
+
+const el=(tag,cls='',value='')=>{const n=document.createElement(tag);if(cls)n.className=cls;if(value!==undefined)n.textContent=value;return n};
+const field=(parent,labelText,control)=>{const wrap=el('label','learning-field');wrap.append(el('span','',labelText),control);parent.append(wrap);return control};
+const select=(items)=>{const s=el('select');for(const [value,label] of items){const o=el('option','',label);o.value=value;s.append(o)}return s};
+const button=(label,fn,cls='sm')=>{const b=el('button',cls,label);b.type='button';b.addEventListener('click',fn);return b};
+const note=(parent,message,kind='hint')=>parent.append(el('p',kind,message));
+const stateName={experimental:'Experimental',verified:'Verificada',failed:'Fallida',superseded:'Sustituida',proposed:'Propuesta','approved-for-preparation':'Autorizada para preparar',rejected:'Rechazada',prepared:'Cambio preparado',validated:'Validada'};
+
+export async function initLearningPanel({projectId,versionId}={}){
+ const root=document.getElementById('learningPanel');if(!root)return;
+ root.replaceChildren();
+ const head=el('div','learning-head');head.append(el('h3','','Aprendizaje de Raptor'),el('p','hint','Experiencias y propuestas que se conservan en este teléfono. Nada se envía a otros servicios automáticamente.'));root.append(head);
+ const actions=el('div','learning-actions');
+ const form=el('form','learning-form');form.hidden=true;
+ const lessons=el('section','learning-results');lessons.id='learningLessons';
+ const proposals=el('section','learning-results');proposals.id='learningProposals';
+ const addBtn=button('Registrar experiencia',()=>form.hidden=!form.hidden,'big');
+ const listBtn=button('Consultar lecciones',()=>showLessons(),'big');
+ const suggestBtn=button('Analizar y proponer mejoras',()=>generateProposals(),'big primary');
+ suggestBtn.disabled=!projectId||!versionId;
+ actions.append(addBtn,listBtn,suggestBtn);root.append(actions);
+ const scope=field(form,'Dónde debe servir este conocimiento',select([['project','Solo este proyecto'],['reusable','Conocimiento técnico reutilizable']]));
+ const title=field(form,'Título',el('input'));title.maxLength=120;title.required=true;title.placeholder='Ej.: Evitar una restauración con datos incompletos';
+ const problem=field(form,'Problema o pregunta',el('textarea'));problem.rows=2;
+ const observations=field(form,'Qué observamos (hechos)',el('textarea'));observations.rows=3;
+ const hypotheses=field(form,'Posibles causas (hipótesis)',el('textarea'));hypotheses.rows=3;
+ const solution=field(form,'Solución o aprendizaje',el('textarea'));solution.rows=3;
+ const tests=field(form,'Pruebas realizadas y resultados',el('textarea'));tests.rows=3;
+ const limitations=field(form,'Límites y dudas pendientes',el('textarea'));limitations.rows=2;
+ const status=field(form,'Estado',select([['experimental','Experimental'],['verified','Verificada (requiere pruebas documentadas)'],['failed','Fallida']]));
+ const confidence=field(form,'Confianza',select([['low','Baja'],['moderate','Moderada'],['high','Alta']]));
+ const save=el('button','big primary','Guardar experiencia');save.type='submit';
+ const cancel=button('Cancelar',()=>{form.reset();form.hidden=true},'big');
+ form.append(save,cancel);form.addEventListener('submit',async e=>{e.preventDefault();save.disabled=true;try{
+  await saveLesson({scope:scope.value,projectId,title:title.value,problem:problem.value,observations:observations.value,hypotheses:hypotheses.value,solution:solution.value,tests:tests.value,limitations:limitations.value,status:status.value,confidence:confidence.value});
+  form.reset();form.hidden=true;await showLessons();note(root,'Experiencia guardada en la memoria local de Raptor.','learning-success');
+ }catch(x){note(form,x.message,'warn')}finally{save.disabled=false}});
+ root.append(form,lessons,proposals);
+
+ async function showLessons(){
+  lessons.replaceChildren(el('h4','','Lecciones disponibles'));
+  try{const rows=await listLessons(projectId);if(!rows.length){note(lessons,'Todavía no hay lecciones guardadas.');return}
+   for(const x of rows){const card=el('article','learning-card');card.append(el('strong','',x.title),el('small','',(x.scope==='reusable'?'Reutilizable':'De este proyecto')+' · '+(stateName[x.status]||x.status)+' · confianza '+x.confidence));
+    for(const [label,value] of [['Problema',x.problem],['Observaciones',x.observations],['Hipótesis',x.hypotheses],['Aprendizaje/solución',x.solution],['Pruebas',x.tests],['Límites',x.limitations]])if(value)card.append(el('p','',label+': '+value));
+    if(x.status==='experimental'&&x.tests.trim())card.append(button('Marcar como verificada',async()=>{try{await updateLessonState(x.id,'verified');await showLessons()}catch(e){note(card,e.message,'warn')}}));
+    if(x.status==='experimental')card.append(button('Marcar como fallida',async()=>{await updateLessonState(x.id,'failed');await showLessons()}));
+    lessons.append(card)
+   }
+  }catch(e){note(lessons,'No se pudieron leer las lecciones: '+e.message,'warn')}
+ }
+ async function generateProposals(){
+  suggestBtn.disabled=true;suggestBtn.textContent='Analizando…';proposals.replaceChildren(el('h4','','Propuestas de revisión'));
+  try{const snaps=await V.snaps(projectId),latest=snaps.reduce((a,b)=>!a||b.n>a.n?b:a,null);if(!latest){note(proposals,'Este proyecto todavía no tiene una versión para analizar.');return}
+   const files=await V.read(latest.id),report=await analyzeSnapshot(latest,files),issues=report.issues.slice(0,20);
+   if(!issues.length){note(proposals,'El analizador no encontró señales que pueda convertir en propuestas. Esto no demuestra que el proyecto esté libre de errores.');return}
+   for(const issue of issues){const proposal=await proposeFromIssue(projectId,latest.id,issue);const card=el('article','learning-card');
+    card.append(el('strong','',proposal.title),el('small','',proposal.status+' · confianza '+proposal.confidence+' · versión #'+latest.n),
+     el('p','',proposal.problem),el('p','','Causa posible: '+proposal.cause),el('p','','Sugerencia: '+proposal.recommendation),el('p','','Pruebas sugeridas: '+proposal.tests),el('p','hint',proposal.risks));
+    card.append(button('Copiar consulta para DeepSeek/Claude',async()=>{const prompt='Revisa independientemente esta propuesta técnica de Raptor. No des por cierta la causa: busca errores en el razonamiento y pide pruebas cuando falte evidencia.\n\nProyecto: '+projectId+'\nVersión: '+latest.id+'\nHallazgo: '+proposal.problem+'\nEvidencia: '+proposal.evidence+'\nCausa posible: '+proposal.cause+'\nPropuesta: '+proposal.recommendation+'\nRiesgos: '+proposal.risks+'\nPruebas sugeridas: '+proposal.tests+'\n\nDevuelve: causas alternativas, riesgos, solución más segura y pruebas concretas. No supongas acceso al repositorio ni inventes resultados.';await navigator.clipboard.writeText(prompt);note(card,'Consulta copiada. Pégala manualmente en el asistente externo.','learning-success')}));
+    if(proposal.status==='proposed'){
+     card.append(button('Autorizar preparación',async()=>{await updateProposalStatus(proposal.id,'approved-for-preparation','El usuario autorizó preparar un cambio; todavía no autoriza aplicarlo.');await generateProposals()}));
+     card.append(button('Rechazar',async()=>{await updateProposalStatus(proposal.id,'rejected','Propuesta rechazada por el usuario.');await generateProposals()}));
+    }else card.append(el('small','', 'Estado: '+(stateName[proposal.status]||proposal.status)+'. La autorización no modifica archivos.'));
+    proposals.append(card)
+   }
+   note(proposals,'Se generaron '+issues.length+' propuestas heurísticas a partir de señales del analizador. No son diagnósticos confirmados ni correcciones automáticas.');
+  }catch(e){note(proposals,'No se pudieron preparar propuestas: '+e.message,'warn')}
+  finally{suggestBtn.disabled=false;suggestBtn.textContent='Analizar y proponer mejoras'}
+ }
+ try{const saved=await listProposals(projectId);if(saved.length){proposals.append(el('h4','','Propuestas anteriores'));for(const p of saved.slice(0,12)){const c=el('article','learning-card');c.append(el('strong','',p.title),el('small','',(stateName[p.status]||p.status)+' · '+(p.sourceVersionId||'sin versión de origen')),el('p','',p.problem),el('p','',p.recommendation));proposals.append(c)}}}catch(e){note(proposals,'No se pudieron recuperar propuestas: '+e.message,'warn')}
+}
