@@ -44,8 +44,8 @@ async function inspect(spec){
   if(spec.snaps){
    const ss=rows.snaps.slice().sort((a,b)=>a.n-b.n);
    if(ss.length!==2||ss[0].n!==1||ss[1].n!==2||ss[0].msg!==spec.snaps[0]||ss[1].msg!==spec.snaps[1])throw new Error("Versiones distintas en "+spec.name);
-   const mm=rows.meta.map(x=>String(x.key)+":"+String(x.state)).sort();
-   if(mm.join("|")!==spec.meta.slice().sort().join("|"))throw new Error("Estados de operaciones distintos en "+spec.name);
+   const mm=rows.meta.map(x=>String(x.k)+":"+String(x.st)).sort();
+   if(mm.join("|")!==spec.meta.slice().sort().join("|")||rows.meta.some(x=>x.op!=="restore"))throw new Error("Estados de operaciones distintos en "+spec.name);
   }
   if(spec.scale){
    const ss=rows.snaps.map(x=>x.n).sort((a,b)=>a-b);
