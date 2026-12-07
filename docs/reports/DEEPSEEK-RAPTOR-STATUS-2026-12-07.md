@@ -59,8 +59,7 @@ La sesión ya abierta continuó funcionando al desconectar la red; no se demostr
 - No declarar v0.3.0 estable solo por CI verde.
 
 ## 6. Próximas pruebas priorizadas
-1. Migración IndexedDB v2→v3: conservar datos previos, crear stores nuevos y manejar versionchange/blocked.
-2. Dos pestañas reales: ambas leen misma cabeza; una guarda; la otra intenta guardar con expectedHeadId antiguo y debe ser rechazada sin pérdida.
+1. Dos pestañas reales: ambas leen misma cabeza; una guarda; la otra intenta guardar con expectedHeadId antiguo y debe ser rechazada sin pérdida.
 3. Chrome Android: flujo preparar/aceptar/rechazar, toque repetido y estado busy.
 4. Repetir autodiagnóstico Android en el build actual.
 5. Offline frío: cerrar completamente, activar modo avión, abrir desde icono/Chrome y comprobar recursos/cache/datos.
