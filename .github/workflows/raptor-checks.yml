@@ -1,0 +1,23 @@
+name: Raptor Engine checks
+on:
+  push:
+    branches:
+      - 'work/**'
+      - 'candidate/**'
+  pull_request:
+    branches:
+      - main
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+      - name: Preparar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Comprobar sintaxis JavaScript
+        run: npm run check
+      - name: Ejecutar pruebas del analizador
+        run: npm test
