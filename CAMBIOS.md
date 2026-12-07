@@ -163,3 +163,12 @@ Aplicada en la rama candidata `candidate/v0.3.0-clean`, sin modificar `main`:
 - **Protección:** como `restore` lee y verifica tanto la versión elegida como la versión actual antes de escribir, una instantánea con estructura inválida se rechaza antes de iniciar la restauración.
 - **Pruebas añadidas al autodiagnóstico del navegador:** huella inválida y ruta peligrosa dentro de una instantánea. Estas pruebas están incorporadas, pero todavía no se han ejecutado en el teléfono.
 - **Caché:** actualizada a `oc-dev-0.3.0-r20`.
+
+
+## Protección ante contadores de versiones dañados
+
+- **Riesgo detectado:** el guardado confiaba en el contador `seq` del proyecto. Si ese dato estuviera alterado, no fuera un entero seguro o quedara por debajo de una versión ya existente, el sistema podía intentar generar un número de versión incorrecto.
+- **Cambio:** dentro de la misma transacción que guarda el contenido, ahora comprueba que el proyecto exista y que su identificador coincida; calcula el mayor número de versión existente; si el contador falta, usa ese máximo histórico, pero si el contador está dañado o es inferior al historial, detiene el guardado.
+- **Protección:** no corrige ni sobrescribe automáticamente un contador sospechoso. Conserva el historial y solicita intervención en lugar de adivinar.
+- **Prueba añadida:** altera de forma controlada el contador de un proyecto temporal, verifica que el guardado se rechaza y que la única versión original permanece intacta; restaura después el registro temporal.
+- **Caché:** actualizada a `oc-dev-0.3.0-r21`.
