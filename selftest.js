@@ -175,6 +175,10 @@ export async function run(opts={}){const r=[],add=(n,s,d='')=>r.push([n,s,d]);
    const original=e.encode('const value = "old";'),snapshot={id:'selftest:1',n:1},hash=await V.sha(original);
    const prepared=await preparePatch(snapshot,{'src/test.js':original},{baseVersionId:snapshot.id,changes:[{path:'src/test.js',expectedHash:hash,operations:[{find:'old',replace:'new'}]}]});
    return D.decode(original)==='const value = "old";'&&D.decode(prepared.files['src/test.js'])==='const value = "new";'&&prepared.requiresApproval===true&&prepared.changedFiles===1});
+  await T('Preparación segura de cambios: rechaza coincidencias solapadas',async()=>{
+   const original=e.encode('aaa'),snapshot={id:'selftest:overlap',n:1};
+   let rejected=false;try{await preparePatch(snapshot,{'a.txt':original},{baseVersionId:snapshot.id,changes:[{path:'a.txt',expectedHash:await V.sha(original),operations:[{find:'aa',replace:'b'}]}]})}catch(x){rejected=/más de una vez/.test(x.message)}
+   return rejected});
   await T('Preparación segura de cambios: rechaza una huella desactualizada',async()=>{
    const original=e.encode('original'),snapshot={id:'selftest:2',n:2};
    let rejected=false;try{await preparePatch(snapshot,{'a.txt':e.encode('modificado')},{baseVersionId:snapshot.id,changes:[{path:'a.txt',expectedHash:await V.sha(original),operations:[{find:'original',replace:'nuevo'}]}]})}catch(x){rejected=/cambió/.test(x.message)}
