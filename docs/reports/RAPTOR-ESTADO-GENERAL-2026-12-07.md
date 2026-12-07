@@ -40,7 +40,7 @@ El aprendizaje actual es una memoria técnica estructurada: registra experiencia
 
 ### Análisis y aprendizaje
 - Analizador local basado en reglas; sus resultados son sugerencias, no diagnósticos infalibles.
-- Memoria local de lecciones y propuestas.
+- Memoria local de lecciones y propuestas; ya registra automáticamente una observación offline experimental y una lección de depuración de fechas verificada por CI.
 - Separación entre conocimiento de un proyecto y conocimiento reutilizable.
 - Estados para distinguir lo experimental, verificado, fallido y sustituido.
 - El conocimiento fallido se conserva como historial, no se presenta como solución vigente.
