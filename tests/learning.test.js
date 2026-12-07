@@ -174,7 +174,6 @@ test('la procedencia se conserva y una lección Raptor no se confunde con una ap
  assert.ok(rows.some(x=>x.id===generated.id&&x.author==='raptor'));
 });
 
-\n
 test('aceptar un cambio registra author raptor-generated y conserva compatibilidad con raptor',async()=>{
  const generated=await saveLesson({scope:'project',projectId:'project-A',author:'raptor-generated',source:{type:'patch-accept',ref:'project-A:3',context:'Cambio aceptado y verificado en integridad'},title:'Cambio de Raptor'});
  const legacy=await saveLesson({scope:'project',projectId:'project-A',author:'raptor',source:{type:'patch-accept',ref:'project-A:2',context:'Registro anterior'},title:'Cambio anterior'});
