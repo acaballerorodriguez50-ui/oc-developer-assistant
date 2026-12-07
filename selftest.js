@@ -179,6 +179,15 @@ export async function run(opts={}){const r=[],add=(n,s,d='')=>r.push([n,s,d]);
    const original=e.encode('original'),snapshot={id:'selftest:2',n:2};
    let rejected=false;try{await preparePatch(snapshot,{'a.txt':e.encode('modificado')},{baseVersionId:snapshot.id,changes:[{path:'a.txt',expectedHash:await V.sha(original),operations:[{find:'original',replace:'nuevo'}]}]})}catch(x){rejected=/cambió/.test(x.message)}
    return rejected});
+  await T('Dos guardados concurrentes con la misma versión base: solo uno puede confirmar',async()=>{
+   const C=(await V.newProject('CAS')).id,base=await V.commit(C,F({'a.txt':'base'}),'base');
+   const results=await Promise.allSettled([
+    V.commit(C,F({'a.txt':'cambio A'}),'A','dev',base.id),
+    V.commit(C,F({'a.txt':'cambio B'}),'B','dev',base.id)
+   ]);
+   const ok=results.filter(x=>x.status==='fulfilled'),bad=results.filter(x=>x.status==='rejected');
+   const versions=await V.snaps(C),head=versions.reduce((a,b)=>a.n>b.n?a:b);
+   return ok.length===1&&bad.length===1&&versions.length===2&&head.id===ok[0].value.id&&/cambió/.test(bad[0].reason.message)});
   await T('Analizador reconoce formatos de código, configuración y 3D',()=>classifyFile('src/main.js').type==='JavaScript'&&classifyFile('assets/scene.glb').type==='Modelo 3D'&&classifyFile('project.godot').type==='Proyecto Godot'&&!classifyFile('x.unknown').known);
   await T('Analizador detecta JSON inválido y señales revisables sin ejecutar código',async()=>{const r=await analyzeSnapshot({n:1,msg:'prueba'},F({'config.json':'{mal}','src/main.js':'debugger;\nconst x = eval("1");\n// TODO: revisar'}));return r.issues.some(x=>x.code==='JSON inválido')&&r.issues.some(x=>x.code==='Depuración')&&r.issues.some(x=>x.code==='Eval')&&r.issues.some(x=>x.code==='Pendiente')});
   await T('Datos siguen tras cerrar y reabrir la base (misma sesión)',async()=>{const n0=(await V.snaps(P)).length;await db.close();const l=await V.snaps(P);if(l.length!==n0||n0<10)return false;await V.read(l[l.length-1].id);return `${n0} versiones leídas y verificadas`});
