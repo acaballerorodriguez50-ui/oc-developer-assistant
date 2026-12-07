@@ -19,7 +19,7 @@ const redactSecrets=value=>{
  return{value:s,changed};
 };
 const text=(v,max,name,required=false)=>{if(typeof v!=='string')throw Error(name+' no válido');const raw=v.trim(),s=redactSecrets(raw).value;if(required&&!s)throw Error(name+' es obligatorio');if(s.length>max)throw Error(name+' supera el límite de '+max+' caracteres');return s};
-const redactedFields=(input,fields)=>fields.filter(k=>typeof input[k]==='string'?redactSecrets(input[k]).changed:Array.isArray(input[k])&&input[k].some(v=>typeof v==='string'&&redactSecrets(v).changed));
+const redactedFields=(input,fields)=>{const out=fields.filter(k=>typeof input[k]==='string'?redactSecrets(input[k]).changed:Array.isArray(input[k])&&input[k].some(v=>typeof v==='string'&&redactSecrets(v).changed));if(input.testRun&&['date','environment','evidence'].some(k=>typeof input.testRun[k]==='string'&&redactSecrets(input.testRun[k]).changed))out.push('testRun');return out};
 const MAX_LESSONS=500,MAX_PROPOSALS=500,MAX_PROJECT_RECORDS=150;
 const checkCapacity=(rows,projectId,maxTotal,maxProject)=>{if(rows.length>=maxTotal||projectId&&rows.filter(x=>x.projectId===projectId).length>=maxProject)throw Error('Memoria llena: se alcanzó el límite de registros. No se borró ni modificó ningún dato.');};
 const id=()=>crypto.randomUUID();
