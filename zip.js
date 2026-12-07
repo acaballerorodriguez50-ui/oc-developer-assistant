@@ -9,7 +9,13 @@ export const nul=()=>Object.create(null);
 export const keyOf=p=>p.normalize('NFC').toLowerCase();
 const LONE=/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
 export function checkPath(p){
- if(typeof p!=='string'||!p||p.length>200||/^[\/\\]|^[A-Za-z]:|\\|[\x00-\x1f\x7f]/.test(p)||LONE.test(p)||p.split('/').some(s=>!s||s==='.'||s==='..'||s==='__proto__'))throw Error('Ruta no permitida: '+String(p).slice(0,60))}
+ const invalidSegment=s=>{
+  if(!s||s==='.'||s==='..'||s==='__proto__'||/[. ]$/.test(s)||/[<>:"|?*]/.test(s))return true;
+  // Nombres de dispositivo reservados por Windows, incluso si llevan extensión.
+  const base=s.split('.')[0].replace(/[ .]+$/,'').toUpperCase();
+  return /^(CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³])$/.test(base);
+ };
+ if(typeof p!=='string'||!p||p.length>200||/^[\/\\]|^[A-Za-z]:|\\|[\x00-\x1f\x7f]/.test(p)||LONE.test(p)||p.split('/').some(invalidSegment))throw Error('Ruta no permitida o no portable: '+String(p).slice(0,60))}
 export function checkCollisions(names){const m=new Map();for(const n of names){const k=keyOf(n);if(m.has(k))throw Error(`Nombres que solo se diferencian en mayúsculas/minúsculas o Unicode: «${m.get(k)}» y «${n}»`);m.set(k,n)}}
 const DOS_DATE=0x0021; // 1980-01-01 (fecha DOS válida; los ZIP no guardan la fecha real)
 export function zip(files){const parts=[],cd=[];let off=0,n=0;
