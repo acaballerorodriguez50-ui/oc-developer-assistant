@@ -32,7 +32,7 @@ Se incorporaron desde la candidata visual:
 - raptor.css (capa visual independiente, sin lógica ni dependencias externas)
 - manifest.json (tema oscuro coherente)
 - raptor-mark.svg (identidad visual)
-Se actualizó sw.js de oc-dev-0.3.0-r48 a oc-dev-0.3.0-r49 para que el cliente obtenga una caché nueva con la interfaz reconciliada. La lista de recursos ya incluía index.html, manifest.json, raptor.css y raptor-mark.svg.
+Se actualizó sw.js de oc-dev-0.3.0-r48 a oc-dev-0.3.0-r49 para que el cliente obtenga una caché nueva con la interfaz reconciliada. La modificación efectiva del identificador quedó registrada en el commit db6b7c07aafb184d8a5f1b79eff3dddd0ca087aa. La lista de recursos ya incluía index.html, manifest.json, raptor.css y raptor-mark.svg.
 No se modificaron app.js, db.js, learning.js, tests ni el workflow en esta reconciliación.
 
 ## 5. Protección de ramas
