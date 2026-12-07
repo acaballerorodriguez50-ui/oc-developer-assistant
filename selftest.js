@@ -1,6 +1,6 @@
 // Autodiagnóstico v0.3.0. Usa una base temporal (prefijo oc-selftest-). La elimina al terminar una ejecución normal; si no puede verificar su contenido o encuentra datos previos, la conserva y avisa.
 // Cada fila es [nombre, estado, detalle]. Estados: ok (superada) · fail (fallida) · warn (aviso: no es un fallo del código) · skip (NO comprobada).
-import*as db from './db.js';import*as V from './vcs.js';import{zip,unzip,crc,checkPath,LIM}from './zip.js';import{analyzeSnapshot,classifyFile}from'./analyzer.js';import{preparePatch}from'./patch.js';import{saveLesson,listLessons,updateLessonState,createProposal,updateProposalStatus,proposeFromIssue,listProposals}from'./learning.js';
+import*as db from './db.js';import*as V from './vcs.js';import{zip,unzip,crc,checkPath,LIM}from './zip.js';import{analyzeSnapshot,classifyFile}from'./analyzer.js';import{preparePatch}from'./patch.js';import{saveLesson,listLessons,updateLessonState,createProposal,updateProposalStatus,proposeFromIssue,listProposals,findRelevantLessons,ensureInitialLessons}from'./learning.js';
 const e=new TextEncoder(),D=new TextDecoder(),F=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,e.encode(v)]));
 const BOOT=crypto.randomUUID(); // identifica esta carga de la app: una marca de persistencia solo vale si es de OTRA carga
 export const NOT_CHECKED=['Escrituras simultáneas desde DOS pestañas (solo se probó dentro de una)','Almacenamiento lleno real (se simula un fallo de escritura)','Apagado del teléfono en mitad de una escritura (se prueba la lógica de recuperación)','Que el archivo ZIP descargado quedó realmente guardado: solo lo confirma "Verificar copia guardada"','Que los archivos en caché coincidan con los publicados en GitHub Pages (el autodiagnóstico solo comprueba que la caché está completa y es de esta versión)','Funcionamiento sin conexión real (activa el modo avión y reabre la app)','Sincronización remota y Git: no implementados'];
@@ -225,6 +225,19 @@ export async function run(opts={}){const r=[],add=(n,s,d='')=>r.push([n,s,d]);
    const shared=await saveLesson({scope:'reusable',title:'Lección técnica compartida',observations:'Observación general',status:'experimental'});
    const here=await listLessons(LP),elsewhere=await listLessons('otro-proyecto');
    return local.projectId===LP&&shared.projectId===null&&here.some(x=>x.id===local.id)&&here.some(x=>x.id===shared.id)&&!elsewhere.some(x=>x.id===local.id)&&elsewhere.some(x=>x.id===shared.id)
+  });
+  await T('Aprendizaje: registra la primera observación offline una sola vez',async()=>{
+   const first=await ensureInitialLessons(),second=await ensureInitialLessons(),rows=await listLessons('proyecto-cualquiera');
+   const seed=rows.find(x=>x.sourceKey==='RAPTOR-LEARN-001');
+   return first===true&&second===false&&!!seed&&seed.status==='experimental'&&seed.tags.includes('offline')&&seed.limitations.includes('apertura en frío')
+  });
+  await T('Aprendizaje: compara contexto y no comparte lecciones privadas de otros proyectos',async()=>{
+   const A=(await V.newProject('Contexto A')).id,B=(await V.newProject('Contexto B')).id;
+   const shared=await saveLesson({scope:'reusable',title:'Eval JavaScript',tags:['eval','js'],status:'verified',tests:'Prueba documentada'});
+   const local=await saveLesson({scope:'project',projectId:A,title:'Eval local',tags:['eval','js']});
+   await saveLesson({scope:'project',projectId:B,title:'Privada B',tags:['eval','js']});
+   const found=await findRelevantLessons(A,{code:'Eval',path:'src/app.js'});
+   return found.some(x=>x.id===shared.id)&&found.some(x=>x.id===local.id)&&!found.some(x=>x.title==='Privada B')
   });
   await X('Aprendizaje: no permite verificar una lección sin pruebas',()=>saveLesson({scope:'reusable',title:'Sin pruebas',status:'verified'}),/Pruebas/);
   await T('Aprendizaje: una lección experimental solo se verifica con pruebas registradas',async()=>{
