@@ -51,6 +51,17 @@ La auditoría describe que `restore` puede crear primero un checkpoint y despué
 
 **Estado:** efecto secundario potencial, no pérdida de datos confirmada. Documentar el comportamiento y probar la secuencia concurrente antes de decidir si se requiere una transacción única.
 
+## Seguimiento de implementación en la rama de aprendizaje
+
+Tras contrastar el hallazgo B con `learning.js`, se corrigió el filtrado:
+- `findRelevantLessons` ya no devuelve lecciones `failed` ni `superseded` como recomendaciones activas.
+- `findHistoricalLessons` conserva esos registros y los entrega por separado para mostrarlos solo como advertencias históricas.
+- Se añadieron comprobaciones al autodiagnóstico del navegador para distinguir lecciones activas de fallidas/sustituidas.
+
+También se incorporaron límites de memoria (500 lecciones y 500 propuestas en total; máximo 150 registros por proyecto) que detienen nuevas escrituras sin borrar registros existentes, y redacción local de patrones comunes de credenciales antes de persistir texto.
+
+**Estado de estas correcciones:** código incorporado y comprobación de sintaxis/CI superada; las nuevas pruebas del autodiagnóstico aún requieren ejecución en Chrome Android. La auditoría sigue experimental hasta confirmar esas pruebas y resolver los demás puntos pendientes.
+
 ## Pruebas que faltan o deben confirmarse
 
 1. CAS: proporcionar un `expectedHeadId` obsoleto a `V.commit` y comprobar que rechaza la escritura sin crear una versión.
