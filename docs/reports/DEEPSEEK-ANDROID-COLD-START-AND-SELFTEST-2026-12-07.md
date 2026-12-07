@@ -238,3 +238,34 @@ La huella se calcula a partir de la versión base y de las rutas, huellas anteri
 La modificación de `app.js` y el comentario de compatibilidad en `learning.js` deben pasar su propio CI. El resultado #327 no valida estos cambios posteriores. Tampoco se afirma que se haya probado el flujo `patchAccept` de extremo a extremo en el Galaxy A05. La prueba física r48, la migración real v2→v4 con pestaña anterior abierta y la concurrencia entre pestañas siguen pendientes.
 
 `main` permanece intacta. No hay fusión ni declaración de estabilidad.
+
+## 13. Sexta revisión — migración v2→v4 y validación de procedencia
+
+Fecha: 2026-12-07. Revisión de las observaciones de DeepSeek. Cambios limitados a la rama de aprendizaje; no se modifica `main`, no se fusionan ramas y no se declara estable v0.3.0.
+
+### 13.1 Qué incorpora cada versión de IndexedDB
+
+- **v3:** añade los almacenes `lessons` y `proposals`.
+- **v4:** migra las lecciones existentes para completar la procedencia histórica sin inventar datos: cuando falta `author`, asigna `author: 'unknown'` y `source: { type: 'legacy', ... }`; si la lección ya estaba verificada, asigna `verifiedBy: 'unknown'`.
+- La migración v2→v4 ejecuta acumulativamente los bloques `oldVersion < 3` y `oldVersion < 4` dentro de `onupgradeneeded`. No existe un índice nuevo por autor en v4.
+- `tests/db-migration.test.js` prepara una base v2 y comprueba versión 4, creación de ambos almacenes y conservación de proyectos, snapshots y metadatos. Otra prueba prepara v3 y comprueba la migración de procedencia a v4.
+
+Estas pruebas usan fake-indexeddb. No sustituyen la migración física en Chrome del Galaxy A05, ni el escenario con una pestaña que mantiene abierta la versión anterior.
+
+### 13.2 Validación de procedencia patch-accept
+
+`saveLesson` ahora aplica estas reglas:
+
+- Toda fuente `patch-accept` debe incluir una referencia no vacía a la versión resultante.
+- Cuando el autor es `raptor-generated`, el contexto debe incluir `baseVersionId`, un `baseVersionNumber` entero positivo, `resultVersionId` coincidente con `source.ref`, un archivo y una huella SHA-256 hexadecimal de 64 caracteres.
+- Los registros históricos con autor `raptor` conservan compatibilidad de lectura y no se les exige retroactivamente el formato estructurado nuevo. La referencia sí se exige al crear un nuevo registro `patch-accept`.
+- Se añadieron pruebas para referencia ausente, contexto incompleto, referencia de resultado incoherente y huella inválida, además del caso válido y la compatibilidad legacy.
+
+La validación protege la frontera de almacenamiento: no demuestra que el parche sea funcional ni reemplaza la comparación de snapshots. La reconstrucción del efecto sigue dependiendo del diff entre versión base y resultante.
+
+### 13.3 Estado de verificación de esta actualización
+
+Los commits de esta sección son posteriores al CI #333; por tanto, #333 no valida estos cambios. El CI que se genere a partir del commit más reciente de esta actualización será la evidencia automatizada pertinente. Hasta que finalice correctamente, no se declara superada la ronda.
+
+Pendiente de dispositivo: migración real v2→v4 en Chrome del A05, prueba con pestaña previa abierta, TransactionInactiveError tipado en Chrome, concurrencia CAS real y flujo táctil patchAccept de extremo a extremo. No se modifica `main` ni se fusiona ninguna rama.
+
