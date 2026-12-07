@@ -175,11 +175,21 @@ test('la procedencia se conserva y una lección Raptor no se confunde con una ap
 });
 
 test('aceptar un cambio registra author raptor-generated y conserva compatibilidad con raptor',async()=>{
- const generated=await saveLesson({scope:'project',projectId:'project-A',author:'raptor-generated',source:{type:'patch-accept',ref:'project-A:3',context:'Cambio aceptado y verificado en integridad'},title:'Cambio de Raptor'});
+ const context='baseVersionId=project-A:2; baseVersionNumber=2; resultVersionId=project-A:3; file=src/main.js; patchFingerprint='+'a'.repeat(64);
+ const generated=await saveLesson({scope:'project',projectId:'project-A',author:'raptor-generated',source:{type:'patch-accept',ref:'project-A:3',context},title:'Cambio de Raptor'});
  const legacy=await saveLesson({scope:'project',projectId:'project-A',author:'raptor',source:{type:'patch-accept',ref:'project-A:2',context:'Registro anterior'},title:'Cambio anterior'});
  assert.equal(generated.author,'raptor-generated');
  assert.equal(legacy.author,'raptor');
  assert.equal((await listLessons('project-A')).find(x=>x.id===generated.id).author,'raptor-generated');
+});
+
+test('patch-accept rechaza referencias ausentes y procedencia generada incompleta o incoherente',async()=>{
+ await assert.rejects(saveLesson({scope:'project',projectId:'project-A',author:'raptor',source:{type:'patch-accept',context:'Registro sin versión'},title:'Sin referencia'}),/necesita la referencia/i);
+ await assert.rejects(saveLesson({scope:'project',projectId:'project-A',author:'raptor-generated',source:{type:'patch-accept',ref:'project-A:3',context:'Cambio sin contexto estructurado'},title:'Sin contexto'}),/versión base/i);
+ const wrongRef='baseVersionId=project-A:2; baseVersionNumber=2; resultVersionId=project-A:4; file=src/main.js; patchFingerprint='+'b'.repeat(64);
+ await assert.rejects(saveLesson({scope:'project',projectId:'project-A',author:'raptor-generated',source:{type:'patch-accept',ref:'project-A:3',context:wrongRef},title:'Referencia incoherente'}),/versión base/i);
+ const badHash='baseVersionId=project-A:2; baseVersionNumber=2; resultVersionId=project-A:3; file=src/main.js; patchFingerprint=not-a-sha';
+ await assert.rejects(saveLesson({scope:'project',projectId:'project-A',author:'raptor-generated',source:{type:'patch-accept',ref:'project-A:3',context:badHash},title:'Huella inválida'}),/versión base/i);
 });
 
 test('fake-indexeddb emite TransactionInactiveError al escribir tras completar la transacción',async()=>{
