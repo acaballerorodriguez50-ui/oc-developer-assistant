@@ -74,3 +74,5 @@ Fecha: 2026-12-07
 - El Service Worker incluye `raptor.css` y `raptor-mark.svg` en la lista de precarga. La inspección del código confirma que los recursos se agregan al caché durante instalación; esto no sustituye la prueba real en modo avión.
 - No se han ejecutado todavía las pruebas en Galaxy A05, Chrome Android, modo avión ni regresión funcional con persistencia. No se afirma éxito en esas pruebas.
 - Workflow disponible: `.github/workflows/raptor-checks.yml` ejecuta `npm run check` y `npm test` en push a ramas `work/**` / `candidate/**` y en PR hacia `main`. La última ejecución del commit candidato debe consultarse por SHA; no se declara CI superada sin evidencia.
+
+- Resultado posterior de CI: ejecución GitHub Actions #355, commit `3e8d739c71244cb4fd2f2b80776572c88eb595cd`, finalizó con `success`. Los pasos de instalación de dependencias, `npm run check` y `npm test` finalizaron correctamente. Esta evidencia valida las comprobaciones automatizadas en Ubuntu/Node.js 22, no la ejecución en Android ni el comportamiento real del Service Worker en modo avión.
