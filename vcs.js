@@ -47,13 +47,17 @@ export async function restore(pid,sid){
  const tg=await db.get('snaps',sid);if(!tg)throw Error('Versión inexistente');if(tg.pid!==pid)throw Error('Esa versión pertenece a otro proyecto: restauración rechazada');
  const l=await snaps(pid),head=l[l.length-1];if(!head)throw Error('El proyecto no tiene versiones');
  const target=await read(sid),cur=await read(head.id); // todo se lee y verifica ANTES de escribir nada
- const j={k:'j'+Date.now()+'-'+crypto.randomUUID().slice(0,8),op:'restore',pid,sid,st:'start',t:Date.now(),boot:BOOT},n=tg.n;
+ const j={k:'j'+Date.now()+'-'+crypto.randomUUID().slice(0,8),op:'restore',pid,sid,st:'start',t:Date.now(),boot:BOOT},n=tg.n;let checkpoint=null;
  await meta(j);
- try{const before=await commit(pid,cur,'Punto de restauración previo a restaurar #'+n,'restore',head.id);
+ try{const before=await commit(pid,cur,'Punto de restauración previo a restaurar #'+n,'restore',head.id);checkpoint=before;
   const s=await commit(pid,target,'Restaurado desde #'+n,'dev',before.id);await read(s.id);
   if(s.th!==await th(tg.tree))throw Error('La restauración no coincide con el original');
   await meta({...j,st:'done'});return s}
- catch(e){await meta({...j,st:'failed',err:String(e.message).slice(0,200)}).catch(()=>{});await log('error','restauración falló: '+e.message);throw e}}
+ catch(e){const detail=String(e.message).slice(0,200);
+  await meta({...j,st:'failed',checkpointId:checkpoint?.id||null,checkpointN:checkpoint?.n||null,err:detail}).catch(()=>{});
+  await log('error','restauración falló: '+detail);
+  if(checkpoint)throw Error('La restauración no se completó. El estado anterior quedó protegido en la versión #'+checkpoint.n+'. No se perdió; puedes seguir trabajando desde esa versión. Detalle: '+detail);
+  throw e}}
 // Marca como interrumpidas las operaciones que quedaron "en curso" de una sesión anterior. Ignora las de esta sesión y las de los últimos 30 s (podrían seguir ejecutándose en otra pestaña).
 export async function recover(){const now=Date.now(),m=(await db.all('meta')).filter(x=>x.op&&x.st==='start'&&x.boot!==BOOT&&now-(x.t||0)>=30000);
  for(const x of m){await meta({...x,st:'interrupted'});await log('warn','operación interrumpida: '+x.op+' '+x.sid)}return m.length}
