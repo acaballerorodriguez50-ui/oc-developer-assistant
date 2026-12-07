@@ -123,8 +123,8 @@ En otras palabras: estamos más allá de la fase de prototipo, pero aún no en l
 7. Candidato estable v0.3.0 y, después de tu autorización, integración/publicación.
 
 ## 9. Qué no hemos hecho y no debemos dar por hecho
-- No se ha modificado main.
-- No se ha fusionado ninguna rama.
+- Esta etapa de trabajo no modificó main ni fusionó la rama de aprendizaje.
+- Al cierre, main apunta a 660ea1afa594852e6448e0791258eef914fca597. Su último commit añade únicamente el documento LESSON-004 (60 líneas); no contiene cambios de la aplicación de Raptor.
 - No se ha publicado una versión final.
 - No se ha demostrado apertura offline en frío.
 - No se ha validado la coordinación de dos pestañas reales.
