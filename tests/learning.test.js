@@ -121,6 +121,32 @@ test('una prueba manual conserva procedencia explícita y puede sustituir una se
  assert.equal(old.status,'superseded');assert.equal(old.supersededBy,evidence.id);
 });
 
+test('completa semillas parcialmente presentes sin duplicar las existentes',async()=>{
+ await ensureInitialLessons();
+ const rows=await listLessons('project-B'),seed=rows.find(x=>x.sourceKey==='RAPTOR-LEARN-001');
+ assert.ok(seed);
+ await db.tx(['lessons'],o=>o.lessons.delete(seed.id));
+ assert.equal(await ensureInitialLessons(),true);
+ const after=await listLessons('project-B');
+ for(const key of ['RAPTOR-LEARN-001','RAPTOR-LEARN-004'])assert.equal(after.filter(x=>x.sourceKey===key).length,1);
+});
+
+test('dos inicializaciones concurrentes de semillas no crean duplicados',async()=>{
+ const results=await Promise.allSettled([ensureInitialLessons(),ensureInitialLessons()]);
+ assert.ok(results.every(x=>x.status==='fulfilled'));
+ const rows=await listLessons('project-B');
+ for(const key of ['RAPTOR-LEARN-001','RAPTOR-LEARN-004'])assert.equal(rows.filter(x=>x.sourceKey===key).length,1);
+});
+
+test('una prueba manual conserva procedencia explícita y puede sustituir una semilla experimental',async()=>{
+ await ensureInitialLessons();
+ const seed=(await listLessons('project-B')).find(x=>x.sourceKey==='RAPTOR-LEARN-001');
+ const evidence=await saveLesson({scope:'reusable',author:'user',source:{type:'manual-test',ref:'selftest_2026-12-07T19:27:48.425Z',context:'Samsung Galaxy A05 · Android 10 · Chrome 158 · modo avión después de reiniciar'},title:'Apertura en frío offline comprobada en Galaxy A05',observations:'El usuario confirmó que Raptor abrió desde cero tras reiniciar el teléfono sin conexión y revisó los proyectos guardados.',tests:'Reinicio del dispositivo, modo avión y apertura desde el icono; autodiagnóstico posterior.',limitations:'Evidencia limitada a este dispositivo, navegador, origen y caché r47; no demuestra universalidad.',status:'verified',testRun:{executed:true,result:'passed',date:'2026-12-07',environment:'Samsung Galaxy A05 · Android 10 · Chrome 158 · caché r47',evidence:'Declaración directa del usuario; ejecución 2026-12-07T19:27:48.425Z'}});
+ const old=await updateLessonState(seed.id,'superseded','',evidence.id);
+ assert.equal(evidence.author,'user');assert.equal(evidence.source.type,'manual-test');assert.equal(evidence.verifiedBy,'user');
+ assert.equal(old.status,'superseded');assert.equal(old.supersededBy,evidence.id);
+});
+
 test('dos transiciones incompatibles simultáneas de una propuesta: solo una se confirma',async()=>{
  const p=await createProposal({projectId:'project-race',title:'Carrera',problem:'Dos pestañas',evidence:'Estado inicial',recommendation:'Revisar'});
  const results=await Promise.allSettled([
