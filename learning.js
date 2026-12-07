@@ -81,9 +81,11 @@ export function guidanceForIssue(issue){
  return {...g,confidence:GUIDANCE[issue?.code]?'moderate':'low'};
 }
 export async function proposeFromIssue(projectId,versionId,issue){
- const g=guidanceForIssue(issue);
- return createProposal({projectId,sourceVersionId:versionId,title:'Revisar: '+String(issue?.code||'hallazgo').slice(0,120),
-  problem:[issue?.path,issue?.line?'línea '+issue.line:null,issue?.detail||issue?.code].filter(Boolean).join(' · '),
+ const g=guidanceForIssue(issue),title='Revisar: '+String(issue?.code||'hallazgo').slice(0,120),problem=[issue?.path,issue?.line?'línea '+issue.line:null,issue?.detail||issue?.code].filter(Boolean).join(' · ');
+ const previous=(await listProposals(projectId)).find(x=>x.sourceVersionId===versionId&&x.title===title&&x.problem===problem);
+ if(previous)return previous;
+ return createProposal({projectId,sourceVersionId:versionId,title,
+  problem,
   evidence:'Hallazgo del analizador local. Es una señal para revisar, no una demostración de defecto.',
   cause:g.cause,recommendation:g.recommendation,tests:g.tests,confidence:g.confidence,
   affectedFiles:issue?.path?[issue.path]:[],risks:'La sugerencia es heurística. No aplicar cambios sin revisar el archivo y confirmar el contexto.'});
