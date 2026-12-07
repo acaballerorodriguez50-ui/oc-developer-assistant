@@ -5,6 +5,7 @@ const TYPES=new Set(['project','reusable']);
 const LESSON_STATES=new Set(['experimental','verified','failed','superseded']);
 const PROPOSAL_STATES=new Set(['proposed','approved-for-preparation','rejected','prepared','validated','failed']);
 const CONFIDENCE=new Set(['low','moderate','high']);
+// 'raptor' es el valor legacy anterior a v0.3.0: equivale a 'raptor-generated' y se conserva para lectura; las nuevas escrituras usan 'raptor-generated'.
 const AUTHORS=new Set(['raptor','raptor-generated','user','user-reported','imported','unknown']);
 const SOURCE_TYPES=new Set(['manual','manual-test','patch-accept','seed','import','legacy','unknown']);
 const VERIFIERS=new Set(['user','external-tool','raptor','unknown']);
