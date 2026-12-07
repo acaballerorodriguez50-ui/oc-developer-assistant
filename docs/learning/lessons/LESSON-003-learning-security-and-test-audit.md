@@ -154,16 +154,18 @@ Archivo `tests/learning.test.js`:
 
 ### Resultado ejecutado
 
-- **GitHub Actions:** ejecución #190.
-- **Commit probado:** `5b56a6ac9ed1e0e3f6a005f0c932d1ba78d3c80a`.
-- **Resultado:** `success`.
+- **GitHub Actions:** ejecución #198.
+- **Commit probado:** `048cd46f02cafabf12baef5ad2dc0b4f2fec972c`.
+- **Resultado:** `success` — 38/38 pruebas superadas, 0 fallidas.
 - **Pasos:** instalación de dependencias, comprobación de sintaxis y suite automatizada, todos completados correctamente.
 - **Alcance:** las seis pruebas nuevas y la suite existente pasaron en el entorno CI de GitHub.
 
-Ejecución: https://github.com/acaballerorodriguez50-ui/oc-developer-assistant/actions/runs/47876798502
+Ejecución: https://github.com/acaballerorodriguez50-ui/oc-developer-assistant/actions/runs/47877029413
 
 ### Límites de esta evidencia
 
 Estas pruebas usan `fake-indexeddb`: demuestran la lógica de las transacciones y del CAS bajo el simulador, no la coordinación real entre pestañas del navegador. Tampoco prueban todavía la aceptación/rechazo de parches a través del DOM, la migración v2→v3, la apertura offline en frío ni la interfaz táctil en Android.
 
 **Estado de la lección:** continúa `experimental`. La ejecución verde es evidencia de esta tanda concreta, no una validación total del sistema.
+
+La primera ejecución conjunta detectó dos fallos en los datos sintéticos de las pruebas: las lecciones marcadas como `verified` no incluían el comprobante estructurado `testRun` que exige el código actual. Se corrigieron los fixtures para aportar evidencia sintética explícita y se volvió a ejecutar toda la suite. La ejecución #198 terminó con 38/38 pruebas superadas. Este ajuste no modificó la lógica de producción.
