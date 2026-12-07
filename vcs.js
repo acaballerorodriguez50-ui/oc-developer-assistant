@@ -145,8 +145,12 @@ export async function mergeFiles(base,inc){const files=nul(),idx=new Map(),seen=
 // Resumen de cada proyecto para «Mis proyectos». Solo lectura: no cambia el esquema ni escribe nada.
 // versions = nº de versiones; last = fecha de la última versión (null si no hay ninguna: no se inventa);
 // files = archivos de la última versión. Tolera datos antiguos sin nombre, sin fecha o sin árbol.
-export async function summaries(){const ps=await projects(),all=await db.all('snaps'),by=new Map();
- for(const s of all){if(!s||typeof s.pid!=='string')continue;let a=by.get(s.pid);if(!a)by.set(s.pid,a=[]);a.push(s)}
+export async function summaries(){const ps=await projects(),all=await db.all('snaps'),by=new Map(),projectIds=new Set(ps.filter(p=>typeof p?.id==='string'&&p.id).map(p=>p.id));
+ for(const s of all){const owners=new Set();
+  if(typeof s?.pid==='string'&&projectIds.has(s.pid))owners.add(s.pid);
+  if(typeof s?.id==='string'){const cut=s.id.lastIndexOf(':'),fromId=cut>0?s.id.slice(0,cut):'';if(projectIds.has(fromId))owners.add(fromId)}
+  for(const owner of owners){let a=by.get(owner);if(!a)by.set(owner,a=[]);a.push(s)}
+ }
  const out=[];
  for(const p of ps){const l=(by.get(p.id)||[]).sort((a,b)=>(Number.isSafeInteger(a?.n)?a.n:Number.MAX_SAFE_INTEGER)-(Number.isSafeInteger(b?.n)?b.n:Number.MAX_SAFE_INTEGER)),checked=[];
   for(const s of l)checked.push({s,check:await inspectSnapshot(s,p.id,true)});
