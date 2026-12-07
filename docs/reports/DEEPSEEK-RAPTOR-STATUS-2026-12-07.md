@@ -2,8 +2,9 @@
 Fecha de corte: 7 de diciembre de 2026
 Repositorio: acaballerorodriguez50-ui/oc-developer-assistant
 Rama examinada: work/v0.3.0-raptor-learning
-HEAD probado por CI: 85945d50b03b7fb82cade0ca713f83daf0d0f98f
-Producción/main: no se ha fusionado esta rama de trabajo ni se ha publicado release. Al cierre, main apunta a 660ea1afa594852e6448e0791258eef914fca597; su último commit es un cambio documental independiente que añade LESSON-004 (60 líneas), sin archivos de aplicación. Este informe y las pruebas nuevas permanecen en la rama de aprendizaje.
+HEAD probado por CI: 3cc7761857d01ec17abb5b2d9933e4889af7825c
+Caché del Service Worker: oc-dev-0.3.0-r46
+Producción/main: no se ha fusionado esta rama de trabajo ni se ha publicado release. Al cierre, main se verificó restaurada exactamente al SHA original 714d7e86cd3649cd16c2cab37e5fe1254dfa934f. No contiene los cambios de esta rama. Este informe y las pruebas nuevas permanecen en la rama de aprendizaje.
 
 ## 1. Objetivo y contexto
 Raptor es una PWA local-first para organizar proyectos, conservar versiones, inspeccionar archivos, analizar señales técnicas y mantener memoria de aprendizaje supervisada. No es todavía un programador autónomo ni un agente que genere y ejecute código libremente. El usuario trabaja desde un Samsung Galaxy A05 Android, Chrome y GitHub móvil; no dispone de PC y necesita una interfaz simple, tolerante a conectividad lenta y con funcionamiento offline.
@@ -35,9 +36,9 @@ La suite ampliada reveló que learning.js tenía un patrón de expresión regula
 
 ### Resultado CI actual
 GitHub Actions run #223, ID 47878743970:
-https://github.com/acaballerorodriguez50-ui/oc-developer-assistant/actions/runs/47878743970
-Commit probado: 85945d50b03b7fb82cade0ca713f83daf0d0f98f
-Resultado: success; 50 tests, 50 pass, 0 fail. La suite incluye las pruebas del flujo de parches y dos pruebas nuevas de migración v2→v3, que verifican conservación de proyectos/snapshots/metadatos y creación/escritura de lessons/proposals.
+https://github.com/acaballerorodriguez50-ui/oc-developer-assistant/actions/runs/47879810202
+Commit probado: 3cc7761857d01ec17abb5b2d9933e4889af7825c
+Resultado: success; 50 tests, 50 pass, 0 fail. La suite incluye pruebas del flujo de parches, memoria de aprendizaje, aislamiento entre proyectos, límites, redacción, semillas y migración v2→v3; también cubre conservación de proyectos/snapshots/metadatos y creación/escritura de lessons/proposals.
 Es evidencia en Node + fake-indexeddb; no demuestra comportamiento real en Chrome Android ni bloqueos/versionchange entre pestañas reales.
 
 ## 4. Evidencia previa en dispositivo
