@@ -26,6 +26,7 @@ const lesson = (projectId, status, title) => saveLesson({
   summary: title,
   observations: 'Observación documentada para la prueba',
   tests: 'Prueba documentada para la prueba',
+  testRun: { executed: true, result: 'passed', date: '2026-12-07', environment: 'Fixture aislado de fake-indexeddb', evidence: 'Dato sintético de prueba para validar el filtro de estados' },
   tags: ['offline']
 });
 
