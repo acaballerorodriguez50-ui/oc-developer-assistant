@@ -197,3 +197,9 @@ Aplicada en la rama candidata `candidate/v0.3.0-clean`, sin modificar `main`:
 - **Problema:** un registro antiguo o dañado sin árbol de archivos podía hacer fallar la pantalla de historial al intentar contar sus archivos.
 - **Cambio:** las filas del historial ahora toleran números, fechas, descripciones y árboles ausentes o inválidos; muestran valores prudentes y no intentan presentar un contenido inexistente como disponible.
 - **Caché:** actualizada a `oc-dev-0.3.0-r24`.
+
+
+## Protección de proyectos con identificador dañado
+
+- **Cambio:** los resúmenes identifican proyectos cuyo ID no es una cadena válida. La tarjeta informa del problema y desactiva la apertura para evitar operar sobre un proyecto ambiguo. No elimina ni repara el registro.
+- **Caché:** actualizada a `oc-dev-0.3.0-r25`.
