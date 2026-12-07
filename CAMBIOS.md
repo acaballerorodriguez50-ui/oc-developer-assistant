@@ -152,3 +152,5 @@ Aplicada en la rama candidata `candidate/v0.3.0-clean`, sin modificar `main`:
 - **Problema real:** la protección compare-and-swap rechazaba correctamente una operación basada en una versión antigua, pero la interfaz mostraba el error técnico sin explicar qué debía hacer la persona.
 - **Cambio:** los controles protegidos traducen ese conflicto a un mensaje sencillo: otra pestaña guardó cambios, no se sobrescribió nada y hay que revisar la versión reciente antes de repetir.
 - **Alcance:** solo cambia la explicación del error; no modifica el mecanismo de protección ni reintenta automáticamente una operación rechazada.
+
+- **Ajuste adicional de portabilidad:** también se rechazan `CONIN$` y `CONOUT$`, nombres especiales de consola de Windows. Se añadieron a la batería automatizada.
