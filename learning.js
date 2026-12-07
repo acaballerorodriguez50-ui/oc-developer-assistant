@@ -8,12 +8,12 @@ const CONFIDENCE=new Set(['low','moderate','high']);
 const redactSecrets=value=>{
  let s=String(value),changed=false;
  const rules=[
-  [/-----BEGIN (?:RSA |OPENSSH |EC |DSA )?PRIVATE KEY-----[\\s\\S]*?-----END (?:RSA |OPENSSH |EC |DSA )?PRIVATE KEY-----/g,'[CLAVE PRIVADA REDACTADA]'],
-  [/\\bBearer\\s+[A-Za-z0-9._~+\\/-]{12,}=?/gi,'Bearer [TOKEN REDACTADO]'],
-  [/\\b(?:github_pat_[A-Za-z0-9_]{20,}|gh[pousr]_[A-Za-z0-9_]{20,})\\b/g,'[TOKEN GITHUB REDACTADO]'],
-  [/\\bsk-(?:live-)?[A-Za-z0-9_-]{20,}\\b/g,'[CLAVE API REDACTADA]'],
-  [/\\bAIza[0-9A-Za-z_-]{30,}\\b/g,'[CLAVE API REDACTADA]'],
-  [/\\b(api[_-]?key|secret|token|password|passwd)\\s*[:=]\\s*(['"]?)[A-Za-z0-9_./+=-]{8,}\\2/gi,'$1=[DATO REDACTADO]']
+  [/-----BEGIN (?:RSA |OPENSSH |EC |DSA )?PRIVATE KEY-----[\s\S]*?-----END (?:RSA |OPENSSH |EC |DSA )?PRIVATE KEY-----/g,'[CLAVE PRIVADA REDACTADA]'],
+  [/\bBearer\s+[A-Za-z0-9._~+\/-]{12,}=?/gi,'Bearer [TOKEN REDACTADO]'],
+  [/\b(?:github_pat_[A-Za-z0-9_]{20,}|gh[pousr]_[A-Za-z0-9_]{20,})\b/g,'[TOKEN GITHUB REDACTADO]'],
+  [/\bsk-(?:live-)?[A-Za-z0-9_-]{20,}\b/g,'[CLAVE API REDACTADA]'],
+  [/\bAIza[0-9A-Za-z_-]{30,}\b/g,'[CLAVE API REDACTADA]'],
+  [/\b(api[_-]?key|secret|token|password|passwd)\s*[:=]\s*(['"]?)[A-Za-z0-9_./+=-]{8,}\2/gi,'$1=[DATO REDACTADO]']
  ];
  for(const [re,mask] of rules){const next=s.replace(re,mask);if(next!==s){s=next;changed=true}}
  return{value:s,changed};
@@ -114,14 +114,14 @@ const rankLessons=async(projectId,issue={})=>{
  const path=String(issue.path||''),ext=(path.split('.').pop()||'').toLowerCase(),code=String(issue.code||'').toLowerCase();
  const rows=await listLessons(projectId);
  return rows.map(x=>{const tags=Array.isArray(x.tags)?x.tags:[],score=(code&&tags.includes(code)?3:0)+(ext&&tags.includes(ext)?2:0);return{...x,_score:score}})
-  .filter(x=>x._score>0).sort((a,b)=>b._score-a._score||b.updatedAt-a.updatedAt).slice(0,5);
+  .filter(x=>x._score>0).sort((a,b)=>b._score-a._score||b.updatedAt-a.updatedAt);
 };
 const compactRelated=x=>({id:x.id,title:x.title,scope:x.scope,status:x.status,confidence:x.confidence,limitations:x.limitations,tests:x.tests,solution:x.solution});
 export async function findRelevantLessons(projectId,issue={}){
- return(await rankLessons(projectId,issue)).filter(x=>!['failed','superseded'].includes(x.status)).map(compactRelated);
+ return(await rankLessons(projectId,issue)).filter(x=>!['failed','superseded'].includes(x.status)).slice(0,5).map(compactRelated);
 }
 export async function findHistoricalLessons(projectId,issue={}){
- return(await rankLessons(projectId,issue)).filter(x=>['failed','superseded'].includes(x.status)).map(compactRelated);
+ return(await rankLessons(projectId,issue)).filter(x=>['failed','superseded'].includes(x.status)).slice(0,5).map(compactRelated);
 }
 export async function ensureInitialLessons(){
  const key='RAPTOR-LEARN-001',existing=await db.all('lessons');if(existing.some(x=>x.sourceKey===key))return false;
