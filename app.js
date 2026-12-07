@@ -1,7 +1,7 @@
 import*as V from './vcs.js';import{run}from './selftest.js';import{analyzeSnapshot,formatBytes,classifyFile}from'./analyzer.js';import{preparePatch}from'./patch.js';
 const VER='0.3.0',$=i=>document.getElementById(i),out=m=>{$('out').textContent=m||'';$('msgs').hidden=!m;if(m)$('msgs').scrollIntoView({block:'nearest'})};let pid=null,busy=false,reloadWanted=false,seq=0,pendingPatch=null;
 const dl=(blob,name)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name.replace(/[\\/:*?"<>|\x00-\x1f]/g,'_');a.hidden=true;document.body.append(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(a.href)},6e4)};
-const guard=f=>async(...a)=>{if(busy)return out('Espera un momento: hay otra operación en curso.');busy=true;try{await f(...a)}catch(e){out('No se pudo completar: '+e.message);V.log('error',e.message)}finally{busy=false;if(reloadWanted)location.reload()}};
+const guard=f=>async(...a)=>{if(busy)return out('Espera un momento: hay otra operación en curso.');busy=true;try{await f(...a)}catch(e){const m=e?.message||'error inesperado';out(/El proyecto cambió mientras se preparaba la operación/.test(m)?'Otra pestaña guardó cambios mientras preparabas esta operación. No se sobrescribió nada. Revisa la versión más reciente y repite la operación.':'No se pudo completar: '+m);V.log('error',m)}finally{busy=false;if(reloadWanted)location.reload()}};
 addEventListener('error',e=>V.log('error',e.message));addEventListener('unhandledrejection',e=>V.log('error',e.reason&&e.reason.message));
 const net=()=>$('net').textContent='Versión '+VER+' · '+(navigator.onLine?'Con conexión':'Sin conexión')+' · La app funciona también sin internet';
 addEventListener('online',net);addEventListener('offline',net);net();
