@@ -62,6 +62,23 @@ pre{white-space:pre-wrap;word-break:break-word;font-size:13px;max-height:50vh;ov
   <div class="acc"><button class="big" id="cmp">Comparar dos versiones</button><small>Marca dos versiones de la lista y toca aquí para ver qué cambió.</small></div>
   <div class="acc"><button class="big" id="analyze">Analizar archivos del proyecto</button><small>Reconoce los tipos de archivo y señala patrones que conviene revisar. No ejecuta el código.</small></div>
   <div class="acc"><button class="big" id="browse">Explorar archivos del proyecto</button><small>Consulta los archivos de la última versión y abre los que se puedan leer como texto.</small></div>
+  <section id="patchEditor">
+   <h3>Preparar un cambio seguro</h3>
+   <p class="hint">Modifica un fragmento de un archivo de texto. Raptor mostrará la diferencia y no guardará nada hasta que aceptes.</p>
+   <label for="patchFile"><b>Archivo</b></label>
+   <select id="patchFile" class="patch-control"><option value="">Primero carga archivos de un proyecto</option></select>
+   <label for="patchFind"><b>Texto exacto que quieres buscar</b></label>
+   <textarea id="patchFind" rows="4" placeholder="Pega aquí el fragmento original"></textarea>
+   <label for="patchReplace"><b>Texto nuevo</b></label>
+   <textarea id="patchReplace" rows="4" placeholder="Escribe el fragmento que lo sustituirá"></textarea>
+   <button class="big" id="patchPrepare">Preparar y revisar cambio</button>
+   <section id="patchReview" hidden>
+    <h3>Revisión del cambio</h3><pre id="patchDiff"></pre>
+    <p class="hint" id="patchMeta"></p>
+    <button class="big primary" id="patchAccept">Aceptar y guardar como nueva versión</button>
+    <button class="big" id="patchReject">Rechazar propuesta</button>
+   </section>
+  </section>
   <section id="fileBrowser" hidden><h3>Archivos del proyecto</h3><div id="fileList"></div><pre id="fileContent">Selecciona un archivo para consultarlo.</pre></section>
   <section id="analysis" hidden><h3>Informe de análisis</h3><pre id="analysisOut"></pre></section>
   <input id="fi" type="file" multiple hidden><input id="zi" type="file" accept=".zip,application/zip,application/x-zip-compressed" hidden><input id="vi" type="file" accept=".zip,application/zip,application/x-zip-compressed" hidden>
