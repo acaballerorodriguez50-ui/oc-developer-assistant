@@ -24,8 +24,10 @@ export async function commit(pid,files,msg,kind='dev',expectedHeadId=null){
   for(const h in bl)if(!await o.blobs.get(h))await o.blobs.put(bl[h].slice(),h);
   // Verificación byte a byte dentro de la misma transacción; no se espera crypto/red mientras está abierta.
   for(const h in bl){const got=await o.blobs.get(h),src=bl[h];if(!got||got.byteLength!==src.length)throw Error('Escritura no verificada');const dst=new Uint8Array(got);for(let i=0;i<src.length;i++)if(dst[i]!==src[i])throw Error('Escritura no verificada')}
-  const pr=await o.projects.get(pid);if(!pr)throw Error('Proyecto inexistente');
-  const currentSeq=pr.seq??await o.snaps.cnt(pid);
+  const pr=await o.projects.get(pid);if(!pr||pr.id!==pid)throw Error('Proyecto inexistente o con identificador no válido');
+  const existing=await o.snaps.byP(pid),maxN=existing.reduce((m,x)=>Number.isSafeInteger(x?.n)&&x.n>m?x.n:m,0);
+  const currentSeq=pr.seq===undefined?maxN:pr.seq;
+  if(!Number.isSafeInteger(currentSeq)||currentSeq<0||maxN>currentSeq)throw Error('El contador de versiones del proyecto está dañado o no coincide con su historial. No se guardó nada para proteger los datos.');
   if(expectedHeadId!==null&&expectedHeadId!==pid+':'+currentSeq)throw Error('El proyecto cambió mientras se preparaba la operación. No se guardó nada; vuelve a revisar la versión más reciente.');
   const n=currentSeq+1,s={id:pid+':'+n,pid,n,parent:n-1,ts:Date.now(),msg:String(msg).slice(0,200),kind,tree,th:t};
   await o.snaps.add(s);pr.seq=n;await o.projects.put(pr);return s});
