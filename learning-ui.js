@@ -13,7 +13,7 @@ const stateName={experimental:'Experimental',verified:'Verificada',failed:'Falli
 export async function initLearningPanel({projectId,versionId}={}){
  const root=document.getElementById('learningPanel');if(!root)return;
  root.replaceChildren();
- const head=el('div','learning-head');head.append(el('h3','','Aprendizaje de Raptor'),el('p','hint','Experiencias y propuestas que se conservan en este teléfono. Nada se envía a otros servicios automáticamente.'));root.append(head);
+ const head=el('div','learning-head');head.append(el('h3','','Aprendizaje de Raptor'),el('p','hint','Experiencias y propuestas locales. No se envían a otros servicios ni se incluyen en los ZIP de proyectos todavía.'));root.append(head);
  const actions=el('div','learning-actions');
  const form=el('form','learning-form');form.hidden=true;
  const lessons=el('section','learning-results');lessons.id='learningLessons';
@@ -33,10 +33,12 @@ export async function initLearningPanel({projectId,versionId}={}){
  const limitations=field(form,'Límites y dudas pendientes',el('textarea'));limitations.rows=2;
  const status=field(form,'Estado',select([['experimental','Experimental'],['verified','Verificada (requiere pruebas documentadas)'],['failed','Fallida']]));
  const confidence=field(form,'Confianza',select([['low','Baja'],['moderate','Moderada'],['high','Alta']]));
+ const tags=field(form,'Etiquetas para encontrar esta lección después (separadas por comas)',el('input'));tags.placeholder='Ej.: eval, js, seguridad';
+ const references=field(form,'Fuentes o referencias (una por línea)',el('textarea'));references.rows=2;
  const save=el('button','big primary','Guardar experiencia');save.type='submit';
  const cancel=button('Cancelar',()=>{form.reset();form.hidden=true},'big');
  form.append(save,cancel);form.addEventListener('submit',async e=>{e.preventDefault();save.disabled=true;try{
-  await saveLesson({scope:scope.value,projectId,title:title.value,problem:problem.value,observations:observations.value,hypotheses:hypotheses.value,solution:solution.value,tests:tests.value,limitations:limitations.value,status:status.value,confidence:confidence.value});
+  await saveLesson({scope:scope.value,projectId,title:title.value,problem:problem.value,observations:observations.value,hypotheses:hypotheses.value,solution:solution.value,tests:tests.value,limitations:limitations.value,status:status.value,confidence:confidence.value,tags:tags.value.split(',').map(x=>x.trim()).filter(Boolean),references:references.value.split('\\n').map(x=>x.trim()).filter(Boolean)});
   form.reset();form.hidden=true;await showLessons();note(root,'Experiencia guardada en la memoria local de Raptor.','learning-success');
  }catch(x){note(form,x.message,'warn')}finally{save.disabled=false}});
  root.append(form,lessons,proposals);
@@ -60,7 +62,8 @@ export async function initLearningPanel({projectId,versionId}={}){
    for(const issue of issues){const proposal=await proposeFromIssue(projectId,latest.id,issue);const card=el('article','learning-card');
     card.append(el('strong','',proposal.title),el('small','',proposal.status+' · confianza '+proposal.confidence+' · versión #'+latest.n),
      el('p','',proposal.problem),el('p','','Causa posible: '+proposal.cause),el('p','','Sugerencia: '+proposal.recommendation),el('p','','Pruebas sugeridas: '+proposal.tests),el('p','hint',proposal.risks));
-    card.append(button('Copiar consulta para DeepSeek/Claude',async()=>{const prompt='Revisa independientemente esta propuesta técnica de Raptor. No des por cierta la causa: busca errores en el razonamiento y pide pruebas cuando falte evidencia.\n\nProyecto: '+projectId+'\nVersión: '+latest.id+'\nHallazgo: '+proposal.problem+'\nEvidencia: '+proposal.evidence+'\nCausa posible: '+proposal.cause+'\nPropuesta: '+proposal.recommendation+'\nRiesgos: '+proposal.risks+'\nPruebas sugeridas: '+proposal.tests+'\n\nDevuelve: causas alternativas, riesgos, solución más segura y pruebas concretas. No supongas acceso al repositorio ni inventes resultados.';await navigator.clipboard.writeText(prompt);note(card,'Consulta copiada. Pégala manualmente en el asistente externo.','learning-success')}));
+    if(proposal.relatedLessons?.length){const rel=el('div','learning-related');rel.append(el('strong','','Lecciones relacionadas para comparar'));for(const item of proposal.relatedLessons){rel.append(el('p','',item.title+' · '+item.scope+' · '+(stateName[item.status]||item.status)+' · confianza '+item.confidence));if(item.status==='failed')rel.append(el('small','warn','Esta experiencia falló: no reutilices su solución sin investigar por qué.'));if(item.limitations)rel.append(el('small','', 'Límite: '+item.limitations))}card.append(rel)}
+    card.append(button('Copiar consulta para DeepSeek/Claude',async()=>{try{const prompt='Revisa independientemente esta propuesta técnica de Raptor. No des por cierta la causa: busca errores en el razonamiento y pide pruebas cuando falte evidencia.\n\nProyecto: '+projectId+'\nVersión: '+latest.id+'\nHallazgo: '+proposal.problem+'\nEvidencia: '+proposal.evidence+'\nCausa posible: '+proposal.cause+'\nPropuesta: '+proposal.recommendation+'\nRiesgos: '+proposal.risks+'\nPruebas sugeridas: '+proposal.tests+'\n\nDevuelve: causas alternativas, riesgos, solución más segura y pruebas concretas. No supongas acceso al repositorio ni inventes resultados.';await navigator.clipboard.writeText(prompt);note(card,'Consulta copiada. Pégala manualmente en el asistente externo.','learning-success')}catch(e){note(card,'No se pudo copiar la consulta: '+e.message,'warn')}}));
     if(proposal.status==='proposed'){
      card.append(button('Autorizar preparación',async()=>{await updateProposalStatus(proposal.id,'approved-for-preparation','El usuario autorizó preparar un cambio; todavía no autoriza aplicarlo.');await generateProposals()}));
      card.append(button('Rechazar',async()=>{await updateProposalStatus(proposal.id,'rejected','Propuesta rechazada por el usuario.');await generateProposals()}));
