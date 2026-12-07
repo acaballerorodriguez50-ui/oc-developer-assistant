@@ -181,3 +181,25 @@ Se mantiene la decisión de **no declarar v0.3.0 estable**. Pendiente:
 4. Comprobar la UI táctil y el flujo patchAccept completo en el A05.
 
 No se han observado pérdidas de datos reproducibles en las pruebas comunicadas. Esta ausencia de evidencia de pérdida no equivale a probar todos los escenarios de interrupción o migración.
+
+
+## 11. Actualización posterior — 2026-12-07 (CI #327)
+
+Esta actualización sustituye cualquier referencia anterior a #315 como CI más reciente para la rama de aprendizaje.
+
+- Rama: `work/v0.3.0-raptor-learning`.
+- Commit: `6e2c27d8c40da0b9cabc1c8f3ea2656d2996151e`.
+- GitHub Actions run #327: [47898446483](https://github.com/acaballerorodriguez50-ui/oc-developer-assistant/actions/runs/47898446483).
+- Resultado: **65 pruebas superadas, 0 fallidas**; comprobación de sintaxis superada; ejecución completa con `success`.
+
+### Cambios de procedencia incluidos en este candidato
+
+- `raptor-generated` se admite como autor explícito de lecciones generadas por Raptor.
+- `patchAccept` guarda las lecciones nuevas con `author: 'raptor-generated'`.
+- La interfaz distingue “Generada por Raptor” de los registros antiguos con autor `raptor`.
+- Se añadió una prueba de compatibilidad de lectura/escritura para ambos valores.
+- Se añadió una prueba directa con `fake-indexeddb` que espera a que la transacción termine, intenta escribir después y comprueba que el error emitido es `TransactionInactiveError` y que no se guarda el registro.
+
+### Límites que siguen vigentes
+
+El resultado de #327 valida Node/fake-indexeddb y sintaxis; no equivale a una ejecución de Chrome en el Galaxy A05. La prueba directa de `TransactionInactiveError` está confirmada en fake-indexeddb, no todavía en Chrome físico. La apertura en frío sin conexión fue reportada manualmente con r47; r48 sigue pendiente en el dispositivo. La concurrencia real entre dos pestañas, la migración real v2→v3 y las demás pruebas físicas enumeradas en este informe continúan pendientes. No se declara v0.3.0 estable ni se modifica `main`.
