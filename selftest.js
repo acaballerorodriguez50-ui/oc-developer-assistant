@@ -233,7 +233,7 @@ export async function run(opts={}){const r=[],add=(n,s,d='')=>r.push([n,s,d]);
   });
   await T('Aprendizaje: compara contexto y no comparte lecciones privadas de otros proyectos',async()=>{
    const A=(await V.newProject('Contexto A')).id,B=(await V.newProject('Contexto B')).id;
-   const shared=await saveLesson({scope:'reusable',title:'Eval JavaScript',tags:['eval','js'],status:'verified',observations:'Se reprodujo el caso de uso.',tests:'Prueba documentada'});
+   const shared=await saveLesson({scope:'reusable',title:'Eval JavaScript',tags:['eval','js'],status:'verified',observations:'Se reprodujo el caso de uso.',tests:'Prueba documentada',testRun:{executed:true,result:'passed',date:'2026-12-07',environment:'Chrome Android de prueba',evidence:'Informe de ejecución registrado en autodiagnóstico'}});
    const local=await saveLesson({scope:'project',projectId:A,title:'Eval local',tags:['eval','js']});
    await saveLesson({scope:'project',projectId:B,title:'Privada B',tags:['eval','js']});
    const found=await findRelevantLessons(A,{code:'Eval',path:'src/app.js'});
@@ -242,16 +242,16 @@ export async function run(opts={}){const r=[],add=(n,s,d='')=>r.push([n,s,d]);
   await X('Aprendizaje: bloquea la verificación de una observación con comprobación pendiente',async()=>{const rows=await listLessons('cualquier-proyecto'),seed=rows.find(x=>x.sourceKey==='RAPTOR-LEARN-001');if(!seed)throw Error('No se encontró la lección inicial');await updateLessonState(seed.id,'verified')},/comprobación pendiente/);
   await X('Aprendizaje: no permite verificar una lección sin pruebas',()=>saveLesson({scope:'reusable',title:'Sin pruebas',status:'verified'}),/pruebas/);
   await T('Aprendizaje: una lección experimental solo se verifica con pruebas registradas',async()=>{
-   const LP=(await V.newProject('Verificación de lección')).id,one=await saveLesson({scope:'project',projectId:LP,title:'Prueba registrada',observations:'Se repitió el caso de prueba y se observó el resultado esperado.',tests:'Autodiagnóstico: 5/5 pruebas relevantes superadas'});
+   const LP=(await V.newProject('Verificación de lección')).id,one=await saveLesson({scope:'project',projectId:LP,title:'Prueba registrada',observations:'Se repitió el caso de prueba y se observó el resultado esperado.',tests:'Autodiagnóstico: 5/5 pruebas relevantes superadas',testRun:{executed:true,result:'passed',date:'2026-12-07',environment:'Chrome Android de prueba',evidence:'Informe de ejecución registrado en autodiagnóstico'}});
    const done=await updateLessonState(one.id,'verified');
    return done.status==='verified'&&done.revision===2&&done.tests.includes('5/5')
   });
   await T('Aprendizaje: las lecciones fallidas y sustituidas solo aparecen como advertencias históricas',async()=>{
    const LP=(await V.newProject('Estados históricos')).id;
-   const active=await saveLesson({scope:'reusable',title:'Eval activa',tags:['eval','js'],observations:'Caso observado',tests:'Prueba de confirmación',status:'verified'});
+   const active=await saveLesson({scope:'reusable',title:'Eval activa',tags:['eval','js'],observations:'Caso observado',tests:'Prueba de confirmación',testRun:{executed:true,result:'passed',date:'2026-12-07',environment:'Chrome Android de prueba',evidence:'Informe de ejecución registrado en autodiagnóstico'},status:'verified'});
    const failed=await saveLesson({scope:'reusable',title:'Eval fallida',tags:['eval','js'],observations:'La solución no funcionó',status:'failed'});
-   const superseded=await saveLesson({scope:'reusable',title:'Eval sustituida',tags:['eval','js'],observations:'Lección antigua',tests:'Prueba antigua',status:'verified'});
-   await updateLessonState(superseded.id,'superseded');
+   const superseded=await saveLesson({scope:'reusable',title:'Eval sustituida',tags:['eval','js'],observations:'Lección antigua',tests:'Prueba antigua',testRun:{executed:true,result:'passed',date:'2026-12-07',environment:'Chrome Android de prueba',evidence:'Informe de ejecución registrado en autodiagnóstico'},status:'verified'});
+   await updateLessonState(superseded.id,'superseded','',active.id);
    const current=await findRelevantLessons(LP,{code:'Eval',path:'src/app.js'}),history=await findHistoricalLessons(LP,{code:'Eval',path:'src/app.js'});
    return current.length===1&&current[0].id===active.id&&history.some(x=>x.id===failed.id)&&history.some(x=>x.id===superseded.id)
   });
