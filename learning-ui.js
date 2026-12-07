@@ -47,9 +47,10 @@ export async function initLearningPanel({projectId,versionId}={}){
   lessons.replaceChildren(el('h4','','Lecciones disponibles'));
   try{const rows=await listLessons(projectId);if(!rows.length){note(lessons,'Todavía no hay lecciones guardadas.');return}
    for(const x of rows){const card=el('article','learning-card');card.append(el('strong','',x.title),el('small','',(x.scope==='reusable'?'Reutilizable':'De este proyecto')+' · '+(stateName[x.status]||x.status)+' · confianza '+x.confidence));
-    for(const [label,value] of [['Problema',x.problem],['Observaciones',x.observations],['Hipótesis',x.hypotheses],['Aprendizaje/solución',x.solution],['Pruebas',x.tests],['Límites',x.limitations]])if(value)card.append(el('p','',label+': '+value));
-    if(x.status==='experimental'&&x.tests.trim())card.append(button('Marcar como verificada',async()=>{try{await updateLessonState(x.id,'verified');await showLessons()}catch(e){note(card,e.message,'warn')}}));
-    if(x.status==='experimental')card.append(button('Marcar como fallida',async()=>{await updateLessonState(x.id,'failed');await showLessons()}));
+    for(const [label,value] of [['Problema',x.problem],['Observaciones',x.observations],['Hipótesis',x.hypotheses],['Aprendizaje/solución',x.solution],['Pruebas',x.tests],['Límites',x.limitations],['Etiquetas',(x.tags||[]).join(', ')],['Referencias',(x.references||[]).join(' · ')],['Historial',(x.history||[]).map(h=>(h.from||'inicio')+' → '+h.to).join(' · ')]])if(value)card.append(el('p','',label+': '+value));
+    if(x.status==='experimental'&&x.tests.trim()&&x.observations.trim())card.append(button('Marcar como verificada',async()=>{try{await updateLessonState(x.id,'verified');await showLessons()}catch(e){note(card,e.message,'warn')}}));
+    else if(x.status==='experimental')note(card,'Para verificar esta lección hacen falta observaciones y pruebas documentadas.');
+    if(x.status==='experimental'&&(x.observations.trim()||x.tests.trim()))card.append(button('Marcar como fallida',async()=>{try{await updateLessonState(x.id,'failed');await showLessons()}catch(e){note(card,e.message,'warn')}}));
     lessons.append(card)
    }
   }catch(e){note(lessons,'No se pudieron leer las lecciones: '+e.message,'warn')}
