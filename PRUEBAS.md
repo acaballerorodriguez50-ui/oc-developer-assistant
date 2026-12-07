@@ -339,3 +339,9 @@ La candidata `candidate/v0.3.0-clean` está revisada y probada en los escenarios
 
 - **Prueba incorporada al autodiagnóstico:** un contador de versiones que no sea un entero válido debe bloquear el guardado sin añadir una versión ni modificar el historial.
 - **Estado:** pendiente de ejecutar en Chrome Android. La comprobación CI cubre sintaxis y pruebas Node, no IndexedDB del navegador.
+
+
+## Aviso de fallo al revisar operaciones interrumpidas
+
+- **Cambio:** la aplicación ya no oculta silenciosamente un error al revisar el diario de recuperación durante el arranque; muestra un aviso y no intenta reparar automáticamente.
+- **Estado:** revisión estática realizada. Falta comprobar el mensaje y que la pantalla principal siga accesible en Chrome Android cuando IndexedDB rechaza la lectura del diario.
