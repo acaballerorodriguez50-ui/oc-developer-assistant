@@ -1,6 +1,6 @@
 // Autodiagnóstico v0.3.0. Usa una base temporal (prefijo oc-selftest-). La elimina al terminar una ejecución normal; si no puede verificar su contenido o encuentra datos previos, la conserva y avisa.
 // Cada fila es [nombre, estado, detalle]. Estados: ok (superada) · fail (fallida) · warn (aviso: no es un fallo del código) · skip (NO comprobada).
-import*as db from './db.js';import*as V from './vcs.js';import{zip,unzip,crc,checkPath,LIM}from './zip.js';import{analyzeSnapshot,classifyFile}from'./analyzer.js';import{preparePatch}from'./patch.js';import{saveLesson,listLessons,updateLessonState,createProposal,updateProposalStatus,proposeFromIssue,listProposals,findRelevantLessons,ensureInitialLessons}from'./learning.js';
+import*as db from './db.js';import*as V from './vcs.js';import{zip,unzip,crc,checkPath,LIM}from './zip.js';import{analyzeSnapshot,classifyFile}from'./analyzer.js';import{preparePatch}from'./patch.js';import{saveLesson,listLessons,updateLessonState,createProposal,updateProposalStatus,proposeFromIssue,listProposals,findRelevantLessons,findHistoricalLessons,ensureInitialLessons}from'./learning.js';
 const e=new TextEncoder(),D=new TextDecoder(),F=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,e.encode(v)]));
 const BOOT=crypto.randomUUID(); // identifica esta carga de la app: una marca de persistencia solo vale si es de OTRA carga
 export const NOT_CHECKED=['Escrituras simultáneas desde DOS pestañas (solo se probó dentro de una)','Almacenamiento lleno real (se simula un fallo de escritura)','Apagado del teléfono en mitad de una escritura (se prueba la lógica de recuperación)','Que el archivo ZIP descargado quedó realmente guardado: solo lo confirma "Verificar copia guardada"','Que los archivos en caché coincidan con los publicados en GitHub Pages (el autodiagnóstico solo comprueba que la caché está completa y es de esta versión)','Funcionamiento sin conexión real (activa el modo avión y reabre la app)','Sincronización remota y Git: no implementados'];
@@ -245,6 +245,20 @@ export async function run(opts={}){const r=[],add=(n,s,d='')=>r.push([n,s,d]);
    const LP=(await V.newProject('Verificación de lección')).id,one=await saveLesson({scope:'project',projectId:LP,title:'Prueba registrada',observations:'Se repitió el caso de prueba y se observó el resultado esperado.',tests:'Autodiagnóstico: 5/5 pruebas relevantes superadas'});
    const done=await updateLessonState(one.id,'verified');
    return done.status==='verified'&&done.revision===2&&done.tests.includes('5/5')
+  });
+  await T('Aprendizaje: las lecciones fallidas y sustituidas solo aparecen como advertencias históricas',async()=>{
+   const LP=(await V.newProject('Estados históricos')).id;
+   const active=await saveLesson({scope:'reusable',title:'Eval activa',tags:['eval','js'],observations:'Caso observado',tests:'Prueba de confirmación',status:'verified'});
+   const failed=await saveLesson({scope:'reusable',title:'Eval fallida',tags:['eval','js'],observations:'La solución no funcionó',status:'failed'});
+   const superseded=await saveLesson({scope:'reusable',title:'Eval sustituida',tags:['eval','js'],observations:'Lección antigua',tests:'Prueba antigua',status:'verified'});
+   await updateLessonState(superseded.id,'superseded');
+   const current=await findRelevantLessons(LP,{code:'Eval',path:'src/app.js'}),history=await findHistoricalLessons(LP,{code:'Eval',path:'src/app.js'});
+   return current.length===1&&current[0].id===active.id&&history.some(x=>x.id===failed.id)&&history.some(x=>x.id===superseded.id)
+  });
+  await T('Aprendizaje: detecta y redacta secretos comunes antes de guardar',async()=>{
+   const secret='ghp_abcdefghijklmnopqrstuvwxyz1234567890',LP=(await V.newProject('Redacción')).id;
+   const one=await saveLesson({scope:'project',projectId:LP,title:'Redacción de credenciales',observations:'Token de prueba: '+secret+' y api_key=AbCdEfGh1234567890',status:'experimental'});
+   return !one.observations.includes(secret)&&!one.observations.includes('AbCdEfGh1234567890')&&one.observations.includes('REDACTADO')&&one.redactedFields.includes('observations')
   });
   await T('Propuestas: autorizar preparación no aplica cambios y conserva la transición',async()=>{
    const LP=(await V.newProject('Propuesta')).id,one=await createProposal({projectId:LP,title:'Revisar JSON',problem:'config.json inválido',evidence:'El analizador marcó JSON inválido.',recommendation:'Revisar sintaxis',tests:'Volver a analizar'});
