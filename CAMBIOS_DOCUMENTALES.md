@@ -42,3 +42,15 @@ Fecha: 2026-12-07
 - Se confirmó que el `index.html` de la rama principal y el de reconciliación conservan los mismos IDs y estructura funcional; la referencia a `app.js` sigue presente.
 - La rama principal avanzó un commit adicional que modifica únicamente `.github/workflows/raptor-checks.yml` para habilitar ejecución manual. La rama candidata queda un commit detrás; esta actualización de historial aún debe integrarse antes de declarar resuelto el estado de divergencia.
 - No se ha ejecutado una prueba real en Android, Lighthouse ni una prueba offline. No se declara validación funcional ni aprobación para merge.
+
+
+## Segunda auditoría de reconciliación — 2026-12-07
+
+- Se confirmó que la paleta oficial se conserva exactamente: `#090B0D`, `#171D20`, `#E33442`, `#36D6B0`, `#174C3B` y `#B5BEC4`.
+- Auditoría de `raptor.css`: 99 líneas y 7.257 caracteres; sin `backdrop-filter`, `box-shadow` ni transiciones de tamaño/color. Solo transición de `opacity` y `transform` a 120 ms. Chaflán mediante `clip-path`.
+- Comparación de `index.html`: 50 IDs funcionales en la rama principal y 50 en la candidata; no faltan ni sobran IDs. Se conserva la referencia a `app.js` y no queda bloque `<style>` incrustado.
+- Se comprobó que `sw.js` sigue idéntico al de la rama principal y que su precarga incluye `raptor.css` y `raptor-mark.svg`; no se modificó.
+- Se sincronizaron en la candidata los contenidos más recientes de `.github/workflows/raptor-checks.yml`, `learning.js`, `tests/learning.test.js` y el informe Android. También se incorporó la última corrección de espacios en el análisis de procedencia de `learning.js`.
+- La comparación de historial sigue mostrando divergencia (13 commits propios y 6 detrás en la consulta del 2026-12-07). GitHub informa `mergeable: true`; esto no equivale a validación funcional ni a sincronización fast-forward.
+- No se encontraron ejecuciones CI ni checks para el último commit candidato. No se ha ejecutado Lighthouse ni una prueba real de Android/offline en esta ronda.
+- El Pull Request #1 permanece abierto y en borrador. No se fusionó ninguna rama y no se declaró estable v0.3.0.
