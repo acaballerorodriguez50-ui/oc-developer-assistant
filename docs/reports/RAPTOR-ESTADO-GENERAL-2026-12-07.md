@@ -1,7 +1,7 @@
 # Raptor Engine v0.3.0 — Informe general de estado
 Fecha de corte: 7 de diciembre de 2026
 Rama de trabajo: work/v0.3.0-raptor-learning
-Último commit probado por CI: 85945d50b03b7fb82cade0ca713f83daf0d0f98f
+Último commit probado por CI: 4e7fc3485a5b0bcaa5211f523517707df9ddf156
 Caché del Service Worker: oc-dev-0.3.0-r46
 
 ## 1. Resumen sencillo
