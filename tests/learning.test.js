@@ -24,6 +24,8 @@ const lesson = (projectId, status, title) => saveLesson({
   status,
   title,
   summary: title,
+  observations: 'Observación documentada para la prueba',
+  tests: 'Prueba documentada para la prueba',
   tags: ['offline']
 });
 
