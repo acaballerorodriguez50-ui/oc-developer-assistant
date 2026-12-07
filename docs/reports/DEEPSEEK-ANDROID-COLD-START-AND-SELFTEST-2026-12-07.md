@@ -3,8 +3,8 @@
 Fecha: 2026-12-07  
 Rama de trabajo: `work/v0.3.0-raptor-learning`  
 Producción: `main` permanece intacta.  
-Último CI previo a estos cambios: run #295, 57/57 pruebas, commit `4fbe03bb46db680535518da9bc2395fe47b657cb`.  
-Cambios posteriores a la prueba Android: commits `95401ff55cad0d872539577d9fc35698cb0ab54b` (autodiagnóstico) y `90b36ca277d357cd908accbd294c84f6002eb233` (caché Service Worker r48). El CI de estos cambios debe considerarse pendiente hasta revisar su ejecución.
+CI candidato actualizado: run #313, **63/63 pruebas superadas**, commit `1a0c572651526ee4c87406a7daf0622800d5c2f7`.  
+Cambios posteriores a la prueba Android: endurecimiento del autodiagnóstico, verificación de limpieza de caché r48, procedencia explícita para pruebas manuales, sustitución de lecciones experimentales y pruebas de semillas parciales/concurrentes. El CI valida sintaxis y pruebas Node/fake-indexeddb; no sustituye las pruebas físicas Android.
 
 ## 1. Evidencia nueva aportada por el usuario
 
@@ -49,7 +49,7 @@ No se observó un informe de pérdida o corrupción de datos. El mensaje es un e
 Inspeccionado directamente en la rama candidata:
 
 ### 4.1 Prueba de transacción cerrada
-En `selftest.js`, la prueba provoca deliberadamente el cierre de una transacción al esperar 30 ms y luego intentar otra escritura. La expectativa original solo aceptaba mensajes que coincidieran con `/cerr/`. Chrome 158 devuelve `The transaction has finished`, por lo que el test marcó fallo aunque el error sí fue visible. Se amplió la expresión para aceptar mensajes equivalentes en español o inglés (`cerr`, `transacción`, `transaction`). Esto corrige la expectativa del test; no cambia la lógica de transacciones en `db.js`.
+En `selftest.js`, la prueba provoca deliberadamente el cierre de una transacción al esperar 30 ms y luego intentar otra escritura. La expectativa original solo aceptaba mensajes que coincidieran con `/cerr/`. Chrome 158 devuelve `The transaction has finished`, por lo que el test marcó fallo aunque el error sí fue visible. La revisión posterior eliminó la dependencia del texto localizado: ahora exige el nombre de excepción `TransactionInactiveError`. Nota técnica: para un `put()` sobre una transacción ya inactiva, ese es el nombre esperado de IndexedDB; `InvalidStateError` no debe imponerse sin demostrar que ese es el error concreto del navegador. No se cambió la lógica de transacciones en `db.js`.
 
 ### 4.2 Verificación sin pruebas
 La función `saveLesson` exige observaciones, pruebas ejecutadas, resultado satisfactorio y evidencia. Chrome mostró `Pruebas es obligatorio`; el test solo buscaba `/pruebas/` sensible a mayúsculas. Se cambió a comparación sin distinción de mayúsculas. El contrato funcional se mantiene.
@@ -58,7 +58,7 @@ La función `saveLesson` exige observaciones, pruebas ejecutadas, resultado sati
 `updateLessonState` exige enlazar una lección sustituta existente y vigente. El mensaje de implementación comienza con `La lección sustituta...`, mientras el test solo buscaba `/Lección sustituta/`. Se hizo la expresión insensible a mayúsculas. No se debilitó la validación funcional.
 
 ### 4.4 Primera observación offline
-`ensureInitialLessons` es idempotente y puede encontrar lecciones semilla ya creadas por el arranque de la aplicación. El test original exigía que la primera llamada de la prueba devolviera siempre `true`, lo que no es válido si las semillas ya existen. Se ajustó para medir si las semillas estaban presentes antes de llamar, comprobar el resultado esperado según ese estado, confirmar que la segunda llamada no agrega nada y que existe exactamente una entrada por cada `sourceKey`. Esto comprueba idempotencia sin depender del orden de inicialización.
+`ensureInitialLessons` es idempotente y puede encontrar lecciones semilla ya creadas por el arranque de la aplicación. El test original exigía que la primera llamada de la prueba devolviera siempre `true`, lo que no es válido si las semillas ya existen. Se ajustó para medir si las semillas estaban presentes antes de llamar, comprobar el resultado esperado según ese estado, confirmar que la segunda llamada no agrega nada y que existe exactamente una entrada por cada `sourceKey`. Después se añadieron pruebas separadas para una inicialización parcialmente completada y dos llamadas concurrentes. La implementación usa IDs deterministas y comprueba/añade cada semilla dentro de una misma transacción `readwrite`; la unicidad no depende de un índice `sourceKey`.
 
 ### 4.5 Lección offline obsoleta
 La semilla `RAPTOR-LEARN-001` todavía describe la apertura en frío como pendiente porque fue escrita antes de la prueba del usuario. No modificarla silenciosamente ni declararla verificada por CI. Se debe registrar la evidencia manual posterior con autoría/verificador del usuario, fecha, entorno y limitaciones. La evidencia demuestra el caso probado en ese dispositivo/origen; no demuestra universalidad para todos los navegadores, rutas o instalaciones.
@@ -80,7 +80,7 @@ No se modificaron `main`, datos del usuario ni las funciones de persistencia. No
 
 1. Verificar el CI disparado por los commits anteriores; no asumir que está verde hasta inspeccionar el run.
 2. Revisar el diff y comprobar que solo se alteraron las expectativas del autodiagnóstico y el identificador de caché.
-3. Si CI pasa, pedir al usuario una nueva carga candidata r48 y ejecutar el autodiagnóstico Android completo. Confirmar si las cuatro fallas anteriores desaparecen o si queda algún fallo funcional reproducible.
+3. CI #313 ya pasa (63/63). Pedir al usuario una carga candidata r48 y ejecutar el autodiagnóstico Android completo. Confirmar que desaparecen las fallas del autodiagnóstico y que la prueba adicional de limpieza de r47 se supera.
 4. Registrar la prueba manual de apertura en frío en la documentación de aprendizaje con procedencia de usuario. Mantener la distinción entre evidencia manual y CI.
 5. Preparar una prueba controlada de dos pestañas reales que compitan por la misma versión base, y verificar que solo una escritura confirma y que no hay pérdida de datos.
 6. Completar pruebas pendientes: migración real en Android, aviso `versionchange` con dos pestañas de código nuevo, ZIP realmente guardado y verificado, UI táctil, escenarios de `patchAccept`, y cold start offline repetible.
@@ -109,3 +109,75 @@ Actualización tras inspeccionar GitHub Actions:
 - El job completo terminó con `success`.
 
 Esto confirma que los cambios documentados pasan CI. No ejecuta el autodiagnóstico completo dentro de Chrome Android: la repetición en el dispositivo con la caché r48 sigue pendiente. La revisión manual de dos pestañas y el arranque offline reportados por el usuario continúan siendo evidencia de dispositivo, no resultados de CI.
+
+
+## 10. Reconciliación de la revisión independiente de DeepSeek
+
+Fecha de actualización: 2026-12-07. Revisión incorporada sin tratar hipótesis como defectos demostrados.
+
+### 10.1 Clasificación correcta de las cuatro fallas
+
+Los registros Android muestran cuatro fallas del autodiagnóstico, no cuatro defectos funcionales demostrados del motor:
+1. La prueba de transacción esperaba un fragmento del mensaje en español; Chrome 158 devolvió un mensaje en inglés.
+2. La prueba de verificación sin pruebas comparaba el mensaje con mayúsculas/minúsculas rígidas.
+3. La prueba de sustitución de lecciones tenía la misma fragilidad de mayúsculas/minúsculas.
+4. La prueba de semillas asumía que su primera llamada siempre sería la que creaba las semillas, aunque la inicialización de la aplicación podía haberlas creado antes.
+
+**Conclusión respaldada por los datos disponibles:** ninguna de esas cuatro fallas demuestra por sí sola un defecto funcional del motor. Sí revelan fragilidad de mantenibilidad del autodiagnóstico y supuestos de orden/idioma que debían corregirse.
+
+### 10.2 Error de transacción: contrato tipado
+
+La prueba ya no acepta cualquier texto que contenga “transaction”. Comprueba `error.name === 'TransactionInactiveError'`, que corresponde a intentar usar un object store cuando su transacción ya no está activa. El mensaje queda como información de diagnóstico, no como contrato principal. La recomendación de DeepSeek de usar `InvalidStateError` se ajusta aquí al error específico de una transacción inactiva; no se relaja la prueba para aceptar cualquier excepción.
+
+### 10.3 Inicialización parcial y concurrente
+
+Se añadieron pruebas para:
+- borrar una semilla de una base temporal ya inicializada y comprobar que la siguiente ejecución la repone sin duplicar la otra;
+- llamar `ensureInitialLessons()` dos veces en paralelo y comprobar una sola entrada por cada semilla.
+
+La implementación usa IDs fijos por semilla y una lectura seguida de `add` dentro de la misma transacción IndexedDB `readwrite`. Las transacciones de escritura sobre el mismo object store se serializan. No se añadió un índice único `sourceKey`; la prueba comprueba el mecanismo realmente utilizado. Estas pruebas de CI son concurrencia dentro de un mismo entorno IndexedDB simulado, **no sustituyen la prueba física de dos pestañas Chrome**.
+
+### 10.4 Registro de evidencia local, sin universalizar
+
+Se amplió el esquema de autoría con `user-reported` y el tipo de procedencia `manual-test`. La UI permite registrar referencia, contexto, entorno, evidencia, limitaciones y elegir qué lección anterior sustituye la nueva. Se permite la transición explícita de una lección experimental a sustituida cuando se enlaza una lección vigente compatible.
+
+Esto prepara el registro correcto de la apertura en frío informada por el usuario. **No se ha escrito automáticamente esa evidencia en la IndexedDB del teléfono**: el CI solo verifica el modelo y el flujo. La evidencia se registrará en la instalación local cuando se introduzca desde la UI. La limitación debe decir que el resultado se comprobó en Galaxy A05, Android 10, Chrome 158 y caché r47; no se extrapola a otros dispositivos.
+
+### 10.5 Caché r48 y aviso de base temporal
+
+Comparación directa de `sw.js` en r47 y r48:
+- Los dos manifiestos contienen los mismos 16 recursos.
+- El evento `activate` elimina las cachés antiguas con prefijo Raptor cuando sus entradas pertenecen al alcance de esta instalación.
+- Se añadió una comprobación al autodiagnóstico: cuando r48 esté activa, verifica que `oc-dev-0.3.0-r47` ya no figure en las cachés del origen.
+
+El teléfono aún debe ejecutar r48 para que esta comprobación manual se pueda dar por superada. No afirmar que r48 ya fue probada en Android.
+
+El único aviso de las ejecuciones citadas es `Otras bases temporales`: se conservó `oc-selftest-cross-tab-43acae196e8f462f89c20d31ed531aa8` porque podría pertenecer a otra pestaña o prueba activa. Es una protección deliberada, no un registro de pérdida de datos. No se debe borrar manualmente sin identificar su propietario.
+
+### 10.6 patchAccept
+
+Inspección de `app.js` confirma que el flujo ya diferencia:
+- fallo del commit: informa que no se guardó ninguna versión;
+- commit confirmado pero verificación posterior fallida: informa que la versión sí quedó guardada y advierte que no se repita el cambio;
+- commit y verificación correctos: registra una lección experimental separada; si falla el registro de aprendizaje, lo informa sin ocultar la versión guardada.
+
+No se ha añadido una corrección nueva a este flujo en esta ronda.
+
+### 10.7 CI actualizado y límites
+
+- GitHub Actions run #313: [63/63 pruebas superadas](https://github.com/acaballerorodriguez50-ui/oc-developer-assistant/actions/runs/47895957529).
+- Commit probado: `1a0c572651526ee4c87406a7daf0622800d5c2f7`.
+- Rama: `work/v0.3.0-raptor-learning`.
+- `main` permanece en `714d7e86cd3649cd16c2cab37e5fe1254dfa934f`.
+
+CI confirma sintaxis y pruebas automatizadas con Node/fake-indexeddb. No demuestra migración real con una base antigua y pestaña de versión anterior abierta, concurrencia real entre pestañas Chrome, apertura offline con r48 ni flujo táctil end-to-end.
+
+### 10.8 Estado de release
+
+Se mantiene la decisión de **no declarar v0.3.0 estable**. Pendiente:
+1. Repetir el autodiagnóstico Android con r48 y comprobar la retirada de r47.
+2. Ejecutar la prueba real de dos pestañas: ambas leen V1; ambas intentan guardar contra V1; exactamente una confirma V2 y la otra recibe conflicto CAS, usando solo un proyecto temporal.
+3. Ejecutar migración real en Android con base v2 preexistente y escenario versionchange entre pestañas, sin tocar proyectos reales.
+4. Comprobar la UI táctil y el flujo patchAccept completo en el A05.
+
+No se han observado pérdidas de datos reproducibles en las pruebas comunicadas. Esta ausencia de evidencia de pérdida no equivale a probar todos los escenarios de interrupción o migración.
