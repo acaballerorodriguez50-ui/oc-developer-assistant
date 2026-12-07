@@ -394,3 +394,8 @@ La candidata `candidate/v0.3.0-clean` está revisada y probada en los escenarios
 
 - **Añadida al autodiagnóstico:** se crea una instantánea cuyo ID parece pertenecer al proyecto A, pero cuyo campo `pid` apunta a un proyecto inexistente. El resumen de A debe contarla como inválida, no como versión válida.
 - **Estado:** incorporada; pendiente de ejecución en Chrome Android.
+
+
+### Prueba de copia con proyecto incorrecto
+
+El caso de copia huérfana ahora altera también el campo `pid`, manteniendo una referencia `sid` del proyecto original. Se comprueba que el registro se detecta como inválido y no afecta la cobertura verificada.
