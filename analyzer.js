@@ -48,7 +48,7 @@ export function classifyFile(path){
 export async function analyzeSnapshot(snapshot,files){
  if(!snapshot||!files||typeof files!=="object")throw new Error("No se recibió una versión válida para analizar");
  const names=Object.keys(files).sort(),byType={},byCategory={},items=[],issues=[];
- let total=0,textCount=0,binaryCount=0;
+ let total=0,textCount=0,binaryCount=0,skippedLargeCount=0;
  for(const path of names){
   const bytes=files[path];if(!(bytes instanceof Uint8Array))continue;
   total+=bytes.length;
@@ -56,13 +56,14 @@ export async function analyzeSnapshot(snapshot,files){
   const binary=bytes.subarray(0,Math.min(bytes.length,4096)).some(x=>x===0);
   let report={lines:null,issues:[],notes:[]},isText=!binary&&bytes.length<=1024*1024;
   if(isText){textCount++;report=inspectText(path,decoder.decode(bytes),info.extension)}
-  else binaryCount++;
+  else if(binary)binaryCount++;
+  else skippedLargeCount++;
   for(const issue of report.issues)issues.push({...issue,path});
   items.push({path,size:bytes.length,...info,isText,lines:report.lines,issues:report.issues});
  }
  const largest=[...items].sort((a,b)=>b.size-a.size).slice(0,5);
  return{
-  version:snapshot.n??null,message:snapshot.msg||"",fileCount:items.length,totalBytes:total,textCount,binaryCount,
+  version:snapshot.n??null,message:snapshot.msg||"",fileCount:items.length,totalBytes:total,textCount,binaryCount,skippedLargeCount,
   byType,byCategory,largest,issues,items,createdAt:Date.now(),
   limitations:["Análisis estático inicial: no ejecuta el proyecto.","No comprueba la sintaxis completa ni resuelve dependencias.","Los avisos son pistas para revisión, no pruebas de que exista un error."]
  };
