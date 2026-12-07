@@ -78,6 +78,10 @@ export async function run(opts={}){const r=[],add=(n,s,d='')=>r.push([n,s,d]);
   await T('Esos nombres sobreviven a copia ZIP, verificación e importación',async()=>{const l=await V.snaps(P),{blob}=await V.makeBackup(l[l.length-1].id),s=await V.importZip(P,new Uint8Array(await blob.arrayBuffer())),f=await V.read(s.id);return Object.keys(f).length===4&&D.decode(f['prototype'])==='p'});
   await X('Guardar «A.txt» y «a.txt» a la vez se rechaza',()=>V.commit(P,F({'A.txt':'1','a.txt':'2'}),'c'),/mayúsculas/);
   await X('Guardar «é» compuesta y descompuesta a la vez se rechaza (Unicode)',()=>V.commit(P,F({['\u00e9.txt']:'1',['e\u0301.txt']:'2'}),'c'),/mayúsculas|Unicode/);
+  await T('Añadir archivos rechaza una versión base antigua si hubo un guardado paralelo',async()=>{const C=(await V.newProject('Añadir concurrente')).id,base=await V.commit(C,F({'a.txt':'base'}),'base'),files=await V.read(base.id),m=await V.mergeFiles(files,[['b.txt',e.encode('añadido')]]),latest=await V.commit(C,F({'c.txt':'guardado paralelo'}),'paralelo');let rejected=false;
+   try{await V.commit(C,m.files,'añadir','dev',base.id)}catch(x){rejected=/cambió mientras se preparaba/.test(x.message)}
+   const l=await V.snaps(C),head=l[l.length-1],saved=await V.read(head.id);
+   return rejected&&l.length===2&&head.id===latest.id&&D.decode(saved['c.txt'])==='guardado paralelo'&&!saved['b.txt']});
   await T('Añadir archivos: informa de añadidos, reemplazos y sin cambios; rechaza repetidos y colisiones',async()=>{const bs=Object.assign(Object.create(null),F({'a.txt':'uno','src/b.js':'x'})),
    m=await V.mergeFiles(bs,[['a.txt',e.encode('uno')],['n.txt',e.encode('nuevo')],['src/b.js',e.encode('y')]]);let c1=false,c2=false,c3=false;
    try{await V.mergeFiles(bs,[['A.txt',e.encode('1')]])}catch(x){c1=/mayúsculas/.test(x.message)}
@@ -116,6 +120,10 @@ export async function run(opts={}){const r=[],add=(n,s,d='')=>r.push([n,s,d]);
   await T('Copia ZIP generada y autoverificada (estado: generada, no confirmada)',async()=>{const s=await V.backupStatus(P);return rec.state==='generated'&&s.verN===0&&V.needsBackup(s)});
   await T('El ZIP generado lleva fecha DOS válida y manifiesto con proyecto y versión',async()=>{const{man}=await V.verifyZip(u);return dv0.getUint16(12,true)!==0&&man.pid===P&&man.sid===a.id&&man.n===a.n});
   await T('ZIP válido se verifica y se importa',async()=>{const s=await V.importZip(P,u);return(await V.read(s.id))['src/b.js'].length===1});
+  await T('Importar ZIP rechaza una base antigua si otra pestaña guardó durante la verificación',async()=>{const C=(await V.newProject('Importación concurrente')).id,base=await V.commit(C,F({'base.txt':'base'}),'base'),latest=await V.commit(C,F({'nuevo.txt':'otra pestaña'}),'guardado paralelo'),n0=(await V.snaps(C)).length;let rejected=false;
+   try{await V.importZip(C,u,base.id)}catch(x){rejected=/cambió mientras se preparaba/.test(x.message)}
+   const l=await V.snaps(C),head=l[l.length-1],files=await V.read(head.id);
+   return rejected&&l.length===n0&&head.id===latest.id&&D.decode(files['nuevo.txt'])==='otra pestaña'&&!files['src/b.js']});
   for(const[n,f]of[['truncado',c=>c.slice(0,c.length-9)],['bit alterado en archivo',c=>{c[41]^=1;return c}],['bit alterado en manifiesto',c=>{c[cd-20]^=1;return c}],['directorio central alterado',c=>{c[cd]^=1;return c}],['entrada comprimida simulada',c=>{c[cd+10]=8;return c}],
     ['con descriptor de datos (indicador 0x08)',c=>{c[cd+8]|=8;return c}],['con indicador no admitido en la cabecera local',c=>{c[7]|=0x40;return c}],['con CRC local distinto del central',c=>{c[14]^=1;return c}],['con nombre local distinto del central',c=>{c[30]^=1;return c}],
     ['con marcas ZIP64',c=>{c[eo+8]=c[eo+9]=c[eo+10]=c[eo+11]=0xff;return c}],['con comentario final incoherente',c=>{c[eo+20]=7;return c}],['con nombre fuera del directorio central',c=>{c[cd+30]=0xff;c[cd+31]=0xea;return c}],['cifrado (indicador 0x01)',c=>{c[cd+8]|=1;return c}]])
