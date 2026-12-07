@@ -40,7 +40,7 @@ section,.card,details{background:var(--grafito);border:1px solid var(--borde);bo
 .card .dato.mut{color:var(--texto-secundario);font-size:14px}
 .card.nuevo{border-color:var(--rojo-reactor);border-left:3px solid var(--rojo-reactor)}
 button,input[type=text],select,textarea{max-width:100%;font:inherit;color:var(--plata-tecnica);background:var(--grafito);border:1px solid var(--borde);border-radius:8px;min-height:48px;padding:10px 13px;margin:4px 0}
-button{cursor:pointer;touch-action:manipulation}
+button{min-width:44px;cursor:pointer;touch-action:manipulation}
 button.big{display:block;width:100%;min-height:52px;font-size:16px;font-weight:600;letter-spacing:.01em}
 button.primary{color:var(--obsidiana);background:var(--rojo-reactor);border-color:var(--rojo-reactor);clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px))}
 button.sm{min-height:44px;padding:8px 12px;margin:4px 6px 4px 0;font-size:14px}
