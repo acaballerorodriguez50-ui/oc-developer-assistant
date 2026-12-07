@@ -42,14 +42,14 @@ async function inspect(spec){
   for(const s of stores)if(rows[s].length!==spec.counts[s])throw new Error("Cantidad distinta en "+spec.name+" / "+s);
   if(rows.projects.length!==1||rows.projects[0].id!==spec.project.id||rows.projects[0].name!==spec.project.name||rows.projects[0].seq!==spec.project.seq)throw new Error("Identidad del proyecto distinta en "+spec.name);
   if(spec.snaps){
-   const ss=rows.snaps.slice().sort((a,b)=>a.seq-b.seq);
-   if(ss.length!==2||ss[0].seq!==1||ss[1].seq!==2||ss[0].message!==spec.snaps[0]||ss[1].message!==spec.snaps[1])throw new Error("Versiones distintas en "+spec.name);
+   const ss=rows.snaps.slice().sort((a,b)=>a.n-b.n);
+   if(ss.length!==2||ss[0].n!==1||ss[1].n!==2||ss[0].msg!==spec.snaps[0]||ss[1].msg!==spec.snaps[1])throw new Error("Versiones distintas en "+spec.name);
    const mm=rows.meta.map(x=>String(x.key)+":"+String(x.state)).sort();
    if(mm.join("|")!==spec.meta.slice().sort().join("|"))throw new Error("Estados de operaciones distintos en "+spec.name);
   }
   if(spec.scale){
-   const ss=rows.snaps.map(x=>x.seq).sort((a,b)=>a-b);
-   if(ss.length!==29||ss.some((n,i)=>n!==i+1)||rows.snaps.some(x=>x.message!=="Prueba de escala "+x.seq))throw new Error("Historial de escala distinto en "+spec.name);
+   const ss=rows.snaps.map(x=>x.n).sort((a,b)=>a-b);
+   if(ss.length!==29||ss.some((n,i)=>n!==i+1)||rows.snaps.some(x=>x.msg!=="Prueba de escala "+x.n))throw new Error("Historial de escala distinto en "+spec.name);
   }
   return true;
  }finally{db.close();}
