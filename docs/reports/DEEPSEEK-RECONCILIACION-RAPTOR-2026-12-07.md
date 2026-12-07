@@ -2,7 +2,7 @@
 Fecha: 2026-12-07
 Proyecto: Raptor Engine / O&C Developer Assistant
 Rol solicitado: auditoría técnica independiente
-Estado: RECONCILIACIÓN PREPARADA; VALIDACIÓN CI PENDIENTE
+Estado: CI AUTOMATIZADO SUPERADO; AUDITORÍA INDEPENDIENTE Y PRUEBAS FÍSICAS PENDIENTES
 
 ## 1. Objetivo
 Reconciliar la interfaz visual aprobada «Depredador Tecnológico» con la rama técnica que contiene las correcciones recientes de aprendizaje y procedencia, sin modificar main ni las ramas originales.
@@ -82,4 +82,4 @@ No afirmar que estas pruebas físicas se han realizado.
 Clasificar cada hallazgo como bloqueante, importante, menor o informativo. Dar rutas, líneas y evidencia. Si hay defectos, proponer el cambio mínimo y pruebas de regresión. No fusionar, no modificar main y no convertir la rama en estable sin autorización del usuario.
 
 ## 8. Estado al emitir este informe
-La reconciliación visual está aplicada en una rama aislada. La ejecución de CI para el HEAD reconciliado y la auditoría independiente de DeepSeek siguen pendientes. El éxito del CI #345 pertenece a la base técnica f33acef, no al nuevo HEAD con UI.
+La reconciliación visual está aplicada en una rama aislada. La ejecución de CI del HEAD reconciliado quedó superada: CI #363, run 47928767504, SUCCESS. npm run check superado y npm test 66/66, 0 fallos, 0 omitidas. Run: https://github.com/acaballerorodriguez50-ui/oc-developer-assistant/actions/runs/47928767504. El log conserva un aviso de GitHub sobre actions/checkout@v4 y actions/setup-node@v4 ejecutándose en Node 24 por la retirada de Node 20; no afectó a las pruebas. La auditoría independiente de DeepSeek y las pruebas físicas Android siguen pendientes.
