@@ -360,3 +360,9 @@ La candidata `candidate/v0.3.0-clean` está revisada y probada en los escenarios
 
 - **Revisión estática:** el historial ya no ejecuta `Object.keys` sobre un árbol inexistente o nulo y usa etiquetas de reserva para número, fecha y descripción.
 - **Prueba de navegador pendiente:** abrir en Chrome Android un proyecto de prueba con una instantánea antigua sin árbol y otra con árbol inválido; confirmar que la pantalla se abre, muestra la advertencia y las acciones que requieren contenido rechazan la operación sin escribir cambios.
+
+
+## Prueba de identificador de proyecto inválido
+
+- **Añadida al autodiagnóstico:** se introduce un proyecto temporal con clave numérica y se comprueba que el resumen lo marca como inválido. La interfaz deshabilita su apertura.
+- **Estado:** incorporada al autodiagnóstico de navegador; pendiente de ejecución en Chrome Android.
