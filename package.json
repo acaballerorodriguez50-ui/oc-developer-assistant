@@ -1,0 +1,11 @@
+{
+  "name": "raptor-engine",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "description": "Herramientas locales de organización y análisis de proyectos de Raptor Engine",
+  "scripts": {
+    "check": "node --check app.js && node --check analyzer.js && node --check db.js && node --check vcs.js && node --check zip.js && node --check selftest.js && node --check sw.js",
+    "test": "node --test"
+  }
+}
