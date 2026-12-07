@@ -113,7 +113,7 @@ export async function confirmBackup(pid,u8){const{man}=await verifyZip(u8);
  const rec={id:s.id+'|'+zs,pid,sid:s.id,n:s.n,th:match.check.th,state:'verified',tsVer:Date.now(),size:u8.length};
  await db.tx(['backups'],o=>o.backups.put(rec));await log('info','copia verificada #'+s.n);return rec}
 export async function backupStatus(pid){
- const b=(await db.all('backups')).filter(x=>x?.pid===pid),l=await snaps(pid),checked=[];
+ const b=(await db.all('backups')).filter(x=>x?.pid===pid||(typeof x?.sid==='string'&&x.sid.startsWith(pid+':'))||(typeof x?.id==='string'&&x.id.startsWith(pid+':'))),l=await snaps(pid),checked=[];
  for(const s of l)checked.push({s,check:await inspectSnapshot(s,pid,false)});
  const valid=checked.filter(x=>x.check.ok),byId=new Map(valid.map(x=>[x.s.id,x])),vr=[],pending=[];
  for(const r of b){
