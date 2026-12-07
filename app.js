@@ -28,8 +28,9 @@ async function renderHome(newId){const my=++seq,ss=await V.summaries(),items=[];
   c.append(b);c.onclick=safe(()=>openProject(s.id));items.push(c)}
  $('cards').replaceChildren(...items);if(newId){const n=$('cards').querySelector('.nuevo');if(n)n.scrollIntoView({block:'center'})}}
 async function openProject(id,fromPop){if(busy)return out('Espera un momento: hay otra operación en curso.');
- pid=id;out('');for(const e of['wname','wsum','wsum2','bk','ls'])$(e).replaceChildren(); // nada del proyecto anterior queda a la vista
- if(!fromPop)history.pushState({v:'work',id},'');show('work');await renderWork()}
+ busy=true;try{pid=id;++seq;out('');for(const e of['wname','wsum','wsum2','bk','ls'])$(e).replaceChildren(); // nada del proyecto anterior queda a la vista
+  if(!fromPop)history.pushState({v:'work',id},'');show('work');await renderWork()
+ }finally{busy=false;if(reloadWanted)location.reload()}}
 async function goHome(){if(busy)return out('Espera un momento: hay otra operación en curso.');pid=null;++seq;out('');show('home');await renderHome();await status()}
 $('back').onclick=safe(()=>{if(history.state&&history.state.v==='work')history.back();else return goHome()});
 addEventListener('popstate',e=>safe(async()=>{const s=e.state;if(busy){history.pushState({v:'work',id:pid},'');return out('Espera un momento: hay otra operación en curso.')}
@@ -37,7 +38,7 @@ addEventListener('popstate',e=>safe(async()=>{const s=e.state;if(busy){history.p
 history.replaceState(null,'');
 async function renderWork(){const my=++seq,id=pid,ss=(await V.summaries()).find(x=>x.id===id);if(my!==seq||pid!==id)return;
  if(!ss){out('Ese proyecto ya no está disponible.');return goHome()}
- await refreshPatchFiles();clearPatchReview();
+ if(!await refreshPatchFiles(id,my)||my!==seq||pid!==id)return;clearPatchReview();
  $('wname').textContent=ss.name;$('wsum').textContent=ss.versions?`${nver(ss.versions)} · ${narch(ss.files)} en la última`:'Aún no tiene versiones';
  $('wsum2').textContent=ss.last?'Última actividad: '+when(ss.last):'Todavía no hay nada guardado: toca «Añadir archivos» para guardar la primera versión.';
  const b=$('bk'),l=$('ls'),bs=await V.backupStatus(id),snaps=(await V.snaps(id)).reverse(),kinds=await Promise.all(snaps.map(V.kindOf));if(my!==seq||pid!==id)return;
@@ -78,7 +79,7 @@ $('zi').onchange=guard(async e=>{const f=e.target.files[0];e.target.value='';if(
 $('vi').onchange=guard(async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const r=await V.confirmBackup(pid,new Uint8Array(await f.arrayBuffer()));out(`✔ Copia comprobada: el archivo guardado está bien y coincide con la versión #${r.n}.`);await renderWork()});
 // ---- Cambios de texto con revisión y autorización explícita ----
 function clearPatchReview(){pendingPatch=null;$('patchReview').hidden=true;$('patchDiff').textContent='';$('patchMeta').textContent=''}
-$('patchReject').onclick=()=>{clearPatchReview();out('Propuesta rechazada. No se guardó ningún cambio.')};
+$('patchReject').onclick=()=>{if(busy)return out('Hay una operación en curso. No se puede rechazar ni cancelar un guardado que ya comenzó; espera a que termine.');clearPatchReview();out('Propuesta rechazada. No se guardó ningún cambio.')};
 $('patchPrepare').onclick=guard(async()=>{
  const id=pid,path=$('patchFile').value,find=$('patchFind').value,replace=$('patchReplace').value;
  clearPatchReview();
@@ -103,23 +104,26 @@ $('patchAccept').onclick=guard(async()=>{
  const snaps=await V.snaps(pid),head=snaps.reduce((a,b)=>a.n>b.n?a:b);
  if(!head||head.id!==p.baseVersionId){clearPatchReview();return out('La versión del proyecto cambió desde la revisión. No se guardó nada; prepara de nuevo el cambio.')}
  const msg=prompt('Describe brevemente este cambio para el historial:','Cambio revisado con Raptor');if(msg===null)return;
- const saved=await V.commit(pid,p.prepared.files,msg);
- const verified=await V.read(saved.id);
- if(saved.th!==await V.th(saved.tree)||Object.keys(verified).length!==Object.keys(p.prepared.files).length)throw Error('La nueva versión no superó la comprobación posterior al guardado.');
+ const saved=await V.commit(pid,p.prepared.files,msg,'dev',p.baseVersionId);
+ const verified=await V.read(saved.id),expectedTree=Object.create(null);
+ for(const [path,bytes] of Object.entries(p.prepared.files))expectedTree[path]=await V.sha(bytes);
+ if(saved.th!==await V.th(expectedTree)||saved.th!==await V.th(saved.tree)||Object.keys(verified).length!==Object.keys(expectedTree).length)throw Error('La nueva versión no coincide exactamente con los archivos aprobados.');
  clearPatchReview();$('patchFind').value='';$('patchReplace').value='';
  out('Cambio aceptado y comprobado. Se guardó como versión nueva #'+saved.n+'. La versión anterior permanece intacta.');
  await renderWork();
 });
-async function refreshPatchFiles(){
- const sel=$('patchFile');sel.replaceChildren();
- if(!pid){sel.append(new Option('Abre un proyecto primero',''));return}
- const snaps=await V.snaps(pid);if(!snaps.length){sel.append(new Option('Añade archivos primero',''));return}
- const latest=snaps.reduce((a,b)=>a.n>b.n?a:b),files=await V.read(latest.id);
- sel.append(new Option('Selecciona un archivo de texto',''));
+async function refreshPatchFiles(id=pid,generation=seq){
+ const sel=$('patchFile');
+ if(!id){if(pid!==id||seq!==generation)return false;sel.replaceChildren(new Option('Abre un proyecto primero',''));return true}
+ const snaps=await V.snaps(id);if(pid!==id||seq!==generation)return false;
+ if(!snaps.length){sel.replaceChildren(new Option('Añade archivos primero',''));return true}
+ const latest=snaps.reduce((a,b)=>a.n>b.n?a:b),files=await V.read(latest.id);if(pid!==id||seq!==generation)return false;
+ const options=[new Option('Selecciona un archivo de texto','')];
  for(const path of Object.keys(files).sort()){
   const bytes=files[path];if(bytes.length>524288||bytes.subarray(0,Math.min(bytes.length,4096)).some(x=>x===0))continue;
-  try{new TextDecoder('utf-8',{fatal:true}).decode(bytes);sel.append(new Option(path,path))}catch{}
+  try{new TextDecoder('utf-8',{fatal:true}).decode(bytes);options.push(new Option(path,path))}catch{}
  }
+ if(pid!==id||seq!==generation)return false;sel.replaceChildren(...options);return true
 }
 $('browse').onclick=guard(async()=>{const id=pid;if(!id)return out('Abre primero un proyecto.');const snaps=await V.snaps(id);if(!snaps.length)return out('Este proyecto todavía no tiene una versión.');const latest=snaps.reduce((a,b)=>a.n>b.n?a:b),files=await V.read(latest.id),list=$('fileList');list.replaceChildren();$('fileContent').textContent='Selecciona un archivo para consultarlo.';for(const path of Object.keys(files).sort()){const bytes=files[path],info=classifyFile(path),b=D('button','sm',path+' · '+info.type+' · '+formatBytes(bytes.length));b.onclick=()=>{const binary=bytes.subarray(0,Math.min(bytes.length,4096)).some(x=>x===0);if(binary){$('fileContent').textContent='Archivo binario: '+path+'\nTipo: '+info.type+'\nTamaño: '+formatBytes(bytes.length)+'\nLa vista previa de este tipo de archivo todavía no está implementada.';return}if(bytes.length>524288){$('fileContent').textContent='Archivo de texto demasiado grande para mostrarlo aquí ('+formatBytes(bytes.length)+'). El archivo original permanece intacto.';return}const text=new TextDecoder('utf-8',{fatal:false}).decode(bytes);$('fileContent').textContent='ARCHIVO: '+path+'\nTIPO: '+info.type+' · '+formatBytes(bytes.length)+'\n\n'+text};list.append(b)}$('fileBrowser').hidden=false;$('fileBrowser').scrollIntoView({block:'nearest'});});
 $('analyze').onclick=guard(async()=>{const id=pid;if(!id)return out('Abre primero un proyecto.');const snaps=await V.snaps(id);if(!snaps.length)return out('Este proyecto todavía no tiene una versión. Añade archivos y vuelve a intentarlo.');const latest=snaps.reduce((a,b)=>a.n>b.n?a:b),files=await V.read(latest.id),r=await analyzeSnapshot(latest,files),rows=[];rows.push('RAPTOR ENGINE · ANÁLISIS LOCAL');rows.push('Versión analizada: #'+r.version+(r.message?' · '+r.message:''));rows.push('Archivos: '+r.fileCount+' · '+formatBytes(r.totalBytes)+' · '+r.textCount+' de texto · '+r.binaryCount+' binarios');rows.push('');rows.push('TIPOS DE ARCHIVO');for(const [k,v] of Object.entries(r.byType).sort((a,b)=>b[1]-a[1]))rows.push('• '+k+': '+v);rows.push('');rows.push('ARCHIVOS MÁS GRANDES');for(const f of r.largest)rows.push('• '+f.path+' — '+formatBytes(f.size));rows.push('');rows.push('PUNTOS PARA REVISAR: '+r.issues.length);for(const x of r.issues.slice(0,60))rows.push('['+x.level.toUpperCase()+'] '+x.path+(x.line?':'+x.line:'')+' — '+x.code+': '+x.detail);if(r.issues.length>60)rows.push('… y '+(r.issues.length-60)+' avisos más.');rows.push('');rows.push('LÍMITES');for(const x of r.limitations)rows.push('• '+x);$('analysisOut').textContent=rows.join('\n');$('analysis').hidden=false;$('analysis').scrollIntoView({block:'nearest'});});
