@@ -13,7 +13,7 @@ export function checkPath(p){
   if(!s||s==='.'||s==='..'||s==='__proto__'||/[. ]$/.test(s)||/[<>:"|?*]/.test(s))return true;
   // Nombres de dispositivo reservados por Windows, incluso si llevan extensión.
   const base=s.split('.')[0].replace(/[ .]+$/,'').toUpperCase();
-  return /^(CON|PRN|AUX|NUL|CONIN\\$|CONOUT\\$|COM[1-9¹²³]|LPT[1-9¹²³])$/.test(base);
+  return /^(CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|COM[1-9¹²³]|LPT[1-9¹²³])$/.test(base);
  };
  if(typeof p!=='string'||!p||p.length>200||/^[\/\\]|^[A-Za-z]:|\\|[\x00-\x1f\x7f]/.test(p)||LONE.test(p)||p.split('/').some(invalidSegment))throw Error('Ruta no permitida o no portable: '+String(p).slice(0,60))}
 export function checkCollisions(names){const m=new Map();for(const n of names){const k=keyOf(n);if(m.has(k))throw Error(`Nombres que solo se diferencian en mayúsculas/minúsculas o Unicode: «${m.get(k)}» y «${n}»`);m.set(k,n)}}
