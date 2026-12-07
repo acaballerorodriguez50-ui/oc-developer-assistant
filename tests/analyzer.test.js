@@ -46,7 +46,7 @@ test('detecta JSON inválido, debugger, eval y tareas pendientes', async () => {
 });
 
 test('identifica bytes binarios y textos demasiado grandes sin analizarlos', async () => {
-  const large = new Uint8Array(1024 * 1024 + 1);
+  const large = new Uint8Array(1024 * 1024 + 1).fill(65);
   const binary = Uint8Array.from([0x89, 0x50, 0x00, 0x01]);
   const report = await analyzeSnapshot({n:2}, {
     'large.txt': large,
