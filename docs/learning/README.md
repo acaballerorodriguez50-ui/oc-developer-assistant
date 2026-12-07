@@ -104,6 +104,7 @@ La rama de aprendizaje ya incorpora:
 - Registro local de lecciones de proyecto o reutilizables, con estados, confianza, etiquetas, evidencias, pruebas, limitaciones y referencias.
 - Primera lección observada sobre pruebas offline añadida una sola vez al iniciar la aplicación; permanece experimental hasta comprobar una apertura en frío.
 - Comparación inicial de lecciones por etiquetas técnicas; solo consulta conocimiento reutilizable y el conocimiento del proyecto actual, nunca lecciones privadas de otros proyectos.
+- Promoción de una lección de proyecto a una copia reutilizable solo con confirmación explícita. La original permanece intacta y la copia vuelve a estado experimental (o conserva el fallo), con advertencia de que las pruebas pertenecen al proyecto de origen.
 - Regla de que una lección no puede marcarse verificada sin pruebas documentadas.
 - Propuestas heurísticas derivadas de señales del analizador local, con causa posible, recomendación, riesgos y pruebas sugeridas.
 - Detección de propuestas repetidas para la misma señal y versión.
