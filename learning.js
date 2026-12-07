@@ -19,7 +19,7 @@ const redactSecrets=value=>{
  return{value:s,changed};
 };
 const text=(v,max,name,required=false)=>{if(typeof v!=='string')throw Error(name+' no válido');const raw=v.trim(),s=redactSecrets(raw).value;if(required&&!s)throw Error(name+' es obligatorio');if(s.length>max)throw Error(name+' supera el límite de '+max+' caracteres');return s};
-const redactedFields=(input,fields)=>fields.filter(k=>typeof input[k]==='string'&&redactSecrets(input[k]).changed);
+const redactedFields=(input,fields)=>fields.filter(k=>typeof input[k]==='string'?redactSecrets(input[k]).changed:Array.isArray(input[k])&&input[k].some(v=>typeof v==='string'&&redactSecrets(v).changed));
 const MAX_LESSONS=500,MAX_PROPOSALS=500,MAX_PROJECT_RECORDS=150;
 const checkCapacity=(rows,projectId,maxTotal,maxProject)=>{if(rows.length>=maxTotal||projectId&&rows.filter(x=>x.projectId===projectId).length>=maxProject)throw Error('Memoria llena: se alcanzó el límite de registros. No se borró ni modificó ningún dato.');};
 const id=()=>crypto.randomUUID();
@@ -40,7 +40,7 @@ export async function saveLesson(input={}){
   tests:text(input.tests||'',3000,'Pruebas'),limitations:text(input.limitations||'',2000,'Limitaciones'),
   references:Array.isArray(input.references)?input.references.slice(0,20).map(x=>text(x,300,'Referencia')):[],
   tags:Array.isArray(input.tags)?[...new Set(input.tags.map(x=>text(String(x),50,'Etiqueta').toLowerCase()).filter(Boolean))].slice(0,20):[],
-  redactedFields:redactedFields(input,['title','summary','problem','observations','hypotheses','solution','tests','limitations']),
+  redactedFields:redactedFields(input,['title','summary','problem','observations','hypotheses','solution','tests','limitations','references','tags']),
   verificationBlocked:!!input.verificationBlocked,verificationReason:text(input.verificationReason||'',500,'Motivo de verificación pendiente'),
   createdAt:stamp(),updatedAt:stamp(),revision:1,history:[{from:null,to:status,at:stamp(),note:'Lección creada'}]};
  await db.tx(['lessons'],async o=>{const rows=await o.lessons.all();checkCapacity(rows,projectId,MAX_LESSONS,MAX_PROJECT_RECORDS);await o.lessons.add(record)});
@@ -74,7 +74,7 @@ export async function createProposal(input={}){
   confidence:CONFIDENCE.has(input.confidence)?input.confidence:'low',
   relatedLessons:Array.isArray(input.relatedLessons)?input.relatedLessons.slice(0,5).map(x=>({id:text(x.id,100,'Lección relacionada',true),title:text(x.title,120,'Título relacionado',true),scope:TYPES.has(x.scope)?x.scope:'project',status:LESSON_STATES.has(x.status)?x.status:'experimental',confidence:CONFIDENCE.has(x.confidence)?x.confidence:'low',limitations:text(x.limitations||'',1000,'Limitaciones relacionadas')})):[],
   historicalLessons:Array.isArray(input.historicalLessons)?input.historicalLessons.slice(0,5).map(x=>({id:text(x.id,100,'Lección histórica',true),title:text(x.title,120,'Título histórico',true),scope:TYPES.has(x.scope)?x.scope:'project',status:LESSON_STATES.has(x.status)?x.status:'failed',confidence:CONFIDENCE.has(x.confidence)?x.confidence:'low',limitations:text(x.limitations||'',1000,'Limitaciones históricas')})):[],
-  redactedFields:redactedFields(input,['title','problem','evidence','cause','alternatives','recommendation','risks','tests']),status:'proposed',
+  redactedFields:redactedFields(input,['title','problem','evidence','cause','alternatives','recommendation','risks','tests','affectedFiles']),status:'proposed',
   approvalNote:'',createdAt:stamp(),updatedAt:stamp(),revision:1,history:[{from:null,to:'proposed',at:stamp(),note:'Propuesta creada'}]};
  await db.tx(['proposals'],async o=>{const rows=await o.proposals.all();checkCapacity(rows,projectId,MAX_PROPOSALS,MAX_PROJECT_RECORDS);await o.proposals.add(record)});return record;
 }
