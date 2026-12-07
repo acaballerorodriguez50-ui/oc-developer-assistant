@@ -62,13 +62,3 @@ test('conserva nombres portables habituales y Unicode', () => {
     assert.doesNotThrow(() => checkPath(path), path);
   }
 });
-, 'CONOUT$.txt', 'COM1', 'COM9.txt', 'LPT1', 'LPT9.bin', 'COM¹', 'LPT³', 'carpeta/CON.txt', 'archivo:flujo.txt', 'a<b.txt', 'a>b.txt', 'a|b.txt', 'a?b.txt', 'a*b.txt', 'a\\"b.txt', 'final.', 'final ', 'carpeta/final.']) {
-    assert.throws(() => checkPath(path), undefined, path);
-  }
-});
-
-test('conserva nombres portables habituales y Unicode', () => {
-  for (const path of ['src/main.js', 'Óxido y Ceniza/diseño 🔥.md', 'assets/modelo-3d.glb', 'datos_2026-12.json']) {
-    assert.doesNotThrow(() => checkPath(path), path);
-  }
-});
