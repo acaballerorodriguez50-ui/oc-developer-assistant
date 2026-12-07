@@ -34,7 +34,7 @@ Nuevo archivo tests/patch-flow.test.js:
 La suite ampliada reveló que learning.js tenía un patrón de expresión regular de fecha con barras invertidas duplicadas. Eso rechazaba un testRun con fecha ISO válida. Se corrigió el patrón a la expresión JavaScript correcta para YYYY-MM-DD. La ejecución CI #214 falló y mostró el defecto; después de la corrección se ejecutó toda la suite. No ocultar el primer fallo.
 
 ### Resultado CI actual
-GitHub Actions run #219, ID 47878743970:
+GitHub Actions run #223, ID 47878743970:
 https://github.com/acaballerorodriguez50-ui/oc-developer-assistant/actions/runs/47878743970
 Commit probado: 85945d50b03b7fb82cade0ca713f83daf0d0f98f
 Resultado: success; 50 tests, 50 pass, 0 fail. La suite incluye las pruebas del flujo de parches y dos pruebas nuevas de migración v2→v3, que verifican conservación de proyectos/snapshots/metadatos y creación/escritura de lessons/proposals.
