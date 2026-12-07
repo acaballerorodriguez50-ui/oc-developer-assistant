@@ -1,4 +1,4 @@
-// IndexedDB v3. Las migraciones v1→v3 y v2→v3 conservan los datos anteriores. Sin API de borrado de datos del usuario:
+// IndexedDB v4. Las migraciones v1→v4 conservan los datos y marcan la procedencia histórica como desconocida. Sin API de borrado de datos del usuario:
 // drop()/dropTemp() solo funcionan sobre bases temporales del autodiagnóstico (prefijo TEMP).
 export const TEMP='oc-selftest-',VERSION=4;
 let name='oc-assistant',_db=null,failAt=0;
