@@ -63,7 +63,7 @@ test('las propuestas heurísticas se deduplican y enlazan lecciones vigentes',as
  await saveLesson({scope:'reusable',title:'Eval JS',tags:['eval','js'],observations:'Obs',tests:'Prueba',testRun:executed,status:'verified'});
  const issue={code:'Eval',path:'src/app.js',line:3,detail:'Se encontró eval()'};
  const first=await proposeFromIssue('project-A','project-A:1',issue),again=await proposeFromIssue('project-A','project-A:1',issue);
- assert.equal(first.id,again.id);assert.equal(first.relatedLessons.length,1);
+ assert.equal(first.id,again.id);assert.equal(first.relatedLessons.length,1);assert.equal(first.relatedLessons[0].author,'user');assert.equal(first.relatedLessons[0].source.type,'manual');assert.equal(first.relatedLessons[0].verifiedBy,'user');
  assert.equal((await listProposals('project-A')).length,1);
 });
 
@@ -136,4 +136,19 @@ test('la tabla completa de transiciones de propuestas coincide con el contrato',
  await assert.rejects(updateProposalStatus(rejected.id,'approved-for-preparation'),/Transición no permitida/);
  const failed=await make();await updateProposalStatus(failed.id,'approved-for-preparation');await updateProposalStatus(failed.id,'prepared');
  assert.equal((await updateProposalStatus(failed.id,'failed')).status,'failed');
+});
+
+
+test('al verificar una lección experimental se registra que la verificación la aportó el usuario',async()=>{
+ const item=await projectLesson('project-A','Verificación manual',{observations:'Observación registrada',tests:'Prueba ejecutada y superada',testRun:executed});
+ assert.equal(item.status,'experimental');
+ const verified=await updateLessonState(item.id,'verified');
+ assert.equal(verified.status,'verified');assert.equal(verified.verifiedBy,'user');assert.equal(verified.author,'user');
+});
+
+test('la procedencia también se somete a redacción de posibles secretos',async()=>{
+ const item=await saveLesson({scope:'reusable',author:'user',source:{type:'manual',ref:'normal',context:'api_key=AbCdEfGh1234567890'},title:'Fuente sensible'});
+ assert.ok(!item.source.context.includes('AbCdEfGh1234567890'));
+ assert.ok(item.source.context.includes('REDACTADO'));
+ assert.ok(item.redactedFields.includes('source'));
 });
