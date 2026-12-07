@@ -32,9 +32,14 @@ export async function commit(pid,files,msg,kind='dev',expectedHeadId=null){
   await log('info',`#${s.n} [${kind}] ${s.msg}`);return s}
  catch(e){await log('error','commit falló: '+e.message);throw e}}
 export async function read(sid){const s=await db.get('snaps',sid);if(!s)throw Error('Versión inexistente');
- if(s.th&&await th(s.tree)!==s.th)throw Error('Instantánea manipulada');
- const bl=await db.tx(['blobs'],async o=>{const r=nul();for(const h of new Set(Object.values(s.tree)))r[h]=await o.blobs.get(h);return r},'readonly'),f=nul();
- for(const[p,h]of Object.entries(s.tree)){if(!bl[h])throw Error('Falta contenido: '+p);const b=new Uint8Array(bl[h]);if(await sha(b)!==h)throw Error('Archivo dañado: '+p);f[p]=b}return f}
+ // Validar la estructura antes de consultar blobs: una instantánea dañada nunca debe guiar una restauración.
+ if(!s||typeof s!=='object'||typeof s.pid!=='string'||!s.pid||!Number.isInteger(s.n)||s.n<1||s.id!==s.pid+':'+s.n)throw Error('Metadatos de versión no válidos');
+ const tree=s.tree;if(!tree||typeof tree!=='object'||Array.isArray(tree)||Object.getPrototypeOf(tree)!==Object.prototype&&Object.getPrototypeOf(tree)!==null)throw Error('Árbol de archivos no válido');
+ const names=Object.keys(tree);if(!names.length||names.length>LIM.files)throw Error('Número de archivos de la versión no válido');
+ for(const p of names){checkPath(p);if(!isHash(tree[p]))throw Error('Huella no válida en el árbol: '+p)}checkCollisions(names);
+ if(s.th!==undefined&&(!isHash(s.th)||await th(tree)!==s.th))throw Error('Instantánea manipulada');
+ const bl=await db.tx(['blobs'],async o=>{const r=nul();for(const h of new Set(Object.values(tree)))r[h]=await o.blobs.get(h);return r},'readonly'),f=nul();
+ for(const[p,h]of Object.entries(tree)){if(!bl[h])throw Error('Falta contenido: '+p);const b=new Uint8Array(bl[h]);if(await sha(b)!==h)throw Error('Archivo dañado: '+p);f[p]=b}return f}
 export const kindOf=async s=>(await db.get('marks',s.id))?.kind||s.kind;
 export async function markStable(sid){await read(sid);await db.tx(['marks'],async o=>{if(!await o.marks.get(sid))await o.marks.add({id:sid,kind:'stable',ts:Date.now()})});await log('info','estable '+sid)}
 export function diff(a,b){const A=a.tree,B=b.tree;return{added:Object.keys(B).filter(p=>!own(A,p)),removed:Object.keys(A).filter(p=>!own(B,p)),modified:Object.keys(B).filter(p=>own(A,p)&&A[p]!==B[p])}}
