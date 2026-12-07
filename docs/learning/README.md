@@ -8,7 +8,7 @@ Rama: `work/v0.3.0-raptor-learning`.
 
 Convertir experiencias reales de desarrollo, diagnósticos, propuestas y correcciones en conocimiento trazable que Raptor pueda consultar y reutilizar con prudencia.
 
-No es entrenamiento de un modelo de IA. Es una memoria técnica estructurada, local y portable, que puede ser utilizada por el analizador y por futuros asistentes conectables.
+No es entrenamiento de un modelo de IA. Es una memoria técnica estructurada y local, que puede ser utilizada por el analizador y por futuros asistentes conectables. La exportación portable todavía está pendiente.
 
 ## Principios obligatorios
 
@@ -64,7 +64,9 @@ Toda propuesta debe incluir:
 - riesgos, efectos secundarios y reversión;
 - pruebas antes/después y resultados esperados;
 - nivel de confianza y qué falta comprobar;
-- estado de autorización: `not-approved`, `approved` o `rejected`.
+- estado de autorización: `proposed`, `approved-for-preparation`, `rejected`, `prepared`, `validated` o `failed`.
+
+`approved-for-preparation` autoriza únicamente preparar el cambio; nunca equivale a aplicarlo.
 
 La autorización para investigar no equivale a autorizar cambios. La aprobación de una propuesta concreta no autoriza cambios adicionales.
 
@@ -108,13 +110,14 @@ La rama de aprendizaje ya incorpora:
 - Lecciones fallidas o sustituidas se excluyen de las recomendaciones activas y aparecen, cuando coinciden, en un apartado histórico de advertencia.
 - Límites de memoria: hasta 500 lecciones y 500 propuestas en total, con máximo 150 por proyecto; al alcanzar el límite se detienen nuevas escrituras sin borrar registros.
 - Redacción local de patrones comunes de credenciales (tokens GitHub, claves API, Bearer y bloques de claves privadas) antes de guardar lecciones/propuestas. Se informa qué campos se modificaron.
-- Regla de que una lección no puede marcarse verificada sin pruebas documentadas.
+- Regla de que una lección no puede marcarse verificada sin observaciones, descripción de pruebas y un registro estructurado de ejecución real (resultado superado, fecha, entorno y evidencia).
 - Propuestas heurísticas derivadas de señales del analizador local, con causa posible, recomendación, riesgos y pruebas sugeridas.
 - Detección de propuestas repetidas para la misma señal y versión.
 - Estados de autorización con transiciones restringidas. `approved-for-preparation` solo autoriza preparar un cambio; no autoriza aplicarlo.
 - Panel móvil para registrar experiencias, consultar lecciones y revisar propuestas.
 - Al aceptar un cambio de texto, Raptor registra una lección experimental con el historial y la comprobación de integridad; bloquea su verificación hasta que existan pruebas funcionales del proyecto.
 - La primera observación offline también queda bloqueada para verificación mientras no se complete la apertura en frío.
+- Una lección sustituida debe enlazar una lección nueva existente y activa mediante `supersededBy`; el historial de transiciones se conserva completo.
 - Copia manual de una consulta técnica para DeepSeek o Claude. No hay envío automático ni acceso remoto a los archivos.
 - Nuevas comprobaciones del autodiagnóstico para separación de conocimientos, verificación con pruebas, transiciones de propuestas y migración v2→v3.
 
