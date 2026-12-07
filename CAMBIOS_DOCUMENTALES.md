@@ -15,3 +15,15 @@
 - Añadida la advertencia del origen compartido y matizado el aviso de desinstalación.
 
 No se tocó código, producción, base de datos, manifiesto ni iconos. No se publicó nada.
+
+
+# Reconciliación visual Raptor Predator · 2026-12-07
+
+- Se creó `work/v0.3.0-raptor-reconciliation` desde el HEAD vigente de `work/v0.3.0-raptor-learning` (base: `5917347962166f04f3080993860806a9694000d9`).
+- Se conservó intacta la lógica, arquitectura, pruebas, documentación técnica y Service Worker de la rama principal.
+- Se incorporó la hoja visual `raptor.css` desde `work/v0.3.0-raptor-predator-ui` y se conectó explícitamente desde `index.html`, sustituyendo el bloque de estilos incrustado.
+- Se incorporó el emblema SVG de la rama visual y se alinearon los colores del manifiesto PWA con Obsidiana/Grafito.
+- No se fusionó ninguna rama ni se modificaron `main`, `raptor-learning` o `raptor-predator-ui`.
+- Verificación estructural: CSS enlazado, bloque inline retirado, referencia a `app.js` preservada, manifiesto actualizado y `sw.js` idéntico al de la rama principal.
+- La comparación GitHub confirma que la candidata está 4 commits por delante y 0 detrás de la principal.
+- Pendiente antes de integrar: revisión visual y pruebas reales en Android, pruebas offline/PWA y validación de regresiones. No se ha declarado aprobada ni estable.
