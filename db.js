@@ -19,7 +19,8 @@ export const open=()=>{if(_db)return _db;
   r.onupgradeneeded=e=>{const d=r.result,o=e.oldVersion;
    if(o<1){d.createObjectStore('projects',{keyPath:'id'});d.createObjectStore('snaps',{keyPath:'id'}).createIndex('p','pid');d.createObjectStore('blobs');d.createObjectStore('log',{autoIncrement:true})}
    if(o<2){d.createObjectStore('marks',{keyPath:'id'});d.createObjectStore('backups',{keyPath:'id'});d.createObjectStore('meta',{keyPath:'k'})}
-   if(o<3){d.createObjectStore('lessons',{keyPath:'id'});d.createObjectStore('proposals',{keyPath:'id'})}\n   if(o<4){const lessons=r.transaction.objectStore('lessons'),cursor=lessons.openCursor();cursor.onsuccess=()=>{const c=cursor.result;if(!c)return;const row=c.value;if(!row.author){row.author='unknown';row.source={type:'legacy',ref:'',context:'Registro anterior a la migración de procedencia v4'};if(row.status==='verified')row.verifiedBy='unknown';c.update(row)}c.continue()}}};
+   if(o<3){d.createObjectStore('lessons',{keyPath:'id'});d.createObjectStore('proposals',{keyPath:'id'})}
+   if(o<4){const lessons=r.transaction.objectStore('lessons'),cursor=lessons.openCursor();cursor.onsuccess=()=>{const c=cursor.result;if(!c)return;const row=c.value;if(!row.author){row.author='unknown';row.source={type:'legacy',ref:'',context:'Registro anterior a la migración de procedencia v4'};if(row.status==='verified')row.verifiedBy='unknown';c.update(row)}c.continue()}}};
   r.onsuccess=()=>{const c=r.result;
    if(settled){c.close();return} // la apertura ya se dio por fallida (p. ej. estuvo bloqueada): no dejar una conexión abierta
    c.onversionchange=()=>{c.close();if(_db===p)_db=null;if(typeof window!=='undefined'&&typeof CustomEvent!=='undefined')window.dispatchEvent(new CustomEvent('raptor-db-versionchange'))};c.onclose=()=>{if(_db===p)_db=null};settled=true;clearTimeout(timer);res(c)};
