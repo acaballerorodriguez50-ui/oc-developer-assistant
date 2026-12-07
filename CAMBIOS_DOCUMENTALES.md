@@ -54,3 +54,13 @@ Fecha: 2026-12-07
 - La comparación de historial sigue mostrando divergencia (13 commits propios y 6 detrás en la consulta del 2026-12-07). GitHub informa `mergeable: true`; esto no equivale a validación funcional ni a sincronización fast-forward.
 - No se encontraron ejecuciones CI ni checks para el último commit candidato. No se ha ejecutado Lighthouse ni una prueba real de Android/offline en esta ronda.
 - El Pull Request #1 permanece abierto y en borrador. No se fusionó ninguna rama y no se declaró estable v0.3.0.
+
+
+## Aprobación del concepto visual — 2026-12-07
+
+- El usuario aprobó expresamente la propuesta visual conceptual «Depredador Tecnológico» presentada en la conversación.
+- Esta aprobación valida la dirección visual y su apariencia general como referencia para la implementación.
+- Se mantienen obligatoriamente los seis colores oficiales: Obsidiana `#090B0D`, Grafito `#171D20`, Rojo Reactor `#E33442`, Cian de Diagnóstico `#36D6B0`, Verde de Sistema `#174C3B` y Plata técnica `#B5BEC4`. No se permite alterar los códigos hexadecimales.
+- La implementación debe permanecer acotada: sin rediseños adicionales, funciones nuevas innecesarias, dependencias externas ni pulido estético infinito. Se priorizan estructura existente, legibilidad, controles táctiles y rendimiento.
+- Esta aprobación es exclusivamente visual/conceptual. No constituye aprobación de la integración funcional, de la rama candidata, de la PWA ni del Pull Request para fusionar.
+- Se mantienen pendientes las pruebas de humo, regresión, Android y funcionamiento offline, así como la validación final de DeepSeek.
