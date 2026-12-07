@@ -46,7 +46,7 @@ Revisar especialmente:
    - Confirmar que no hay envío automático a servicios externos.
 
 6. **Service Worker y PWA**
-   - `sw.js`: caché `oc-dev-0.3.0-r39`, lista de recursos y estrategia de navegación offline.
+   - `sw.js`: caché `oc-dev-0.3.0-r44`, lista de recursos y estrategia de navegación offline.
    - `manifest.json`, `index.html`, `raptor-mark.svg`.
    - No afirmar que offline completo está probado: apertura en frío pendiente.
 
@@ -60,7 +60,7 @@ Revisar especialmente:
 
 GitHub Actions ha completado con éxito:
 - comprobación de sintaxis JavaScript;
-- pruebas automatizadas Node: 32 pasadas, 0 fallidas.
+- pruebas automatizadas Node: 48 pasadas, 0 fallidas (incluye `tests/learning.test.js` y `tests/patch-flow.test.js`).
 
 El autodiagnóstico del navegador contiene pruebas nuevas para:
 - aislamiento de lecciones;
