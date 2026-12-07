@@ -101,7 +101,9 @@ Nunca debe copiar una respuesta externa directamente a producción ni convertirl
 
 La rama de aprendizaje ya incorpora:
 - IndexedDB v3 con almacenes independientes `lessons` y `proposals`; la migración añade ambos sin borrar los almacenes anteriores.
-- Registro local de lecciones de proyecto o reutilizables, con estados, confianza, evidencias, pruebas, limitaciones y referencias.
+- Registro local de lecciones de proyecto o reutilizables, con estados, confianza, etiquetas, evidencias, pruebas, limitaciones y referencias.
+- Primera lección observada sobre pruebas offline añadida una sola vez al iniciar la aplicación; permanece experimental hasta comprobar una apertura en frío.
+- Comparación inicial de lecciones por etiquetas técnicas; solo consulta conocimiento reutilizable y el conocimiento del proyecto actual, nunca lecciones privadas de otros proyectos.
 - Regla de que una lección no puede marcarse verificada sin pruebas documentadas.
 - Propuestas heurísticas derivadas de señales del analizador local, con causa posible, recomendación, riesgos y pruebas sugeridas.
 - Detección de propuestas repetidas para la misma señal y versión.
@@ -115,6 +117,7 @@ La rama de aprendizaje ya incorpora:
 - Las propuestas proceden de reglas heurísticas, no de un modelo de IA. Pueden ser incompletas o equivocadas.
 - El panel todavía no genera por sí solo un parche completo. La preparación y aplicación siguen usando las herramientas de cambios existentes y requieren revisión/autorización.
 - No existe conexión automática con DeepSeek, Claude ni ChatGPT. La consulta se copia y el usuario decide qué compartir.
+- Las lecciones y propuestas permanecen en IndexedDB local y todavía no forman parte de las copias ZIP; su exportación/restauración queda pendiente.
 - Todavía no hay un centro visual avanzado de informes y razonamiento; se conserva como evolución posterior.
 - No se ha demostrado una apertura en frío sin conexión. La prueba observada solo confirmó que una sesión ya abierta siguió respondiendo.
 - No se debe considerar la implementación validada hasta que GitHub Actions y el autodiagnóstico Android ejecuten y superen las nuevas pruebas.
