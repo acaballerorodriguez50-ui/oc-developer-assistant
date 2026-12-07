@@ -1,4 +1,4 @@
-import*as V from './vcs.js';import{run}from './selftest.js';import{analyzeSnapshot,formatBytes,classifyFile}from'./analyzer.js';import{preparePatch}from'./patch.js';
+import*as V from './vcs.js';import{run}from './selftest.js';import{analyzeSnapshot,formatBytes,classifyFile}from'./analyzer.js';import{preparePatch}from'./patch.js';import{initLearningPanel}from'./learning-ui.js';
 const VER='0.3.0',$=i=>document.getElementById(i),out=m=>{$('out').textContent=m||'';$('msgs').hidden=!m;if(m)$('msgs').scrollIntoView({block:'nearest'})};let pid=null,busy=false,reloadWanted=false,seq=0,pendingPatch=null;
 const dl=(blob,name)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name.replace(/[\\/:*?"<>|\x00-\x1f]/g,'_');a.hidden=true;document.body.append(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(a.href)},6e4)};
 const guard=f=>async(...a)=>{if(busy)return out('Espera un momento: hay otra operación en curso.');busy=true;try{await f(...a)}catch(e){const m=e?.message||'error inesperado';out(/El proyecto cambió mientras se preparaba la operación/.test(m)?'Otra pestaña guardó cambios mientras preparabas esta operación. No se sobrescribió nada. Revisa la versión más reciente y repite la operación.':'No se pudo completar: '+m);V.log('error',m)}finally{busy=false;if(reloadWanted)location.reload()}};
@@ -51,7 +51,7 @@ async function renderWork(){const my=++seq,id=pid;$('fileBrowser').hidden=true;$
  if(V.needsBackup(bs))w('warn',bs.verN?`⚠ Tu última copia de seguridad comprobada es de la versión #${bs.verN}; la actual es la #${bs.head}. Descarga una copia ZIP nueva y compruébala.`:'⚠ Este proyecto no tiene ninguna copia de seguridad comprobada. Toca «Copia ZIP» en una versión, guarda el archivo y luego usa «Comprobar copia guardada».');
  else if(bs.head)w('info',`✔ Última copia de seguridad comprobada: versión #${bs.verN}.`);
  if(bs.pending)w('info',`${bs.pending} copia(s) descargada(s) sin comprobar. Usa «Comprobar copia guardada» para confirmar que el archivo está bien.`);
- if(!snaps.length){l.append(D('p','','Aquí aparecerán tus versiones.'));return}
+ if(!snaps.length){l.append(D('p','','Aquí aparecerán tus versiones.'));await initLearningPanel({projectId:id,versionId:null});return}
  l.append(D('p','hint','«Estable» es una versión que sabes que funciona bien. Al marcarla se descarga también una copia ZIP.'));
  snaps.forEach((s,i)=>{const rawKind=kinds[i],kd=['dev','restore','stable'].includes(rawKind)?rawKind:'unknown',no=Number.isSafeInteger(s?.n)?s.n:'?',tree=s?.tree&&typeof s.tree==='object'&&!Array.isArray(s.tree)?s.tree:null,count=tree?Object.keys(tree).length:0,stamp=Number.isFinite(s?.ts)?fmt(s.ts):'fecha desconocida',msg=typeof s?.msg==='string'&&s.msg?s.msg:'(descripción no disponible)',r=D('div','v'),cab=D('div','cab'),c=Object.assign(document.createElement('input'),{type:'checkbox',value:s.id,id:'c'+i});
   cab.append(`Versión #${no}`,D('span','k '+kd,KIND[kd]||kd));r.append(cab,D('div','',msg),D('small','',`${stamp} · ${narch(count)}${tree?'':' · contenido no disponible'}`));
@@ -60,7 +60,7 @@ async function renderWork(){const my=++seq,id=pid;$('fileBrowser').hidden=true;$
   const zipIt=async()=>{const{blob,rec}=await V.makeBackup(s.id);dl(blob,`${ss.name}_v${s.n}.zip`);await V.markDownloaded(rec.id);out(`Copia generada y descarga iniciada (${(rec.size/1024).toFixed(0)} KB). Aún NO cuenta como segura: busca el archivo en Descargas y usa «Comprobar copia guardada».`);await renderWork()};
   if(kd!=='stable')B('Marcar como estable',async()=>{await V.markStable(s.id);await zipIt()});
   B('Volver a esta versión',async()=>{if(!confirm(`Vas a volver a la versión #${s.n}.\n\nAntes se guarda automáticamente lo que tienes ahora como «punto de restauración», así que no pierdes nada.\n\n¿Continuar?`))return;await V.restore(id,s.id);out('Listo: se volvió a esa versión y se comprobó que quedó bien.');await renderWork()});
-  B('Copia ZIP',zipIt);l.append(r)})}
+  B('Copia ZIP',zipIt);l.append(r)});await initLearningPanel({projectId:id,versionId:snaps[0]?.id||null})}
 // ---- Crear videojuego ----
 const closeForm=()=>{$('newForm').hidden=true;$('newBtn').hidden=false};
 $('newBtn').onclick=()=>{out('');$('newForm').hidden=false;$('newBtn').hidden=true;$('newName').value='';$('newName').focus()};
