@@ -26,7 +26,8 @@ test('separa lecciones privadas y reutilizables entre proyectos',async()=>{
 test('exige ejecución real, fecha, entorno y evidencia para crear una lección verificada',async()=>{
  await assert.rejects(saveLesson({scope:'reusable',title:'Sin evidencia',status:'verified',observations:'Dato',tests:'Pruebas'}),/pruebas ejecutadas/i);
  const verified=await saveLesson({scope:'reusable',title:'Verificada',status:'verified',observations:'Observación',tests:'Prueba',testRun:executed});
- assert.equal(verified.status,'verified');assert.equal(verified.testRun.executed,true);
+ assert.equal(verified.status,'verified');assert.equal(verified.testRun.executed,true);assert.equal(verified.author,'user');assert.equal(verified.verifiedBy,'user');assert.equal(verified.source.type,'manual');
+ await assert.rejects(saveLesson({scope:'reusable',title:'Autoría falsa',status:'verified',observations:'Obs',tests:'Prueba',verifiedBy:'raptor',testRun:executed}),/Raptor no ejecuta pruebas/);
  await assert.rejects(saveLesson({scope:'reusable',title:'Fecha ausente',status:'verified',observations:'Obs',tests:'Prueba',testRun:{...executed,date:''}}),/fecha/i);
  await assert.rejects(saveLesson({scope:'reusable',title:'Fecha imposible',status:'verified',observations:'Obs',tests:'Prueba',testRun:{...executed,date:'2026-02-30'}}),/fecha/i);
 });
@@ -90,7 +91,7 @@ test('la primera lección offline se crea una sola vez y no se verifica prematur
  assert.equal(await ensureInitialLessons(),true);assert.equal(await ensureInitialLessons(),false);
  const rows=await listLessons('project-B'),seed=rows.find(x=>x.sourceKey==='RAPTOR-LEARN-001'),ci=rows.find(x=>x.sourceKey==='RAPTOR-LEARN-004');
  assert.ok(seed);assert.equal(seed.status,'experimental');assert.equal(seed.verificationBlocked,true);
- assert.ok(ci);assert.equal(ci.status,'verified');assert.equal(ci.testRun.result,'passed');
+ assert.ok(ci);assert.equal(ci.status,'verified');assert.equal(ci.testRun.result,'passed');assert.equal(ci.author,'raptor');assert.equal(ci.verifiedBy,'external-tool');assert.equal(ci.source.type,'seed');
  await assert.rejects(updateLessonState(seed.id,'verified'),/comprobación pendiente/);
 });
 
@@ -107,4 +108,15 @@ test('dos transiciones incompatibles simultáneas de una propuesta: solo una se 
  assert.equal(current.status,'approved-for-preparation');
  assert.equal(current.history.length,2);
  assert.equal(current.revision,2);
+});
+
+
+test('la procedencia se conserva y una lección Raptor no se confunde con una aportada por el usuario',async()=>{
+ const manual=await projectLesson('project-A','Manual');
+ const generated=await saveLesson({scope:'project',projectId:'project-A',author:'raptor',source:{type:'patch-accept',ref:'project-A:2',context:'Cambio guardado por Raptor'},title:'Generada'});
+ const rows=await listLessons('project-A');
+ assert.equal(manual.author,'user');assert.equal(manual.source.type,'manual');
+ assert.equal(generated.author,'raptor');assert.equal(generated.source.ref,'project-A:2');
+ assert.ok(rows.some(x=>x.id===manual.id&&x.author==='user'));
+ assert.ok(rows.some(x=>x.id===generated.id&&x.author==='raptor'));
 });
