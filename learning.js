@@ -120,7 +120,7 @@ const rankLessons=async(projectId,issue={})=>{
 };
 const compactRelated=x=>({id:x.id,title:x.title,scope:x.scope,status:x.status,confidence:x.confidence,limitations:x.limitations,tests:x.tests,solution:x.solution});
 export async function findRelevantLessons(projectId,issue={}){
- return(await rankLessons(projectId,issue)).filter(x=>!['failed','superseded'].includes(x.status)).slice(0,5).map(compactRelated);
+ return(await rankLessons(projectId,issue)).filter(x=>['experimental','verified'].includes(x.status)).slice(0,5).map(compactRelated);
 }
 export async function findHistoricalLessons(projectId,issue={}){
  return(await rankLessons(projectId,issue)).filter(x=>['failed','superseded'].includes(x.status)).slice(0,5).map(compactRelated);
