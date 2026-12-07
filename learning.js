@@ -44,7 +44,7 @@ export async function saveLesson(input={}){
  if(author==='raptor-generated'&&source.type==='patch-accept'){
   const field=name=>source.context.match(new RegExp('(?:^|;)'+name+'=([^;]+)'))?.[1]?.trim()||'';
   const baseVersionId=field('baseVersionId'),baseVersionNumber=field('baseVersionNumber'),resultVersionId=field('resultVersionId'),file=field('file'),patchFingerprint=field('patchFingerprint');
-  if(!baseVersionId||!/^\\d+$/.test(baseVersionNumber)||Number(baseVersionNumber)<1||!resultVersionId||resultVersionId!==source.ref||!file||!/^[a-f0-9]{64}$/i.test(patchFingerprint))throw Error('Una lección patch-accept generada por Raptor necesita versión base, número base, versión resultante coincidente, archivo y huella SHA-256 válidos');
+  if(!baseVersionId||!/^\d+$/.test(baseVersionNumber)||Number(baseVersionNumber)<1||!resultVersionId||resultVersionId!==source.ref||!file||!/^[a-f0-9]{64}$/i.test(patchFingerprint))throw Error('Una lección patch-accept generada por Raptor necesita versión base, número base, versión resultante coincidente, archivo y huella SHA-256 válidos');
  }
  if(status==='verified'&&input.verifiedBy==='raptor')throw Error('Raptor no ejecuta pruebas funcionales; no puede atribuirse la verificación a sí mismo');
  const verifiedBy=status==='verified'?(VERIFIERS.has(input.verifiedBy)&&input.verifiedBy!=='raptor'?input.verifiedBy:'user'):null;
