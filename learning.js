@@ -32,12 +32,13 @@ export async function saveLesson(input={}){
  if(!CONFIDENCE.has(confidence))throw Error('Nivel de confianza no válido');
  const projectId=scope==='project'?text(input.projectId,100,'Proyecto',true):null;
  if(status==='verified'&&input.verificationBlocked)throw Error('Esta lección tiene una comprobación pendiente y no puede verificarse todavía');
- if(status==='verified'&&(!text(input.tests||'',3000,'Pruebas',true)||!text(input.observations||'',3000,'Observaciones',true)))throw Error('Una lección verificada necesita observaciones y pruebas documentadas');
+ const testRun={executed:input.testRun?.executed===true,result:['passed','failed','not-run'].includes(input.testRun?.result)?input.testRun.result:'not-run',date:text(input.testRun?.date||'',40,'Fecha de pruebas'),environment:text(input.testRun?.environment||'',300,'Entorno de pruebas'),evidence:text(input.testRun?.evidence||'',500,'Evidencia de ejecución')};
+ if(status==='verified'&&(!text(input.tests||'',3000,'Pruebas',true)||!text(input.observations||'',3000,'Observaciones',true)||!testRun.executed||testRun.result!=='passed'||!testRun.environment||!testRun.evidence))throw Error('Para verificar hace falta registrar observaciones, pruebas ejecutadas y evidencia de que fueron superadas');
  const record={id:id(),scope,projectId,status,confidence,
   title:text(input.title,120,'Título',true),summary:text(input.summary||'',600,'Resumen'),
   problem:text(input.problem||'',2000,'Problema'),observations:text(input.observations||'',3000,'Observaciones'),
   hypotheses:text(input.hypotheses||'',3000,'Hipótesis'),solution:text(input.solution||'',3000,'Solución'),
-  tests:text(input.tests||'',3000,'Pruebas'),limitations:text(input.limitations||'',2000,'Limitaciones'),
+  tests:text(input.tests||'',3000,'Pruebas'),testRun,limitations:text(input.limitations||'',2000,'Limitaciones'),
   references:Array.isArray(input.references)?input.references.slice(0,20).map(x=>text(x,300,'Referencia')):[],
   tags:Array.isArray(input.tags)?[...new Set(input.tags.map(x=>text(String(x),50,'Etiqueta').toLowerCase()).filter(Boolean))].slice(0,20):[],
   redactedFields:redactedFields(input,['title','summary','problem','observations','hypotheses','solution','tests','limitations','references','tags']),
@@ -50,17 +51,18 @@ export async function listLessons(projectId=null){
  const all=await db.all('lessons');
  return all.filter(x=>x.scope==='reusable'||(projectId&&x.scope==='project'&&x.projectId===projectId)).sort((a,b)=>b.updatedAt-a.updatedAt);
 }
-export async function updateLessonState(lessonId,status,tests=''){
+export async function updateLessonState(lessonId,status,tests='',supersededBy=null){
  if(!LESSON_STATES.has(status))throw Error('Estado de lección no válido');
  return db.tx(['lessons'],async o=>{const old=await o.lessons.get(lessonId);if(!old)throw Error('Lección no encontrada');
   const allowed=(old.status==='experimental'&&['verified','failed'].includes(status))||(['verified','failed'].includes(old.status)&&status==='superseded');
   if(!allowed)throw Error('Cambio de estado no permitido. Conserva la lección anterior y crea otra si hay nueva evidencia.');
   const nextTests=tests?text(tests,3000,'Pruebas'):old.tests;
   if(status==='verified'&&old.verificationBlocked)throw Error('Esta lección todavía tiene una comprobación pendiente: '+(old.verificationReason||'faltan pruebas'));
-  if(status==='verified'&&(!text(nextTests||'',3000,'Pruebas',true)||!text(old.observations||'',3000,'Observaciones',true)))throw Error('No se puede verificar sin observaciones y pruebas documentadas');
+  if(status==='verified'&&(!text(nextTests||'',3000,'Pruebas',true)||!text(old.observations||'',3000,'Observaciones',true)||old.testRun?.executed!==true||old.testRun?.result!=='passed'||!old.testRun?.environment||!old.testRun?.evidence))throw Error('No se puede verificar sin observaciones, pruebas ejecutadas y evidencia de resultado satisfactorio');
+  if(status==='superseded'){const replacement=text(String(supersededBy||''),100,'Lección sustituta',true);if(replacement===lessonId||!await o.lessons.get(replacement))throw Error('La lección sustituta debe existir y ser distinta');}
   if(status==='failed'&&!text(old.observations||nextTests||'',3000,'Evidencia del fallo',true))throw Error('Para conservar un fallo hace falta registrar qué ocurrió');
-  const at=stamp(),history=[...(Array.isArray(old.history)?old.history:[]),{from:old.status,to:status,at,note:'Cambio de estado registrado'}].slice(-20);
-  const next={...old,status,tests:nextTests,history,updatedAt:at,revision:(old.revision||1)+1};
+  const at=stamp(),history=[...(Array.isArray(old.history)?old.history:[]),{from:old.status,to:status,at,note:'Cambio de estado registrado',...(status==='superseded'?{supersededBy}: {})}];
+  const next={...old,status,tests:nextTests,...(status==='superseded'?{supersededBy}:{}),history,updatedAt:at,revision:(old.revision||1)+1};
   await o.lessons.put(next);return next});
 }
 export async function createProposal(input={}){
@@ -92,7 +94,7 @@ export async function updateProposalStatus(proposalId,status,note=''){
  if(!PROPOSAL_STATES.has(status))throw Error('Estado de propuesta no válido');
  return db.tx(['proposals'],async o=>{const old=await o.proposals.get(proposalId);if(!old)throw Error('Propuesta no encontrada');
   if(!NEXT[old.status]?.has(status))throw Error('Transición no permitida: '+old.status+' → '+status);
-  const at=stamp(),history=[...(Array.isArray(old.history)?old.history:[]),{from:old.status,to:status,at,note:text(note,1000,'Nota')}].slice(-20);
+  const at=stamp(),history=[...(Array.isArray(old.history)?old.history:[]),{from:old.status,to:status,at,note:text(note,1000,'Nota')}];
   const next={...old,status,approvalNote:text(note,1000,'Nota'),history,updatedAt:at,revision:(old.revision||1)+1};
   await o.proposals.put(next);return next});
 }
@@ -134,7 +136,7 @@ export async function ensureInitialLessons(){
   solution:'Separar las pruebas de continuidad de una sesión, recarga offline y apertura en frío. No afirmar que el modo offline está completo hasta probar la apertura en frío.',
   tests:'Prueba manual: sesión previamente abierta sin conexión; controles siguieron respondiendo. Apertura en frío: pendiente.',
   limitations:'No demuestra que Chrome pueda abrir la app desde cero sin internet, que todas las rutas estén en caché ni que todos los recursos estén disponibles.',
-  references:['Informe manual del usuario, 2026-12-07','docs/learning/lessons/LESSON-001-offline-observation.md'],verificationBlocked:true,verificationReason:'Falta comprobar una apertura en frío sin conexión',history:[{from:null,to:'experimental',at:now,note:'Observación inicial; apertura en frío pendiente'}],
+  references:['Informe manual del usuario, 2026-12-07','docs/learning/lessons/LESSON-001-offline-observation.md'],verificationBlocked:true,verificationReason:'Falta comprobar una apertura en frío sin conexión',testRun:{executed:false,result:'not-run',date:'',environment:'Chrome Android',evidence:'Apertura en frío pendiente'},history:[{from:null,to:'experimental',at:now,note:'Observación inicial; apertura en frío pendiente'}],
   tags:['offline','pwa','service-worker','chrome-android','cache','navigation'],createdAt:now,updatedAt:now,revision:1};
  await db.tx(['lessons'],async o=>{if(!await o.lessons.get(record.id))await o.lessons.add(record)});
  return true;
