@@ -22,6 +22,7 @@ export async function saveLesson(input={}){
   hypotheses:text(input.hypotheses||'',3000,'Hipótesis'),solution:text(input.solution||'',3000,'Solución'),
   tests:text(input.tests||'',3000,'Pruebas'),limitations:text(input.limitations||'',2000,'Limitaciones'),
   references:Array.isArray(input.references)?input.references.slice(0,20).map(x=>text(x,300,'Referencia')):[],
+  tags:Array.isArray(input.tags)?[...new Set(input.tags.map(x=>text(String(x),50,'Etiqueta').toLowerCase()).filter(Boolean))].slice(0,20):[],
   createdAt:stamp(),updatedAt:stamp(),revision:1};
  await db.tx(['lessons'],o=>o.lessons.add(record));
  return record;
@@ -45,7 +46,8 @@ export async function createProposal(input={}){
   alternatives:text(input.alternatives||'',2000,'Alternativas'),recommendation:text(input.recommendation,3000,'Propuesta',true),
   affectedFiles:Array.isArray(input.affectedFiles)?input.affectedFiles.slice(0,30).map(x=>text(x,300,'Archivo')):[],
   risks:text(input.risks||'',2000,'Riesgos'),tests:text(input.tests||'',2000,'Pruebas propuestas'),
-  confidence:CONFIDENCE.has(input.confidence)?input.confidence:'low',status:'proposed',
+  confidence:CONFIDENCE.has(input.confidence)?input.confidence:'low',
+  relatedLessons:Array.isArray(input.relatedLessons)?input.relatedLessons.slice(0,5).map(x=>({id:text(x.id,100,'Lección relacionada',true),title:text(x.title,120,'Título relacionado',true),scope:TYPES.has(x.scope)?x.scope:'project',status:LESSON_STATES.has(x.status)?x.status:'experimental',confidence:CONFIDENCE.has(x.confidence)?x.confidence:'low',limitations:text(x.limitations||'',1000,'Limitaciones relacionadas')})):[],status:'proposed',
   approvalNote:'',createdAt:stamp(),updatedAt:stamp(),revision:1};
  await db.tx(['proposals'],o=>o.proposals.add(record));return record;
 }
@@ -80,13 +82,36 @@ export function guidanceForIssue(issue){
  const g=GUIDANCE[issue?.code]||{cause:'El analizador ha señalado un patrón que necesita revisión humana.',recommendation:'Inspeccionar el fragmento y su contexto antes de cambiar nada. Buscar documentación oficial y reproducir el comportamiento si es posible.',tests:'Repetir el análisis y ejecutar las pruebas relevantes del proyecto.'};
  return {...g,confidence:GUIDANCE[issue?.code]?'moderate':'low'};
 }
+export async function findRelevantLessons(projectId,issue={}){
+ const path=String(issue.path||''),ext=(path.split('.').pop()||'').toLowerCase(),code=String(issue.code||'').toLowerCase();
+ const rows=await listLessons(projectId);
+ return rows.map(x=>{const tags=Array.isArray(x.tags)?x.tags:[],score=(code&&tags.includes(code)?3:0)+(ext&&tags.includes(ext)?2:0);
+  return{...x,_score:score}}).filter(x=>x._score>0).sort((a,b)=>b._score-a._score||b.updatedAt-a.updatedAt).slice(0,5)
+  .map(({_score,...x})=>({id:x.id,title:x.title,scope:x.scope,status:x.status,confidence:x.confidence,limitations:x.limitations,tests:x.tests,solution:x.solution}));
+}
+export async function ensureInitialLessons(){
+ const key='RAPTOR-LEARN-001',existing=await db.all('lessons');if(existing.some(x=>x.sourceKey===key))return false;
+ const now=stamp(),record={id:'raptor-learning-001-offline',sourceKey:key,scope:'reusable',projectId:null,status:'experimental',confidence:'moderate',
+  title:'Distinguir una sesión abierta de una apertura offline real',
+  summary:'Una página que sigue respondiendo tras perder internet no demuestra que pueda abrirse desde cero sin conexión.',
+  problem:'Comprobar el funcionamiento sin conexión de una PWA en Chrome para Android.',
+  observations:'En la prueba manual del 7 de diciembre de 2026, Raptor ya estaba abierto cuando se activó el modo avión. La página permaneció visible, no mostró error y sus botones siguieron respondiendo. La barra blanca de progreso de recarga se detuvo. El usuario observó el mismo comportamiento en dos páginas.',
+  hypotheses:'La sesión cargada pudo seguir ejecutándose desde la memoria del navegador. No se confirmó que la navegación se atendiera desde la caché del Service Worker.',
+  solution:'Separar las pruebas de continuidad de una sesión, recarga offline y apertura en frío. No afirmar que el modo offline está completo hasta probar la apertura en frío.',
+  tests:'Prueba manual: sesión previamente abierta sin conexión; controles siguieron respondiendo. Apertura en frío: pendiente.',
+  limitations:'No demuestra que Chrome pueda abrir la app desde cero sin internet, que todas las rutas estén en caché ni que todos los recursos estén disponibles.',
+  references:['Informe manual del usuario, 2026-12-07','docs/learning/lessons/LESSON-001-offline-observation.md'],
+  tags:['offline','pwa','service-worker','chrome-android','cache','navigation'],createdAt:now,updatedAt:now,revision:1};
+ await db.tx(['lessons'],async o=>{if(!await o.lessons.get(record.id))await o.lessons.add(record)});
+ return true;
+}
 export async function proposeFromIssue(projectId,versionId,issue){
- const g=guidanceForIssue(issue),title='Revisar: '+String(issue?.code||'hallazgo').slice(0,120),problem=[issue?.path,issue?.line?'línea '+issue.line:null,issue?.detail||issue?.code].filter(Boolean).join(' · ');
+ const g=guidanceForIssue(issue),related=await findRelevantLessons(projectId,issue),title='Revisar: '+String(issue?.code||'hallazgo').slice(0,120),problem=[issue?.path,issue?.line?'línea '+issue.line:null,issue?.detail||issue?.code].filter(Boolean).join(' · ');
  const previous=(await listProposals(projectId)).find(x=>x.sourceVersionId===versionId&&x.title===title&&x.problem===problem);
  if(previous)return previous;
  return createProposal({projectId,sourceVersionId:versionId,title,
   problem,
   evidence:'Hallazgo del analizador local. Es una señal para revisar, no una demostración de defecto.',
   cause:g.cause,recommendation:g.recommendation,tests:g.tests,confidence:g.confidence,
-  affectedFiles:issue?.path?[issue.path]:[],risks:'La sugerencia es heurística. No aplicar cambios sin revisar el archivo y confirmar el contexto.'});
+  affectedFiles:issue?.path?[issue.path]:[],relatedLessons:related,risks:'La sugerencia es heurística. No aplicar cambios sin revisar el archivo y confirmar el contexto.'});
 }
