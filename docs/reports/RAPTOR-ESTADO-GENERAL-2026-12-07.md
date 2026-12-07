@@ -72,7 +72,7 @@ El aviso era sobre bases de datos temporales que no se eliminaban automáticamen
 
 También se comprobó que una sesión que ya estaba abierta seguía funcionando después de desconectar internet. Pero eso no demuestra que la aplicación pueda arrancar desde cero sin conexión. La apertura offline en frío sigue pendiente.
 
-Importante: las 48 pruebas nuevas se ejecutaron en GitHub Actions con IndexedDB simulado para Node, no en el Galaxy A05. Hay que repetir las pruebas del teléfono sobre el código actual.
+Importante: las 50 pruebas se ejecutaron en GitHub Actions con IndexedDB simulado para Node, no en el Galaxy A05. Dos de ellas prueban la migración v2→v3 en ese entorno simulado; no demuestran el comportamiento de bloqueo/versionchange entre pestañas reales. Hay que repetir las pruebas del teléfono sobre el código actual.
 
 ## 6. Qué falta para terminar v0.3.0
 ### Prioridad alta: demostrar que no se pierden datos
