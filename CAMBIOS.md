@@ -190,3 +190,10 @@ Aplicada en la rama candidata `candidate/v0.3.0-clean`, sin modificar `main`:
 - **Resúmenes:** `summaries` ya no cuenta instantáneas con metadatos, rutas o huellas incoherentes como versiones válidas. Conserva la compatibilidad de registros antiguos sin árbol, pero los excluye de la cobertura de copias. La interfaz muestra advertencias cuando detecta registros inválidos.
 - **Caché:** actualizada a `oc-dev-0.3.0-r23`.
 - **Alcance:** estas comprobaciones detectan incoherencias accidentales en los metadatos locales; no son una firma criptográfica contra alguien que manipule deliberadamente todos los campos de IndexedDB. Tampoco demuestran que el archivo ZIP siga físicamente en Descargas después de haber sido comprobado.
+
+
+## Robustez adicional al mostrar historiales incompletos
+
+- **Problema:** un registro antiguo o dañado sin árbol de archivos podía hacer fallar la pantalla de historial al intentar contar sus archivos.
+- **Cambio:** las filas del historial ahora toleran números, fechas, descripciones y árboles ausentes o inválidos; muestran valores prudentes y no intentan presentar un contenido inexistente como disponible.
+- **Caché:** actualizada a `oc-dev-0.3.0-r24`.
