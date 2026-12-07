@@ -54,6 +54,7 @@ export async function initLearningPanel({projectId,versionId}={}){
  const tags=field(form,'Etiquetas para encontrar esta lección después (separadas por comas)',el('input'));tags.placeholder='Ej.: eval, js, seguridad';
  const references=field(form,'Fuentes o referencias (una por línea)',el('textarea'));references.rows=2;
  const refreshSupersedesOptions=async()=>{const rows=await listLessons(projectId),previous=supersedes.value;supersedes.replaceChildren(new Option('No sustituye ninguna',''));for(const x of rows){if(!['experimental','verified','failed'].includes(x.status))continue;if(x.scope==='reusable'&&scope.value!=='reusable')continue;const o=new Option(x.title+' · '+(stateName[x.status]||x.status),x.id);supersedes.add(o)}if([...supersedes.options].some(o=>o.value===previous))supersedes.value=previous};
+ scope.addEventListener('change',()=>refreshSupersedesOptions());
  const save=el('button','big primary','Guardar experiencia');save.type='submit';
  const cancel=button('Cancelar',()=>{form.reset();form.hidden=true},'big');
  form.append(save,cancel);form.addEventListener('submit',async e=>{e.preventDefault();save.disabled=true;try{
