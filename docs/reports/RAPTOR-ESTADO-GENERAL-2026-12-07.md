@@ -56,7 +56,7 @@ El aprendizaje actual es una memoria técnica estructurada: registra experiencia
 5. La suite encontró un error real en la expresión que valida las fechas de las pruebas del aprendizaje.
 6. Corregimos ese error y ejecutamos de nuevo toda la suite.
 
-**Resultado actual:** GitHub Actions terminó correctamente con 48 pruebas superadas, 0 fallidas. Informe:
+**Resultado actual:** GitHub Actions terminó correctamente con 50 pruebas superadas, 0 fallidas. Informe:
 https://github.com/acaballerorodriguez50-ui/oc-developer-assistant/actions/runs/47878386591
 
 El primer intento de la tanda de parches falló precisamente porque encontró el error de fecha. No escondimos ese resultado: se corrigió el código y el segundo intento pasó. La corrección está en la rama de trabajo, no en main.
