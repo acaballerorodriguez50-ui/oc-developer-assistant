@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Limpieza autorizada de bases temporales O&C</title>
+<style>
+:root{color-scheme:dark}body{font-family:system-ui,sans-serif;background:#171513;color:#f4eee8;margin:0;padding:20px;line-height:1.5}main{max-width:760px;margin:auto}h1{font-size:1.45rem}p,li{font-size:1rem}.warning{border:1px solid #a66b42;background:#30241d;padding:14px;border-radius:10px}button{background:#a94332;color:white;border:0;border-radius:9px;padding:15px 18px;font-size:1rem;font-weight:700;width:100%;margin:12px 0}button:disabled{opacity:.5}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#24211e;padding:14px;border-radius:9px;font-size:.9rem}.muted{color:#c5b9ad}
+</style>
+</head>
+<body><main>
+<h1>Limpieza autorizada de bases temporales O&C</h1>
+<p><strong>Esta herramienta elimina únicamente las cinco bases de pruebas identificadas y autorizadas.</strong> No toca la base principal <code>oc-assistant</code>, otros proyectos ni ninguna base que no coincida exactamente con la inspección.</p>
+<div class="warning"><strong>Antes de continuar:</strong>
+<ol><li>Cierra todas las demás pestañas de O&C y páginas de pruebas que puedan tener abiertas estas bases.</li><li>Deja abierta solamente esta página.</li><li>No cierres esta página durante la operación.</li></ol>
+La herramienta primero vuelve a comprobar nombres, identificadores, cantidades y metadatos. Si algo no coincide, no elimina ninguna base.
+</div>
+<button id="clean">Comprobar y eliminar las cinco bases autorizadas</button>
+<pre id="out">Esperando autorización de limpieza ya concedida y comprobación local…</pre>
+<p class="muted">No se leen blobs, rutas ni contenidos de archivos. La eliminación de una base IndexedDB es completa e irreversible.</p>
+</main>
+<script>
+"use strict";
+const expected = [
+ {name:"oc-selftest-cross-tab-97b954747e2b4341aebae2b975bf37ba", counts:{projects:1,snaps:0,blobs:0,log:1,marks:0,backups:0,meta:0}, project:{id:"d83b15cb-9d09-4024-8250-a6fb3d9dd4f4",name:"PRUEBA DESECHABLE - 97b954",seq:0}},
+ {name:"oc-selftest-interrupt-43e6fb7d55ed4aafa527bb10cfa55d4f", counts:{projects:1,snaps:2,blobs:2,log:6,marks:0,backups:0,meta:2}, project:{id:"c7ce3623-6592-40a6-8e56-f66d01ae82c3",name:"PRUEBA DESECHABLE 43e6fb",seq:2}, snaps:["Versión inicial de prueba","Reintento después del fallo simulado"], meta:["test-recent-43e6fb7d55ed4aafa527bb10cfa55d4f:start","test-stale-43e6fb7d55ed4aafa527bb10cfa55d4f:interrupted"]},
+ {name:"oc-selftest-interrupt-b5bf3469663c4533b63303cd28ff7c20", counts:{projects:1,snaps:2,blobs:2,log:6,marks:0,backups:0,meta:2}, project:{id:"1e9d2d5e-85df-4e31-9cb0-47bbd3bd6258",name:"PRUEBA DESECHABLE b5bf34",seq:2}, snaps:["Versión inicial de prueba","Reintento después del fallo simulado"], meta:["test-recent-b5bf3469663c4533b63303cd28ff7c20:start","test-stale-b5bf3469663c4533b63303cd28ff7c20:interrupted"]},
+ {name:"oc-selftest-interrupt-ee116015a3944a88bfcf38ba0c281c4b", counts:{projects:1,snaps:2,blobs:2,log:6,marks:0,backups:0,meta:2}, project:{id:"5d402334-95e2-4b60-bc85-159a6ded0bd5",name:"PRUEBA DESECHABLE ee1160",seq:2}, snaps:["Versión inicial de prueba","Reintento después del fallo simulado"], meta:["test-recent-ee116015a3944a88bfcf38ba0c281c4b:start","test-stale-ee116015a3944a88bfcf38ba0c281c4b:interrupted"]},
+ {name:"oc-selftest-scale-atomic-v030-f449dd2b-7d8c-418f-bad2-8f35aecebf20", counts:{projects:1,snaps:29,blobs:52,log:29,marks:0,backups:0,meta:0}, project:{id:"6b1ecefc-f446-4c57-bc6d-654aea2a8b7c",name:"Proyecto de escala A",seq:29}, scale:true}
+];
+const stores=["projects","snaps","blobs","log","marks","backups","meta"];
+const out=document.getElementById("out"), btn=document.getElementById("clean");
+function say(s){out.textContent=s}
+function req(r){return new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error||new Error("Error IndexedDB"));});}
+function all(db,store){return req(db.transaction(store,"readonly").objectStore(store).getAll());}
+async function inspect(spec){
+ const db=await new Promise((ok,no)=>{const r=indexedDB.open(spec.name);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);r.onupgradeneeded=()=>{r.transaction.abort();no(new Error("La base cambió o no existe: "+spec.name));};});
+ try{
+  const names=[...db.objectStoreNames].sort();
+  if(names.join("|")!==[...stores].sort().join("|"))throw new Error("Almacenes inesperados en "+spec.name);
+  const rows={}; for(const s of stores)rows[s]=await all(db,s);
+  for(const s of stores)if(rows[s].length!==spec.counts[s])throw new Error("Cantidad distinta en "+spec.name+" / "+s);
+  if(rows.projects.length!==1||rows.projects[0].id!==spec.project.id||rows.projects[0].name!==spec.project.name||rows.projects[0].seq!==spec.project.seq)throw new Error("Identidad del proyecto distinta en "+spec.name);
+  if(spec.snaps){
+   const ss=rows.snaps.slice().sort((a,b)=>a.seq-b.seq);
+   if(ss.length!==2||ss[0].seq!==1||ss[1].seq!==2||ss[0].message!==spec.snaps[0]||ss[1].message!==spec.snaps[1])throw new Error("Versiones distintas en "+spec.name);
+   const mm=rows.meta.map(x=>String(x.key)+":"+String(x.state)).sort();
+   if(mm.join("|")!==spec.meta.slice().sort().join("|"))throw new Error("Estados de operaciones distintos en "+spec.name);
+  }
+  if(spec.scale){
+   const ss=rows.snaps.map(x=>x.seq).sort((a,b)=>a-b);
+   if(ss.length!==29||ss.some((n,i)=>n!==i+1)||rows.snaps.some(x=>x.message!=="Prueba de escala "+x.seq))throw new Error("Historial de escala distinto en "+spec.name);
+  }
+  return true;
+ }finally{db.close();}
+}
+function del(name){return new Promise((ok,no)=>{const r=indexedDB.deleteDatabase(name);r.onsuccess=()=>ok("eliminada");r.onerror=()=>no(r.error||new Error("No se pudo eliminar "+name));r.onblocked=()=>no(new Error("Eliminación bloqueada por otra pestaña: "+name+". No cierres esta página; cierra la otra pestaña y vuelve a ejecutar la inspección."));});}
+btn.addEventListener("click",async()=>{
+ btn.disabled=true;
+ try{
+  if(!indexedDB.databases)throw new Error("Este navegador no permite enumerar bases para verificar la limpieza con seguridad.");
+  const listed=await indexedDB.databases();
+  const found=listed.map(x=>x.name).filter(n=>n&&n.startsWith("oc-selftest-")).sort();
+  const wanted=expected.map(x=>x.name).sort();
+  if(found.join("|")!==wanted.join("|"))throw new Error("La lista actual de bases de prueba no coincide exactamente con las cinco autorizadas. No se eliminó ninguna.");
+  say("Comprobando las cinco bases antes de borrar…");
+  for(const spec of expected)await inspect(spec);
+  say("Las cinco bases coinciden exactamente con la inspección y la autorización. Eliminando una por una…");
+  const done=[];
+  for(const spec of expected){await del(spec.name);done.push(spec.name);say("Eliminadas: "+done.length+" de 5\n"+done.join("\n"));}
+  const after=await indexedDB.databases();
+  const remaining=after.map(x=>x.name).filter(n=>n&&wanted.includes(n));
+  if(remaining.length)throw new Error("Quedaron bases sin eliminar: "+remaining.join(", "));
+  say("LIMPIEZA COMPLETADA\n\nBases eliminadas: 5 de 5\nBases temporales autorizadas restantes: 0\nLa base oc-assistant y las demás bases no se tocaron.\n\n"+expected.map(x=>x.name).join("\n"));
+ }catch(e){say("OPERACIÓN DETENIDA\n\n"+(e&&e.message?e.message:String(e))+"\n\nNo se intentarán borrar otras bases.");}
+ finally{btn.disabled=false;}
+});
+</script>
+</body></html>
