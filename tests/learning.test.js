@@ -88,7 +88,8 @@ test('la memoria se detiene al alcanzar el límite del proyecto sin borrar datos
 
 test('la primera lección offline se crea una sola vez y no se verifica prematuramente',async()=>{
  assert.equal(await ensureInitialLessons(),true);assert.equal(await ensureInitialLessons(),false);
- const seed=(await listLessons('project-B')).find(x=>x.sourceKey==='RAPTOR-LEARN-001');
+ const rows=await listLessons('project-B'),seed=rows.find(x=>x.sourceKey==='RAPTOR-LEARN-001'),ci=rows.find(x=>x.sourceKey==='RAPTOR-LEARN-004');
  assert.ok(seed);assert.equal(seed.status,'experimental');assert.equal(seed.verificationBlocked,true);
+ assert.ok(ci);assert.equal(ci.status,'verified');assert.equal(ci.testRun.result,'passed');
  await assert.rejects(updateLessonState(seed.id,'verified'),/comprobación pendiente/);
 });
