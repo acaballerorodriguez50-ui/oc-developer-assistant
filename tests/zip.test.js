@@ -49,3 +49,16 @@ test('rechaza nombres que colisionan por mayúsculas o normalización Unicode', 
   assert.throws(() => checkCollisions(['café.txt', 'cafe\u0301.txt']), /diferencian/);
   assert.doesNotThrow(() => checkCollisions(['uno.txt', 'dos.txt']));
 });
+
+
+test('rechaza nombres no portables en Windows y rutas con caracteres reservados', () => {
+  for (const path of ['CON', 'con.txt', 'PRN.log', 'AUX', 'NUL.json', 'COM1', 'COM9.txt', 'LPT1', 'LPT9.bin', 'COM¹', 'LPT³', 'carpeta/CON.txt', 'archivo:flujo.txt', 'a<b.txt', 'a>b.txt', 'a|b.txt', 'a?b.txt', 'a*b.txt', 'a\\"b.txt', 'final.', 'final ', 'carpeta/final.']) {
+    assert.throws(() => checkPath(path), undefined, path);
+  }
+});
+
+test('conserva nombres portables habituales y Unicode', () => {
+  for (const path of ['src/main.js', 'Óxido y Ceniza/diseño 🔥.md', 'assets/modelo-3d.glb', 'datos_2026-12.json']) {
+    assert.doesNotThrow(() => checkPath(path), path);
+  }
+});
