@@ -22,7 +22,7 @@ const redactSecrets=value=>{
  return{value:s,changed};
 };
 const text=(v,max,name,required=false)=>{if(typeof v!=='string')throw Error(name+' no válido');const raw=v.trim(),s=redactSecrets(raw).value;if(required&&!s)throw Error(name+' es obligatorio');if(s.length>max)throw Error(name+' supera el límite de '+max+' caracteres');return s};
-const redactedFields=(input,fields)=>{const out=fields.filter(k=>typeof input[k]==='string'?redactSecrets(input[k]).changed:Array.isArray(input[k])&&input[k].some(v=>typeof v==='string'&&redactSecrets(v).changed));if(input.testRun&&['date','environment','evidence'].some(k=>typeof input.testRun[k]==='string'&&redactSecrets(input.testRun[k]).changed))out.push('testRun');return out};
+const redactedFields=(input,fields)=>{const out=fields.filter(k=>typeof input[k]==='string'?redactSecrets(input[k]).changed:Array.isArray(input[k])&&input[k].some(v=>typeof v==='string'&&redactSecrets(v).changed));if(input.testRun&&['date','environment','evidence'].some(k=>typeof input.testRun[k]==='string'&&redactSecrets(input.testRun[k]).changed))out.push('testRun');if(input.source&&['ref','context'].some(k=>typeof input.source[k]==='string'&&redactSecrets(input.source[k]).changed))out.push('source');return out};
 const MAX_LESSONS=500,MAX_PROPOSALS=500,MAX_PROJECT_RECORDS=150;
 const checkCapacity=(rows,projectId,maxTotal,maxProject)=>{if(rows.length>=maxTotal||projectId&&rows.filter(x=>x.projectId===projectId).length>=maxProject)throw Error('Memoria llena: se alcanzó el límite de registros. No se borró ni modificó ningún dato.');};
 const id=()=>crypto.randomUUID();
@@ -88,8 +88,8 @@ export async function createProposal(input={}){
   affectedFiles:Array.isArray(input.affectedFiles)?input.affectedFiles.slice(0,30).map(x=>text(x,300,'Archivo')):[],
   risks:text(input.risks||'',2000,'Riesgos'),tests:text(input.tests||'',2000,'Pruebas propuestas'),
   confidence:CONFIDENCE.has(input.confidence)?input.confidence:'low',
-  relatedLessons:Array.isArray(input.relatedLessons)?input.relatedLessons.slice(0,5).map(x=>({id:text(x.id,100,'Lección relacionada',true),title:text(x.title,120,'Título relacionado',true),scope:TYPES.has(x.scope)?x.scope:'project',status:LESSON_STATES.has(x.status)?x.status:'experimental',confidence:CONFIDENCE.has(x.confidence)?x.confidence:'low',limitations:text(x.limitations||'',1000,'Limitaciones relacionadas')})):[],
-  historicalLessons:Array.isArray(input.historicalLessons)?input.historicalLessons.slice(0,5).map(x=>({id:text(x.id,100,'Lección histórica',true),title:text(x.title,120,'Título histórico',true),scope:TYPES.has(x.scope)?x.scope:'project',status:LESSON_STATES.has(x.status)?x.status:'failed',confidence:CONFIDENCE.has(x.confidence)?x.confidence:'low',limitations:text(x.limitations||'',1000,'Limitaciones históricas')})):[],
+  relatedLessons:Array.isArray(input.relatedLessons)?input.relatedLessons.slice(0,5).map(x=>({id:text(x.id,100,'Lección relacionada',true),title:text(x.title,120,'Título relacionado',true),scope:TYPES.has(x.scope)?x.scope:'project',status:LESSON_STATES.has(x.status)?x.status:'experimental',confidence:CONFIDENCE.has(x.confidence)?x.confidence:'low',author:AUTHORS.has(x.author)?x.author:'unknown',source:{type:SOURCE_TYPES.has(x.source?.type)?x.source.type:'unknown',ref:text(x.source?.ref||'',300,'Referencia relacionada'),context:text(x.source?.context||'',500,'Contexto relacionado')},verifiedBy:VERIFIERS.has(x.verifiedBy)?x.verifiedBy:'unknown',limitations:text(x.limitations||'',1000,'Limitaciones relacionadas')})):[],
+  historicalLessons:Array.isArray(input.historicalLessons)?input.historicalLessons.slice(0,5).map(x=>({id:text(x.id,100,'Lección histórica',true),title:text(x.title,120,'Título histórico',true),scope:TYPES.has(x.scope)?x.scope:'project',status:LESSON_STATES.has(x.status)?x.status:'failed',confidence:CONFIDENCE.has(x.confidence)?x.confidence:'low',author:AUTHORS.has(x.author)?x.author:'unknown',source:{type:SOURCE_TYPES.has(x.source?.type)?x.source.type:'unknown',ref:text(x.source?.ref||'',300,'Referencia histórica'),context:text(x.source?.context||'',500,'Contexto histórico')},verifiedBy:VERIFIERS.has(x.verifiedBy)?x.verifiedBy:'unknown',limitations:text(x.limitations||'',1000,'Limitaciones históricas')})):[],
   redactedFields:redactedFields(input,['title','problem','evidence','cause','alternatives','recommendation','risks','tests','affectedFiles']),status:'proposed',
   approvalNote:'',createdAt:stamp(),updatedAt:stamp(),revision:1,history:[{from:null,to:'proposed',at:stamp(),note:'Propuesta creada'}]};
  await db.tx(['proposals'],async o=>{const rows=await o.proposals.all();checkCapacity(rows,projectId,MAX_PROPOSALS,MAX_PROJECT_RECORDS);await o.proposals.add(record)});return record;
@@ -135,7 +135,7 @@ const rankLessons=async(projectId,issue={})=>{
  return rows.map(x=>{const tags=Array.isArray(x.tags)?x.tags:[],score=(code&&tags.includes(code)?3:0)+(ext&&tags.includes(ext)?2:0);return{...x,_score:score}})
   .filter(x=>x._score>0).sort((a,b)=>b._score-a._score||b.updatedAt-a.updatedAt);
 };
-const compactRelated=x=>({id:x.id,title:x.title,scope:x.scope,status:x.status,confidence:x.confidence,limitations:x.limitations,tests:x.tests,solution:x.solution});
+const compactRelated=x=>({id:x.id,title:x.title,scope:x.scope,status:x.status,confidence:x.confidence,author:x.author||'unknown',source:x.source||{type:'unknown',ref:'',context:''},verifiedBy:x.verifiedBy||'unknown',limitations:x.limitations,tests:x.tests,solution:x.solution});
 export async function findRelevantLessons(projectId,issue={}){
  return(await rankLessons(projectId,issue)).filter(x=>['experimental','verified'].includes(x.status)).slice(0,5).map(compactRelated);
 }
