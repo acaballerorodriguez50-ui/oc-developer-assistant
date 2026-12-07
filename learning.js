@@ -5,6 +5,9 @@ const TYPES=new Set(['project','reusable']);
 const LESSON_STATES=new Set(['experimental','verified','failed','superseded']);
 const PROPOSAL_STATES=new Set(['proposed','approved-for-preparation','rejected','prepared','validated','failed']);
 const CONFIDENCE=new Set(['low','moderate','high']);
+const AUTHORS=new Set(['raptor','user','imported','unknown']);
+const SOURCE_TYPES=new Set(['manual','patch-accept','seed','import','legacy','unknown']);
+const VERIFIERS=new Set(['user','external-tool','raptor','unknown']);
 const redactSecrets=value=>{
  let s=String(value),changed=false;
  const rules=[
@@ -32,13 +35,19 @@ export async function saveLesson(input={}){
  if(status==='superseded')throw Error('Una lección solo puede sustituirse enlazándola a otra lección existente');
  if(!CONFIDENCE.has(confidence))throw Error('Nivel de confianza no válido');
  const projectId=scope==='project'?text(input.projectId,100,'Proyecto',true):null;
+ const author=AUTHORS.has(input.author)?input.author:'user';
+ const sourceInput=input.source&&typeof input.source==='object'?input.source:{};
+ const sourceType=SOURCE_TYPES.has(sourceInput.type)?sourceInput.type:(author==='user'?'manual':author==='raptor'?'patch-accept':author==='imported'?'import':'unknown');
+ const source={type:sourceType,ref:text(sourceInput.ref||'',300,'Referencia de procedencia'),context:text(sourceInput.context||'',500,'Contexto de procedencia')};
+ const verifiedBy=status==='verified'?(VERIFIERS.has(input.verifiedBy)&&input.verifiedBy!=='raptor'?input.verifiedBy:'user'):null;
+ if(status==='verified'&&verifiedBy==='unknown')throw Error('Una lección nueva no puede verificarse sin indicar quién aportó la verificación');
  if(status==='verified'&&input.verificationBlocked)throw Error('Esta lección tiene una comprobación pendiente y no puede verificarse todavía');
  const testRun={executed:input.testRun?.executed===true,result:['passed','failed','not-run'].includes(input.testRun?.result)?input.testRun.result:'not-run',date:text(input.testRun?.date||'',40,'Fecha de pruebas'),environment:text(input.testRun?.environment||'',300,'Entorno de pruebas'),evidence:text(input.testRun?.evidence||'',500,'Evidencia de ejecución')};
  const validISODate=d=>d.length===10&&d[4]==='-'&&d[7]==='-'&&!Number.isNaN(Date.parse(d))&&new Date(d+'T00:00:00Z').toISOString().slice(0,10)===d;
  if(testRun.executed&&(!validISODate(testRun.date)||!testRun.environment||!testRun.evidence))throw Error('Una ejecución real necesita fecha, entorno y evidencia');
  if(status==='verified'&&(!text(input.tests||'',3000,'Pruebas',true)||!text(input.observations||'',3000,'Observaciones',true)||!testRun.executed||testRun.result!=='passed'||!testRun.date||!testRun.environment||!testRun.evidence))throw Error('Para verificar hace falta registrar observaciones, pruebas ejecutadas y evidencia de que fueron superadas');
  if(status==='failed'&&!text(input.observations||input.tests||'',3000,'Evidencia del fallo',true))throw Error('Una lección fallida necesita describir qué ocurrió o qué prueba falló');
- const record={id:id(),scope,projectId,status,confidence,
+ const record={id:id(),scope,projectId,status,confidence,author,source,verifiedBy,
   title:text(input.title,120,'Título',true),summary:text(input.summary||'',600,'Resumen'),
   problem:text(input.problem||'',2000,'Problema'),observations:text(input.observations||'',3000,'Observaciones'),
   hypotheses:text(input.hypotheses||'',3000,'Hipótesis'),solution:text(input.solution||'',3000,'Solución'),
@@ -66,7 +75,7 @@ export async function updateLessonState(lessonId,status,tests='',supersededBy=nu
   if(status==='superseded'){const replacementId=text(String(supersededBy||''),100,'Lección sustituta',true),replacement=await o.lessons.get(replacementId);if(replacementId===lessonId||!replacement||!['experimental','verified'].includes(replacement.status))throw Error('La lección sustituta debe existir, estar vigente y ser distinta');if(old.scope==='reusable'&&replacement.scope!=='reusable'||old.scope==='project'&&!(replacement.scope==='reusable'||replacement.scope==='project'&&replacement.projectId===old.projectId))throw Error('La lección sustituta debe pertenecer al mismo ámbito o ser reutilizable');}
   if(status==='failed'&&!text(old.observations||nextTests||'',3000,'Evidencia del fallo',true))throw Error('Para conservar un fallo hace falta registrar qué ocurrió');
   const at=stamp(),history=[...(Array.isArray(old.history)?old.history:[]),{from:old.status,to:status,at,note:'Cambio de estado registrado',...(status==='superseded'?{supersededBy}: {})}];
-  const next={...old,status,tests:nextTests,...(status==='superseded'?{supersededBy}:{}),history,updatedAt:at,revision:(old.revision||1)+1};
+  const next={...old,status,tests:nextTests,...(status==='verified'?{verifiedBy:'user'}:{}),...(status==='superseded'?{supersededBy}:{}),history,updatedAt:at,revision:(old.revision||1)+1};
   await o.lessons.put(next);return next});
 }
 export async function createProposal(input={}){
@@ -142,7 +151,7 @@ export async function ensureInitialLessons(){
    tests:'Prueba manual: sesión previamente abierta sin conexión; controles siguieron respondiendo. Apertura en frío: pendiente.',
    limitations:'No demuestra que Chrome pueda abrir la app desde cero sin internet, que todas las rutas estén en caché ni que todos los recursos estén disponibles.',
    references:['Informe manual del usuario, 2026-12-07','docs/learning/lessons/LESSON-001-offline-observation.md'],
-   verificationBlocked:true,verificationReason:'Falta comprobar una apertura en frío sin conexión',
+   author:'raptor',source:{type:'seed',ref:'RAPTOR-LEARN-001',context:'Observación inicial registrada por Raptor a partir de una prueba manual del usuario'},verifiedBy:null,\n   verificationBlocked:true,verificationReason:'Falta comprobar una apertura en frío sin conexión',
    testRun:{executed:false,result:'not-run',date:'',environment:'Chrome Android',evidence:'Apertura en frío pendiente'},
    history:[{from:null,to:'experimental',at:now,note:'Observación inicial; apertura en frío pendiente'}],
    tags:['offline','pwa','service-worker','chrome-android','cache','navigation'],createdAt:now,updatedAt:now,revision:1,redactedFields:[]},
@@ -156,7 +165,7 @@ export async function ensureInitialLessons(){
    tests:'GitHub Actions: 48/48 pruebas superadas; ejecución 47878386591, commit d1dd5f8429eecfc7d61a651f104be38a20cf6ee2.',
    limitations:'CI usa IndexedDB simulado para Node. La fecha, el entorno y la referencia de ejecución son datos registrados; no constituyen una firma criptográfica ni validan la app en Android.',
    references:['https://github.com/acaballerorodriguez50-ui/oc-developer-assistant/actions/runs/47878386591','docs/learning/lessons/LESSON-004-ci-date-validation.md'],
-   verificationBlocked:false,verificationReason:'',
+   author:'raptor',source:{type:'seed',ref:'RAPTOR-LEARN-004',context:'Evidencia externa de GitHub Actions; Raptor no ejecutó ese CI'},verifiedBy:'external-tool',\n   verificationBlocked:false,verificationReason:'',
    testRun:{executed:true,result:'passed',date:'2026-12-07',environment:'GitHub Actions · Node.js · fake-indexeddb',evidence:'48/48 pruebas superadas; run 47878386591; commit d1dd5f8429eecfc7d61a651f104be38a20cf6ee2'},
    history:[{from:null,to:'verified',at:now,note:'CI ejecutada: 48/48 pruebas superadas'}],
    tags:['date-validation','iso-date','javascript','node','github-actions','testing'],createdAt:now,updatedAt:now,revision:1,redactedFields:[]}
