@@ -120,3 +120,12 @@ Aplicada en la rama candidata `candidate/v0.3.0-clean`, sin modificar `main`:
 - **Añadir archivos:** la interfaz pasa a la operación de guardado la versión exacta que leyó al preparar la combinación. El control compare-and-swap ya existente rechaza la escritura si otra pestaña avanzó el proyecto.
 - **Pruebas:** dos pruebas del autodiagnóstico simulan guardados paralelos y comprueban que la importación y la combinación se rechazan sin sobrescribir ni perder la versión más reciente.
 - **Límite:** el rechazo protege la integridad; no combina automáticamente los dos trabajos. El usuario debe volver a revisar y repetir la operación sobre la versión actual.
+
+
+## Portabilidad de rutas entre sistemas
+
+- **Problema real:** ciertos nombres aceptados en Android/Linux no se pueden crear o extraer correctamente en Windows (por ejemplo `CON.txt`, `NUL`, nombres con `:`, `?` o terminados en punto/espacio).
+- **Cambio:** `checkPath` rechaza segmentos con caracteres reservados por Windows, puntos/espacios finales y nombres de dispositivo reservados (`CON`, `PRN`, `AUX`, `NUL`, `COM1`–`COM9`, `LPT1`–`LPT9`, incluidas variantes Unicode superscritas).
+- **Compatibilidad:** se mantienen nombres habituales, subcarpetas, acentos y emoji. La regla se aplica tanto al guardar archivos como al importar ZIP.
+- **Pruebas:** se añadieron pruebas automatizadas para nombres reservados, rutas anidadas, caracteres prohibidos y nombres Unicode portables.
+- **Límite:** no se ha probado la extracción con todas las versiones de Windows, Android ni gestores ZIP externos; la validación reduce incompatibilidades conocidas, no garantiza compatibilidad universal.
