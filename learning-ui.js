@@ -38,7 +38,7 @@ export async function initLearningPanel({projectId,versionId}={}){
  const save=el('button','big primary','Guardar experiencia');save.type='submit';
  const cancel=button('Cancelar',()=>{form.reset();form.hidden=true},'big');
  form.append(save,cancel);form.addEventListener('submit',async e=>{e.preventDefault();save.disabled=true;try{
-  await saveLesson({scope:scope.value,projectId,title:title.value,problem:problem.value,observations:observations.value,hypotheses:hypotheses.value,solution:solution.value,tests:tests.value,limitations:limitations.value,status:status.value,confidence:confidence.value,tags:tags.value.split(',').map(x=>x.trim()).filter(Boolean),references:references.value.split('\\n').map(x=>x.trim()).filter(Boolean)});
+  await saveLesson({scope:scope.value,projectId,title:title.value,problem:problem.value,observations:observations.value,hypotheses:hypotheses.value,solution:solution.value,tests:tests.value,limitations:limitations.value,status:status.value,confidence:confidence.value,tags:tags.value.split(',').map(x=>x.trim()).filter(Boolean),references:references.value.split('\n').map(x=>x.trim()).filter(Boolean)});
   form.reset();form.hidden=true;await showLessons();note(root,'Experiencia guardada en la memoria local de Raptor.','learning-success');
  }catch(x){note(form,x.message,'warn')}finally{save.disabled=false}});
  root.append(form,lessons,proposals);
