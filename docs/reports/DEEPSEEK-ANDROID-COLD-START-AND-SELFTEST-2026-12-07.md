@@ -97,3 +97,15 @@ No se modificaron `main`, datos del usuario ni las funciones de persistencia. No
 ## 8. Criterio de honestidad del informe
 
 No presentar como superado lo que solo se ha inspeccionado. La apertura en frío es una prueba manual reportada por el usuario. La concurrencia real entre pestañas sigue pendiente. El CI #295 valida el commit anterior, no los dos commits nuevos. Los cambios nuevos deben pasar su propio CI y repetirse en Android antes de considerarse confirmados.
+
+
+## 9. Resultado del CI posterior a los cambios
+
+Actualización tras inspeccionar GitHub Actions:
+- Run #297: [47893315992](https://github.com/acaballerorodriguez50-ui/oc-developer-assistant/actions/runs/47893315992).
+- Commit probado: `90b36ca277d357cd908accbd294c84f6002eb233`.
+- Sintaxis JavaScript: superada.
+- Pruebas automatizadas: **57 superadas, 0 fallidas**.
+- El job completo terminó con `success`.
+
+Esto confirma que los cambios documentados pasan CI. No ejecuta el autodiagnóstico completo dentro de Chrome Android: la repetición en el dispositivo con la caché r48 sigue pendiente. La revisión manual de dos pestañas y el arranque offline reportados por el usuario continúan siendo evidencia de dispositivo, no resultados de CI.
