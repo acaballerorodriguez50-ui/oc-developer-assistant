@@ -103,3 +103,11 @@ Aplicada en la rama candidata `candidate/v0.3.0-clean`, sin modificar `main`:
 - Caché offline actualizada a `oc-dev-0.3.0-r11`.
 - La revisión de `db.tx` no encontró evidencia de que se esperen tareas externas dentro de las transacciones de escritura: las esperas internas son solicitudes IndexedDB y el autodiagnóstico ya incluye una prueba de transacción que se cierra antes de tiempo. Se mantiene la prueba en navegador como comprobación necesaria.
 - Las rutas de parche corresponden a archivos ya existentes en el árbol verificado; `commit` valida colisiones de nombres mediante `checkCollisions`. No se encontró una vía para introducir un nombre alternativo Unicode o separador Windows a través de este editor.
+
+
+## Claridad y recuperación ante una restauración incompleta
+
+- **Problema real:** una restauración se compone de dos guardados seguros: primero conserva el estado actual y después crea la versión restaurada. Si el segundo guardado falla, el punto de protección ya puede existir aunque la restauración no haya terminado.
+- **Cambio:** el diario registra el identificador y número del punto de protección. El error explica que la restauración no se completó, indica la versión donde quedó protegido el estado anterior y permite continuar desde ella.
+- **Prueba añadida al autodiagnóstico:** provoca un fallo en la segunda fase y comprueba que el punto de protección permanece íntegro, que el diario lo identifica y que el mensaje no afirma falsamente que la restauración terminó.
+- **Límite:** esto no convierte las dos fases en una sola transacción. Evita pérdida silenciosa y confusión, pero una restauración interrumpida puede dejar una versión adicional de tipo «restore» en el historial.
