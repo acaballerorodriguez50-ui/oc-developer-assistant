@@ -93,3 +93,18 @@ test('la primera lección offline se crea una sola vez y no se verifica prematur
  assert.ok(ci);assert.equal(ci.status,'verified');assert.equal(ci.testRun.result,'passed');
  await assert.rejects(updateLessonState(seed.id,'verified'),/comprobación pendiente/);
 });
+
+test('dos transiciones incompatibles simultáneas de una propuesta: solo una se confirma',async()=>{
+ const p=await createProposal({projectId:'project-race',title:'Carrera',problem:'Dos pestañas',evidence:'Estado inicial',recommendation:'Revisar'});
+ const results=await Promise.allSettled([
+  updateProposalStatus(p.id,'approved-for-preparation','Aprobación'),
+  updateProposalStatus(p.id,'rejected','Rechazo')
+ ]);
+ const passed=results.filter(x=>x.status==='fulfilled'),failed=results.filter(x=>x.status==='rejected');
+ assert.equal(passed.length,1,'solo una transición incompatible debe confirmarse');
+ assert.equal(failed.length,1,'la transición que llega después debe rechazarse');
+ const current=(await listProposals('project-race'))[0];
+ assert.ok(['approved-for-preparation','rejected'].includes(current.status));
+ assert.equal(current.history.length,2);
+ assert.equal(current.revision,2);
+});
