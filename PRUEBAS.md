@@ -366,3 +366,10 @@ La candidata `candidate/v0.3.0-clean` está revisada y probada en los escenarios
 
 - **Añadida al autodiagnóstico:** se introduce un proyecto temporal con clave numérica y se comprueba que el resumen lo marca como inválido. La interfaz deshabilita su apertura.
 - **Estado:** incorporada al autodiagnóstico de navegador; pendiente de ejecución en Chrome Android.
+
+
+## Pruebas unitarias del validador de instantáneas
+
+- Archivo: `tests/vcs-metadata.test.js`.
+- **Ocho casos** prueban el validador directamente con Node, sin navegador ni datos reales.
+- La ejecución de CI de la nueva versión debe confirmar el recuento total actualizado. Las pruebas de IndexedDB y de la interfaz siguen requiriendo el autodiagnóstico del navegador.
