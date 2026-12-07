@@ -354,3 +354,9 @@ La candidata `candidate/v0.3.0-clean` está revisada y probada en los escenarios
 - **Revisión estática:** `backupStatus`, `confirmBackup`, `makeBackup`, `summaries` y los mensajes de la interfaz revisados.
 - **Estado de ejecución:** las nuevas pruebas están incorporadas al autodiagnóstico del navegador, pero todavía no se han ejecutado en Chrome Android. La CI de Node no ejecuta IndexedDB ni estas pruebas de navegador.
 - **Límite:** un registro local coherente no prueba que el archivo externo continúe guardado. La confirmación original sí comprueba el ZIP seleccionado en ese momento.
+
+
+## Comprobación de visualización de historiales incompletos
+
+- **Revisión estática:** el historial ya no ejecuta `Object.keys` sobre un árbol inexistente o nulo y usa etiquetas de reserva para número, fecha y descripción.
+- **Prueba de navegador pendiente:** abrir en Chrome Android un proyecto de prueba con una instantánea antigua sin árbol y otra con árbol inválido; confirmar que la pantalla se abre, muestra la advertencia y las acciones que requieren contenido rechazan la operación sin escribir cambios.
