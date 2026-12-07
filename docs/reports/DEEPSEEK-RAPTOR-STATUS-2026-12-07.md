@@ -2,7 +2,7 @@
 Fecha de corte: 7 de diciembre de 2026
 Repositorio: acaballerorodriguez50-ui/oc-developer-assistant
 Rama examinada: work/v0.3.0-raptor-learning
-HEAD probado: 72618dfa9e53abf171fa28c506080dd44962e0df
+HEAD probado por CI: 85945d50b03b7fb82cade0ca713f83daf0d0f98f
 Producción/main: sin modificar; no se ha fusionado ni publicado release.
 
 ## 1. Objetivo y contexto
