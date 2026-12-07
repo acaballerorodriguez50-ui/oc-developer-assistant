@@ -99,3 +99,17 @@ La exportación de memoria de aprendizaje puede seguir fuera de alcance de v0.3.
 ## Conclusión
 La revisión de DeepSeek detectó preguntas útiles, pero cuatro riesgos concretos quedan refutados por el código actual: importZip sin CAS, updateProposalStatus no atómico, falta de onversionchange en la rama v2 inspeccionada y XSS por innerHTML en learning-ui.js. La protección de patchReject también está presente.
 Los riesgos que sí merecen trabajo son el comportamiento real entre pestañas/dispositivo, la claridad de los errores posteriores al commit, la procedencia de las lecciones y la UX de versionchange. No se modificó main ni código de producción durante esta auditoría.
+
+
+## 8. Pruebas adicionales derivadas de esta revisión
+
+Se añadieron dos pruebas a la suite Node:
+1. `importZip` rechaza una cabeza esperada obsoleta y conserva la versión concurrente. La prueba genera un backup de la versión inicial, guarda una versión posterior y luego intenta importar usando la cabeza inicial. Comprueba que la importación falla, el historial sigue con dos versiones y el contenido concurrente permanece intacto.
+2. Dos solicitudes simultáneas de la misma transición `proposed → approved-for-preparation`: solo una debe confirmarse; la segunda debe ser rechazada porque la transición ya no es válida. Comprueba estado final, historial y revisión.
+
+La primera formulación de la segunda prueba enfrentó aprobación con rechazo y falló porque el modelo permite legítimamente `proposed → approved-for-preparation → rejected`. No era un defecto del código: la prueba había supuesto incorrectamente que esas transiciones eran incompatibles. Se corrigió para probar dos aprobaciones duplicadas.
+
+**CI #267**, ID 47881326529, commit 4e7fc3485a5b0bcaa5211f523517707df9ddf156: success; **52 tests, 52 pass, 0 fail**.
+https://github.com/acaballerorodriguez50-ui/oc-developer-assistant/actions/runs/47881326529
+
+La prueba de importZip en CI cubre una cabeza esperada obsoleta. El escenario más específico «otra pestaña guarda mientras verifyZip está en curso» sigue presente en selftest.js y debe repetirse en Chrome Android; no afirmar que CI Node haya ejecutado ese escenario exacto.
