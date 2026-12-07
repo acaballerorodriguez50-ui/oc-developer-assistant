@@ -37,7 +37,7 @@ addEventListener('popstate',e=>safe(async()=>{const s=e.state;if(busy){history.p
  if(s&&s.v==='work'&&s.id)await openProject(s.id,true);else await goHome()})());
 history.replaceState(null,'');
 async function renderWork(){const my=++seq,id=pid,ss=(await V.summaries()).find(x=>x.id===id);if(my!==seq||pid!==id)return;
- if(!ss){out('Ese proyecto ya no está disponible.');return goHome()}
+ if(!ss){out('Ese proyecto ya no está disponible.');pid=null;++seq;show('home');await renderHome();await status();return}
  if(!await refreshPatchFiles(id,my)||my!==seq||pid!==id)return;clearPatchReview();
  $('wname').textContent=ss.name;$('wsum').textContent=ss.versions?`${nver(ss.versions)} · ${narch(ss.files)} en la última`:'Aún no tiene versiones';
  $('wsum2').textContent=ss.last?'Última actividad: '+when(ss.last):'Todavía no hay nada guardado: toca «Añadir archivos» para guardar la primera versión.';
