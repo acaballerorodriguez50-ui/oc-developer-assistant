@@ -228,8 +228,8 @@ export async function run(opts={}){const r=[],add=(n,s,d='')=>r.push([n,s,d]);
   });
   await T('Aprendizaje: registra la primera observación offline una sola vez',async()=>{
    const first=await ensureInitialLessons(),second=await ensureInitialLessons(),rows=await listLessons('proyecto-cualquiera');
-   const seed=rows.find(x=>x.sourceKey==='RAPTOR-LEARN-001');
-   return first===true&&second===false&&!!seed&&seed.status==='experimental'&&seed.tags.includes('offline')&&seed.limitations.includes('apertura en frío')
+   const seed=rows.find(x=>x.sourceKey==='RAPTOR-LEARN-001'),ci=rows.find(x=>x.sourceKey==='RAPTOR-LEARN-004');
+   return first===true&&second===false&&!!seed&&seed.status==='experimental'&&seed.tags.includes('offline')&&seed.limitations.includes('apertura en frío')&&!!ci&&ci.status==='verified'&&ci.testRun?.result==='passed'
   });
   await T('Aprendizaje: compara contexto y no comparte lecciones privadas de otros proyectos',async()=>{
    const A=(await V.newProject('Contexto A')).id,B=(await V.newProject('Contexto B')).id;
