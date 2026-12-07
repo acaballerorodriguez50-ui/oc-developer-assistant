@@ -172,3 +172,11 @@ Aplicada en la rama candidata `candidate/v0.3.0-clean`, sin modificar `main`:
 - **Protección:** no corrige ni sobrescribe automáticamente un contador sospechoso. Conserva el historial y solicita intervención en lugar de adivinar.
 - **Prueba añadida:** altera de forma controlada el contador de un proyecto temporal, verifica que el guardado se rechaza y que la única versión original permanece intacta; restaura después el registro temporal.
 - **Caché:** actualizada a `oc-dev-0.3.0-r21`.
+
+
+## Aviso visible si no se puede revisar el registro de operaciones interrumpidas
+
+- **Problema detectado:** al iniciar, un fallo al consultar o actualizar el registro de operaciones interrumpidas se ignoraba silenciosamente.
+- **Cambio:** la aplicación informa ahora que no pudo comprobar ese registro y aclara que no realizó una reparación automática. La apertura de la pantalla principal continúa para permitir consultar el estado y el registro.
+- **Alcance:** no cambia los datos ni intenta reparar una operación cuyo estado no pudo verificarse.
+- **Caché:** actualizada a `oc-dev-0.3.0-r22`.
