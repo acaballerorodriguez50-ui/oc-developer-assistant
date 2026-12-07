@@ -46,7 +46,7 @@ Revisar especialmente:
    - Confirmar que no hay envío automático a servicios externos.
 
 6. **Service Worker y PWA**
-   - `sw.js`: caché `oc-dev-0.3.0-r45`, lista de recursos y estrategia de navegación offline.
+   - `sw.js`: caché `oc-dev-0.3.0-r46`, lista de recursos y estrategia de navegación offline.
    - `manifest.json`, `index.html`, `raptor-mark.svg`.
    - No afirmar que offline completo está probado: apertura en frío pendiente.
 
