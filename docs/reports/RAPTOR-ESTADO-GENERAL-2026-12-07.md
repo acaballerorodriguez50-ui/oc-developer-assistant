@@ -124,7 +124,7 @@ En otras palabras: estamos más allá de la fase de prototipo, pero aún no en l
 
 ## 9. Qué no hemos hecho y no debemos dar por hecho
 - Esta etapa de trabajo no modificó main ni fusionó la rama de aprendizaje.
-- Al cierre, main apunta a 660ea1afa594852e6448e0791258eef914fca597. Su último commit añade únicamente el documento LESSON-004 (60 líneas); no contiene cambios de la aplicación de Raptor.
+- Al cierre, main apunta a 714d7e86cd3649cd16c2cab37e5fe1254dfa934f. La rama de aprendizaje y sus cambios de pruebas/documentación siguen separados; no se fusionaron en main.
 - No se ha publicado una versión final.
 - No se ha demostrado apertura offline en frío.
 - No se ha validado la coordinación de dos pestañas reales.
