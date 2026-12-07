@@ -1,0 +1,106 @@
+# Sistema de aprendizaje supervisado de Raptor
+
+Estado: diseño inicial documentado; implementación funcional pendiente de integración y pruebas.
+Versión objetivo: Raptor Engine 0.3.x.
+Rama: `work/v0.3.0-raptor-learning`.
+
+## Propósito
+
+Convertir experiencias reales de desarrollo, diagnósticos, propuestas y correcciones en conocimiento trazable que Raptor pueda consultar y reutilizar con prudencia.
+
+No es entrenamiento de un modelo de IA. Es una memoria técnica estructurada, local y portable, que puede ser utilizada por el analizador y por futuros asistentes conectables.
+
+## Principios obligatorios
+
+1. **Evidencia antes que conclusión.** Separar hechos observados, hipótesis e inferencias.
+2. **No aprender falsedades.** Una prueba parcial no demuestra un comportamiento más amplio.
+3. **Conservar los fallos.** Una lección fallida no se borra; se marca como fallida, se explica y puede ser sustituida por otra lección enlazada.
+4. **Contexto antes de reutilizar.** Comparar tecnología, versión, entorno, restricciones y condiciones de la prueba.
+5. **Propuestas sin autoridad de escritura.** Raptor puede analizar y preparar propuestas; no modifica archivos ni aplica cambios sin autorización explícita.
+6. **Validación posterior.** Toda corrección aplicada genera evidencia nueva: pruebas, resultados, limitaciones y referencia a la versión.
+7. **Separación de conocimientos.** El conocimiento de un proyecto no se convierte automáticamente en una regla general.
+8. **Transparencia.** Mostrar origen, fecha, autor/fuente, confianza, limitaciones y estado de cada lección.
+9. **Privacidad y control local.** No enviar archivos o datos del proyecto a servicios externos sin consentimiento específico.
+10. **Simplicidad.** No introducir un servicio, modelo local pesado ni dependencia de red para mantener esta memoria.
+
+## Tipos de conocimiento
+
+- **Del proyecto:** solo aplica al proyecto y contexto que lo produjo.
+- **Técnico reutilizable:** puede sugerirse en otros proyectos, siempre después de comparar contextos.
+- **Procedimiento:** pasos operativos repetibles y sus condiciones.
+- **Limitación conocida:** comportamiento que no debe darse por garantizado.
+
+## Estados de una lección
+
+- `experimental`: observación o hipótesis todavía incompleta.
+- `verified`: confirmada por pruebas suficientes dentro del contexto declarado.
+- `failed`: la hipótesis o solución no funcionó; se conserva la evidencia.
+- `superseded`: sustituida por una lección posterior; nunca se elimina del historial.
+
+Una lección verificada no es una garantía universal. Su alcance siempre queda limitado por el contexto y las pruebas descritas.
+
+## Flujo de aprendizaje
+
+1. Registrar la experiencia sin alterar archivos.
+2. Separar observaciones, hipótesis y preguntas abiertas.
+3. Investigar causas y consultar fuentes técnicas cuando haga falta.
+4. Raptor prepara una o varias soluciones candidatas con ventajas, riesgos y coste.
+5. Si la causa o la solución no están claras, solicitar revisión externa (por ejemplo, DeepSeek o Claude), compartiendo solo el contexto necesario y autorizado.
+6. Comparar las propuestas; registrar desacuerdos y razones.
+7. El usuario decide si se prepara un cambio.
+8. Preparar el cambio sobre una versión aislada y conservar un punto de restauración.
+9. Ejecutar las pruebas pertinentes y registrar resultados reales.
+10. Actualizar el estado de la lección; no declarar éxito si faltan pruebas.
+
+## Contrato mínimo de una propuesta de solución
+
+Toda propuesta debe incluir:
+
+- problema y alcance;
+- evidencia observada y referencia a su origen;
+- causa probable y alternativas;
+- archivos/áreas que se modificarían;
+- solución propuesta y explicación sencilla;
+- riesgos, efectos secundarios y reversión;
+- pruebas antes/después y resultados esperados;
+- nivel de confianza y qué falta comprobar;
+- estado de autorización: `not-approved`, `approved` o `rejected`.
+
+La autorización para investigar no equivale a autorizar cambios. La aprobación de una propuesta concreta no autoriza cambios adicionales.
+
+## Esquema inicial de lección
+
+Cada registro debe contener:
+
+- identificador estable;
+- título y resumen;
+- tipo y proyecto de origen;
+- fecha y entorno (dispositivo, navegador, sistema, versiones relevantes);
+- problema/pregunta;
+- observaciones verificables;
+- hipótesis y causas consideradas;
+- procedimiento y solución;
+- pruebas realizadas y resultados;
+- limitaciones y preguntas pendientes;
+- estado y nivel de confianza justificado;
+- referencias a versiones, commits, informes o fuentes;
+- historial de revisiones y lecciones relacionadas.
+
+## Uso de asistentes externos
+
+DeepSeek, Claude u otro asistente son consultores opcionales, no autoridades automáticas. Raptor debe poder:
+- formular una consulta técnica concreta;
+- presentar el contexto mínimo necesario;
+- comparar respuestas con el código y las pruebas;
+- señalar contradicciones;
+- proponer una prueba que resuelva la discrepancia.
+
+Nunca debe copiar una respuesta externa directamente a producción ni convertirla en conocimiento verificado sin validación.
+
+## Límites de esta etapa
+
+Este documento establece el protocolo y el formato conceptual. Todavía no implementa almacenamiento de lecciones dentro de IndexedDB, buscador, panel de informes, generación automática de propuestas ni conexión con modelos externos. Esas funciones requieren diseño, pruebas y aprobación por etapas.
+
+## Primera lección
+
+La primera observación se registra en [LESSON-001](lessons/LESSON-001-offline-observation.md). Se mantiene experimental porque la prueba observó una página ya abierta, no una apertura en frío sin conexión.
