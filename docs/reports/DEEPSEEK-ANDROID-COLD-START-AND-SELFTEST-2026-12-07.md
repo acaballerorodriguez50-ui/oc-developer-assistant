@@ -3,7 +3,7 @@
 Fecha: 2026-12-07  
 Rama de trabajo: `work/v0.3.0-raptor-learning`  
 Producción: `main` permanece intacta.  
-CI candidato actualizado: run #315, **63/63 pruebas superadas**, commit `966560e1eaea8c709c3ea2b036849db8ca452b23`.  
+CI más reciente documentado antes de esta actualización: run #327, **65/65 pruebas superadas**, commit `6e2c27d8c40da0b9cabc1c8f3ea2656d2996151e`. Las ejecuciones #297, #313 y #315 que aparecen más abajo son antecedentes históricos, no el CI vigente.  
 Cambios posteriores a la prueba Android: endurecimiento del autodiagnóstico, verificación de limpieza de caché r48, procedencia explícita para pruebas manuales, sustitución de lecciones experimentales y pruebas de semillas parciales/concurrentes. El CI valida sintaxis y pruebas Node/fake-indexeddb; no sustituye las pruebas físicas Android.
 
 ## 1. Evidencia nueva aportada por el usuario
@@ -80,7 +80,7 @@ No se modificaron `main`, datos del usuario ni las funciones de persistencia. No
 
 1. Verificar el CI disparado por los commits anteriores; no asumir que está verde hasta inspeccionar el run.
 2. Revisar el diff y comprobar que solo se alteraron las expectativas del autodiagnóstico y el identificador de caché.
-3. CI #313 ya pasa (63/63). Pedir al usuario una carga candidata r48 y ejecutar el autodiagnóstico Android completo. Confirmar que desaparecen las fallas del autodiagnóstico y que la prueba adicional de limpieza de r47 se supera.
+3. El CI #327 (65/65) es el último resultado automatizado documentado para el código anterior a la ampliación de procedencia de esta actualización. Después de los cambios de código descritos en §12, comprobar el CI nuevo y pedir al usuario una carga candidata r48 para ejecutar el autodiagnóstico Android completo.
 4. Registrar la prueba manual de apertura en frío en la documentación de aprendizaje con procedencia de usuario. Mantener la distinción entre evidencia manual y CI.
 5. Preparar una prueba controlada de dos pestañas reales que compitan por la misma versión base, y verificar que solo una escritura confirma y que no hay pérdida de datos.
 6. Completar pruebas pendientes: migración real en Android, aviso `versionchange` con dos pestañas de código nuevo, ZIP realmente guardado y verificado, UI táctil, escenarios de `patchAccept`, y cold start offline repetible.
@@ -99,7 +99,7 @@ No se modificaron `main`, datos del usuario ni las funciones de persistencia. No
 No presentar como superado lo que solo se ha inspeccionado. La apertura en frío es una prueba manual reportada por el usuario. La concurrencia real entre pestañas sigue pendiente. El CI #295 valida el commit anterior, no los dos commits nuevos. Los cambios nuevos deben pasar su propio CI y repetirse en Android antes de considerarse confirmados.
 
 
-## 9. Resultado del CI posterior a los cambios
+## 9. Histórico de CI — run #297 (57/57)
 
 Actualización tras inspeccionar GitHub Actions:
 - Run #297: [47893315992](https://github.com/acaballerorodriguez50-ui/oc-developer-assistant/actions/runs/47893315992).
@@ -163,9 +163,9 @@ Inspección de `app.js` confirma que el flujo ya diferencia:
 
 No se ha añadido una corrección nueva a este flujo en esta ronda.
 
-### 10.7 CI actualizado y límites
+### 10.7 CI histórico #315 y límites
 
-- GitHub Actions run #315: [63/63 pruebas superadas](https://github.com/acaballerorodriguez50-ui/oc-developer-assistant/actions/runs/47896173883).
+- GitHub Actions run #315 (histórico, sustituido por #327): [63/63 pruebas superadas](https://github.com/acaballerorodriguez50-ui/oc-developer-assistant/actions/runs/47896173883).
 - Commit probado: `966560e1eaea8c709c3ea2b036849db8ca452b23`.
 - Rama: `work/v0.3.0-raptor-learning`.
 - `main` permanece en `714d7e86cd3649cd16c2cab37e5fe1254dfa934f`.
@@ -202,4 +202,39 @@ Esta actualización sustituye cualquier referencia anterior a #315 como CI más 
 
 ### Límites que siguen vigentes
 
-El resultado de #327 valida Node/fake-indexeddb y sintaxis; no equivale a una ejecución de Chrome en el Galaxy A05. La prueba directa de `TransactionInactiveError` está confirmada en fake-indexeddb, no todavía en Chrome físico. La apertura en frío sin conexión fue reportada manualmente con r47; r48 sigue pendiente en el dispositivo. La concurrencia real entre dos pestañas, la migración real v2→v3 y las demás pruebas físicas enumeradas en este informe continúan pendientes. No se declara v0.3.0 estable ni se modifica `main`.
+El resultado de #327 valida Node/fake-indexeddb y sintaxis; no equivale a una ejecución de Chrome en el Galaxy A05. La prueba directa de `TransactionInactiveError` está confirmada en fake-indexeddb, no todavía en Chrome físico. Su confirmación tipada en Chrome 158 del A05 queda pendiente con el candidato r48. La apertura en frío sin conexión fue reportada manualmente con r47; r48 sigue pendiente en el dispositivo. La concurrencia real entre dos pestañas, la migración real desde una base v2 hacia el esquema actual v4 y las demás pruebas físicas enumeradas en este informe continúan pendientes. No se declara v0.3.0 estable ni se modifica `main`.
+
+
+## 12. Quinta revisión — procedencia completa y coherencia editorial
+
+Fecha: 2026-12-07. Cambios autorizados limitados a trazabilidad de `patchAccept` y corrección del informe. No se modifica `main`, no se fusionan ramas y no se declara estable v0.3.0.
+
+### 12.1 Semántica de autoría legacy
+
+En `learning.js` queda documentado que `author: 'raptor'` es el valor anterior a v0.3.0, semánticamente equivalente a `raptor-generated`. Se conserva para compatibilidad de lectura; las nuevas escrituras deben emitir `raptor-generated`. No se reescriben registros históricos.
+
+### 12.2 Procedencia de las lecciones creadas por patchAccept
+
+Después de guardar y verificar la versión resultante, `patchAccept` registra:
+- `author: 'raptor-generated'`.
+- `source.type: 'patch-accept'`.
+- `source.ref`: ID de la versión resultante.
+- `source.context`: ID y número de la versión base, ID de la versión resultante, ruta del archivo afectado y huella SHA-256 del contenido descriptivo del parche.
+- `references`: versión base, versión resultante, archivo y huella del parche.
+
+La huella se calcula a partir de la versión base y de las rutas, huellas anterior/nueva y número de operaciones descritas por `preparePatch`. No se inventa un `patchId`: el sistema no genera todavía un identificador persistente propio para propuestas. La huella permite identificar la propuesta concreta a partir de sus datos, pero no sustituye un registro formal de parche con historial independiente. La procedencia del cambio queda sustancialmente mejorada, aunque la reconstrucción completa del texto original de las operaciones no está almacenada en la lección.
+
+### 12.3 Corrección editorial de CI y migración
+
+- El encabezado del informe identifica #327 (65/65) como el CI más reciente documentado antes de esta actualización de código.
+- §9 identifica #297 (57/57) como histórico.
+- §10.7 identifica #315 (63/63) como histórico y sustituido por #327.
+- §6 ya no presenta #313 como resultado vigente.
+- La migración pendiente se describe correctamente como migración desde una base v2 hacia el esquema actual IndexedDB v4.
+- Se separa la evidencia tipada de `TransactionInactiveError` en fake-indexeddb de la confirmación física aún pendiente en Chrome 158.
+
+### 12.4 Verificación pendiente de esta actualización
+
+La modificación de `app.js` y el comentario de compatibilidad en `learning.js` deben pasar su propio CI. El resultado #327 no valida estos cambios posteriores. Tampoco se afirma que se haya probado el flujo `patchAccept` de extremo a extremo en el Galaxy A05. La prueba física r48, la migración real v2→v4 con pestaña anterior abierta y la concurrencia entre pestañas siguen pendientes.
+
+`main` permanece intacta. No hay fusión ni declaración de estabilidad.
