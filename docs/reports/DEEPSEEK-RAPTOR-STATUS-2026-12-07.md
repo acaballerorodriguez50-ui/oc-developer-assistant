@@ -37,8 +37,9 @@ La suite ampliada reveló que learning.js tenía un patrón de expresión regula
 GitHub Actions run #216, ID 47878077698:
 https://github.com/acaballerorodriguez50-ui/oc-developer-assistant/actions/runs/47878077698
 Commit probado: 72618dfa9e53abf171fa28c506080dd44962e0df
-Resultado: success; 48 tests, 48 pass, 0 fail. Sintaxis y pruebas completadas.
-Es evidencia en Node + fake-indexeddb; no demuestra comportamiento real en Chrome Android.
+Resultado inicial tras corrección de fecha: success; 48/48.
+Después se añadieron dos pruebas de migración v2→v3. CI #219 (ID 47878743970), commit 85945d50b03b7fb82cade0ca713f83daf0d0f98f: success; 50 tests, 50 pass, 0 fail. Las pruebas verifican conservación de proyectos/snapshots/metadatos y creación/escritura de lessons/proposals.
+Es evidencia en Node + fake-indexeddb; no demuestra comportamiento real en Chrome Android ni bloqueos/versionchange entre pestañas reales.
 
 ## 4. Evidencia previa en dispositivo
 Autodiagnóstico Android reportado para Raptor v0.3.0: 94 aprobadas, 0 fallidas, 1 aviso, 0 sin comprobar. El aviso indicaba que bases temporales no se eliminaban automáticamente porque otras pestañas/pruebas podrían usarlas; no borrarlas manualmente.
