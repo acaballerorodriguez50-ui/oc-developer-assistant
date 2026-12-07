@@ -1,0 +1,70 @@
+// Analizador local inicial de Raptor Engine.
+// Es deliberadamente determinista: reconoce archivos y señala patrones revisables.
+// No ejecuta código ni afirma sustituir a un compilador o auditor de seguridad.
+const EXT={
+ js:"JavaScript",mjs:"JavaScript",cjs:"JavaScript",jsx:"JavaScript/React",ts:"TypeScript",tsx:"TypeScript/React",
+ html:"HTML",htm:"HTML",css:"CSS",scss:"SCSS",json:"JSON",md:"Markdown",txt:"Texto",
+ py:"Python",gd:"GDScript",cs:"C#",java:"Java",kt:"Kotlin",cpp:"C++",c:"C",h:"C/C++",hpp:"C++",
+ php:"PHP",rb:"Ruby",go:"Go",rs:"Rust",sh:"Shell",yml:"YAML",yaml:"YAML",xml:"XML",svg:"SVG",
+ glb:"Modelo 3D",gltf:"Modelo 3D",obj:"Modelo 3D",fbx:"Modelo 3D",blend:"Blender",stl:"Modelo 3D",
+ png:"Imagen",jpg:"Imagen",jpeg:"Imagen",webp:"Imagen",gif:"Imagen",bmp:"Imagen",
+ mp3:"Audio",wav:"Audio",ogg:"Audio",mp4:"Vídeo",webm:"Vídeo",
+ tscn:"Escena Godot",tres:"Recurso Godot",godot:"Proyecto Godot",unity:"Escena Unity",prefab:"Prefab Unity",asset:"Recurso Unity"
+};
+const CATS={
+ "JavaScript":"Código","JavaScript/React":"Código","TypeScript":"Código","TypeScript/React":"Código",
+ "HTML":"Interfaz","CSS":"Interfaz","SCSS":"Interfaz","JSON":"Configuración","Markdown":"Documentación",
+ "Texto":"Documentación","Modelo 3D":"3D","Blender":"3D","Imagen":"Multimedia","Audio":"Multimedia","Vídeo":"Multimedia",
+ "Escena Godot":"Motor/juego","Recurso Godot":"Motor/juego","Proyecto Godot":"Motor/juego","Escena Unity":"Motor/juego",
+ "Prefab Unity":"Motor/juego","Recurso Unity":"Motor/juego"
+};
+const decoder=new TextDecoder("utf-8",{fatal:false});
+const extOf=p=>{const n=p.split("/").pop()||"",i=n.lastIndexOf(".");return i>0?n.slice(i+1).toLowerCase():""};
+const count=(s,re)=>[...s.matchAll(re)].length;
+function inspectText(path,text,ext){
+ const issues=[],notes=[],lines=text.split(/\r?\n/);
+ const add=(level,code,detail,line)=>issues.push({level,code,detail,line:line||null});
+ lines.forEach((line,i)=>{
+  if(/\b(TODO|FIXME|HACK|XXX)\b/i.test(line))add("note","Pendiente","Hay una anotación pendiente en el código",i+1);
+  if(ext==="js"||ext==="mjs"||ext==="cjs"||ext==="jsx"||ext==="ts"||ext==="tsx"){
+   if(/\bdebugger\s*;?/.test(line))add("review","Depuración","Se encontró una instrucción debugger",i+1);
+   if(/\beval\s*\(/.test(line))add("review","Eval","eval() ejecuta texto como código; conviene revisar si es imprescindible",i+1);
+   if(/\bconsole\.(log|debug)\s*\(/.test(line))add("note","Consola","Mensaje de consola que quizá convenga retirar en una versión final",i+1);
+   if(/https?:\/\//.test(line)&&/fetch\s*\(|XMLHttpRequest|WebSocket/.test(line))add("review","Conexión externa","El código parece contactar un servicio externo; comprueba que sea intencional",i+1);
+  }
+  if((ext==="html"||ext==="htm")&&/\son[a-z]+\s*=\s*["']?/i.test(line))add("review","Evento HTML","Atributo de evento en línea; revisa su origen y validación",i+1);
+ });
+ if(ext==="json"){try{JSON.parse(text)}catch(e){add("error","JSON inválido","No se pudo interpretar el archivo: "+e.message)}}
+ if(ext==="css"||ext==="scss"){
+  const opens=count(text,/{/g),closes=count(text,/}/g);
+  if(opens!==closes)add("review","Llaves CSS","El número de llaves de apertura y cierre no coincide");
+ }
+ return{lines:lines.length,issues,notes};
+}
+export function classifyFile(path){
+ const ext=extOf(path),type=EXT[ext]||"Archivo no clasificado";
+ return{extension:ext||"(sin extensión)",type,category:CATS[type]||"Otros",known:type!=="Archivo no clasificado"};
+}
+export async function analyzeSnapshot(snapshot,files){
+ if(!snapshot||!files||typeof files!=="object")throw new Error("No se recibió una versión válida para analizar");
+ const names=Object.keys(files).sort(),byType={},byCategory={},items=[],issues=[];
+ let total=0,textCount=0,binaryCount=0;
+ for(const path of names){
+  const bytes=files[path];if(!(bytes instanceof Uint8Array))continue;
+  total+=bytes.length;
+  const info=classifyFile(path);byType[info.type]=(byType[info.type]||0)+1;byCategory[info.category]=(byCategory[info.category]||0)+1;
+  const binary=bytes.subarray(0,Math.min(bytes.length,4096)).some(x=>x===0);
+  let report={lines:null,issues:[],notes:[]},isText=!binary&&bytes.length<=1024*1024;
+  if(isText){textCount++;report=inspectText(path,decoder.decode(bytes),info.extension)}
+  else binaryCount++;
+  for(const issue of report.issues)issues.push({...issue,path});
+  items.push({path,size:bytes.length,...info,isText,lines:report.lines,issues:report.issues});
+ }
+ const largest=[...items].sort((a,b)=>b.size-a.size).slice(0,5);
+ return{
+  version:snapshot.n??null,message:snapshot.msg||"",fileCount:items.length,totalBytes:total,textCount,binaryCount,
+  byType,byCategory,largest,issues,items,createdAt:Date.now(),
+  limitations:["Análisis estático inicial: no ejecuta el proyecto.","No comprueba la sintaxis completa ni resuelve dependencias.","Los avisos son pistas para revisión, no pruebas de que exista un error."]
+ };
+}
+export const formatBytes=n=>n<1024?n+" B":n<1048576?(n/1024).toFixed(1)+" KB":(n/1048576).toFixed(2)+" MB";
