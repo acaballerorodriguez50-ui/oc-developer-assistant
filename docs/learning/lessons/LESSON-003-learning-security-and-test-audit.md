@@ -183,3 +183,19 @@ En la rama se incorporaron las siguientes defensas:
 - Se añadieron pruebas al autodiagnóstico del navegador para estados históricos, credenciales redactadas y enlaces de sustitución.
 
 La suite CI confirma sintaxis y 32 pruebas Node superadas. Las nuevas pruebas del autodiagnóstico del navegador todavía no se han ejecutado en Chrome Android; por ello estas mejoras siguen pendientes de validación de integración y no convierten esta lección en verificada.
+
+
+## Segunda tanda de pruebas — flujo de parches y corrección de fecha
+
+En la revisión posterior se añadió tests/patch-flow.test.js con tres escenarios:
+1. Preparar y rechazar una propuesta no modifica los archivos ni crea una versión.
+2. Aceptar guarda una nueva versión, relee el contenido y compara las huellas de todos los archivos.
+3. Una propuesta basada en una cabeza antigua se rechaza si otra escritura ya avanzó el proyecto; la versión concurrente permanece intacta.
+
+La primera ejecución de esta tanda (CI #214, commit 8522ce224b29408742e00256c547fec1d9b33093) falló. El log mostró que la validación de fechas de testRun en learning.js tenía barras invertidas duplicadas en la expresión regular, por lo que una fecha ISO válida no pasaba. Se corrigió el patrón y se ejecutó la suite completa.
+
+**Resultado posterior:** GitHub Actions run #216, ID 47878077698, commit 72618dfa9e53abf171fa28c506080dd44962e0df: 48 pruebas, 48 superadas, 0 fallidas. La comprobación de sintaxis también pasó.
+
+Enlace: https://github.com/acaballerorodriguez50-ui/oc-developer-assistant/actions/runs/47878077698
+
+**Alcance:** las pruebas de patch verifican el flujo de datos y CAS mediante fake-indexeddb. No prueban todavía el DOM real, los gestos táctiles, dos pestañas del navegador ni el dispositivo Android. La lección continúa experimental.
