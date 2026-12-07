@@ -1,6 +1,6 @@
 # Sistema de aprendizaje supervisado de Raptor
 
-Estado: implementación funcional inicial integrada en la rama de aprendizaje; continúa en validación. La CI actual superó 48/48 pruebas Node, pero siguen pendientes pruebas en Chrome Android, migración real, dos pestañas y apertura offline en frío.
+Estado: implementación funcional inicial integrada en la rama de aprendizaje; continúa en validación. La CI actual superó 50/50 pruebas Node, pero siguen pendientes pruebas en Chrome Android, migración real, dos pestañas y apertura offline en frío.
 Versión objetivo: Raptor Engine 0.3.x.
 Rama: `work/v0.3.0-raptor-learning`.
 
@@ -143,6 +143,10 @@ La auditoría conjunta y el método de revisión crítica entre asistentes se re
 ## Tercera lección
 
 El contraste de seguridad, estados, privacidad y pruebas del aprendizaje se registra en [LESSON-003](lessons/LESSON-003-learning-security-and-test-audit.md). Documenta el código inspeccionado y separa las mejoras propuestas de las pruebas todavía pendientes; permanece experimental.
+
+## Cuarta lección
+
+El defecto de validación de fechas detectado por CI y la solución comprobada se registran en [LESSON-004](lessons/LESSON-004-ci-date-validation.md). Se incorpora como conocimiento reutilizable verificado dentro del alcance de la suite automatizada.
 
 ## Cuarta lección
 
