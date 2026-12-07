@@ -72,7 +72,11 @@ export async function verifyZip(u8){const z=unzip(u8),m=z['MANIFEST.json'];if(!m
  const calc=await th(man.tree);
  if(man.v>=2){if(man.th!==calc)throw Error('El hash del árbol del manifiesto no coincide con su contenido');if(!Number.isInteger(man.n)||man.n<1)throw Error('Manifiesto con número de versión no válido')} // v1 (v0.1.1) no se exige: se recalcula
  man.th=calc;return{man,files:f}}
-export async function importZip(pid,u8){const{man,files}=await verifyZip(u8);return commit(pid,files,'Importado de copia ZIP (#'+man.n+')')}
+export async function importZip(pid,u8,expectedHeadId=null){
+ // Fijar la versión base ANTES de verificar el ZIP: esa verificación es asíncrona y otra pestaña podría guardar mientras tanto.
+ const base=await snaps(pid),head=base[base.length-1],expected=expectedHeadId??(head?.id||pid+':0');
+ const{man,files}=await verifyZip(u8);
+ return commit(pid,files,'Importado de copia ZIP (#'+man.n+')','dev',expected)}
 // Copia en 3 estados: generated (ZIP creado y autoverificado) → downloaded (descarga lanzada; el navegador no confirma el guardado) → verified (el usuario eligió el archivo guardado y coincide).
 export async function makeBackup(sid){const s=await db.get('snaps',sid);if(!s)throw Error('Versión inexistente');const f=await read(sid),z={},pr=await db.get('projects',s.pid);let bytes=0;
  try{checkCollisions(Object.keys(f))}catch(e){throw Error('Esta versión no se puede exportar: '+e.message)}
