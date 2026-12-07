@@ -25,7 +25,7 @@ Se ha creado work/v0.3.0-raptor-reconciled-learning-ui desde el commit f33acef. 
 Esta rama es la candidata de revisión integrada. No se pide a la rama secundaria que la sobrescriba ni que haga merge. Su función es revisar su capa visual frente a esta base y comunicar cualquier corrección mínima mediante propuesta documentada.
 
 ## Pendientes de validación
-- CI completo sobre el HEAD integrado (npm run check + npm test).
+- CI completo sobre el HEAD integrado: YA SUPERADO en run #363 (47928767504), SUCCESS; npm run check y 66/66 pruebas, 0 fallos, 0 omitidas. Enlace: https://github.com/acaballerorodriguez50-ui/oc-developer-assistant/actions/runs/47928767504.
 - Auditoría de IDs HTML frente a JS.
 - Comprobación de CSS sin secuencias literales escapadas ni errores de sintaxis.
 - Precache y actualización SW r48→r49.
