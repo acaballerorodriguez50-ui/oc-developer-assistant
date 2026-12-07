@@ -17,9 +17,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Instalar dependencias de prueba
+        run: npm install --no-audit --no-fund
       - name: Comprobar sintaxis JavaScript
         run: npm run check
       - name: Ejecutar pruebas automatizadas
         run: npm test
-
-# Revalidación tras corregir la prueba de archivos grandes.
