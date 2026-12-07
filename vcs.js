@@ -113,7 +113,8 @@ export async function confirmBackup(pid,u8){const{man}=await verifyZip(u8);
  const rec={id:s.id+'|'+zs,pid,sid:s.id,n:s.n,th:match.check.th,state:'verified',tsVer:Date.now(),size:u8.length};
  await db.tx(['backups'],o=>o.backups.put(rec));await log('info','copia verificada #'+s.n);return rec}
 export async function backupStatus(pid){
- const b=(await db.all('backups')).filter(x=>x?.pid===pid),l=await snaps(pid),checked=await Promise.all(l.map(async s=>({s,check:await inspectSnapshot(s,pid,false)})));
+ const b=(await db.all('backups')).filter(x=>x?.pid===pid),l=await snaps(pid),checked=[];
+ for(const s of l)checked.push({s,check:await inspectSnapshot(s,pid,false)});
  const valid=checked.filter(x=>x.check.ok),byId=new Map(valid.map(x=>[x.s.id,x])),vr=[],pending=[];
  for(const r of b){
   const split=typeof r?.id==='string'&&typeof r.sid==='string'?r.sid+'|':null,digest=split&&r.id.startsWith(split)?r.id.slice(split.length):'';
@@ -127,7 +128,7 @@ export async function backupStatus(pid){
  }
  const invalid=b.length-vr.length-pending.length,vth=new Set(vr.map(x=>x.th));let cov=null;
  for(let i=valid.length-1;i>=0;i--)if(vth.has(valid[i].check.th)){cov=valid[i];break}
- const ts=cov?Math.max(...vr.filter(x=>x.th===cov.check.th).map(x=>x.tsVer)):0;
+ const ts=cov?vr.filter(x=>x.th===cov.check.th).reduce((m,x)=>Math.max(m,x.tsVer),0):0;
  return{head:valid.length?valid[valid.length-1].s.n:0,verN:cov?cov.s.n:0,verTs:ts,pending:pending.length,invalid,invalidSnapshots:checked.length-valid.length}
 }
 export const needsBackup=s=>s.head>0&&(!s.verN||s.head-s.verN>=5||(s.head>s.verN&&Date.now()-s.verTs>7*864e5));
@@ -147,6 +148,8 @@ export async function mergeFiles(base,inc){const files=nul(),idx=new Map(),seen=
 export async function summaries(){const ps=await projects(),all=await db.all('snaps'),by=new Map();
  for(const s of all){if(!s||typeof s.pid!=='string')continue;let a=by.get(s.pid);if(!a)by.set(s.pid,a=[]);a.push(s)}
  const out=[];
- for(const p of ps){const l=(by.get(p.id)||[]).sort((a,b)=>(Number.isSafeInteger(a?.n)?a.n:Number.MAX_SAFE_INTEGER)-(Number.isSafeInteger(b?.n)?b.n:Number.MAX_SAFE_INTEGER)),checked=await Promise.all(l.map(async s=>({s,check:await inspectSnapshot(s,p.id,true)}))),good=checked.filter(x=>x.check.ok),h=good[good.length-1];
+ for(const p of ps){const l=(by.get(p.id)||[]).sort((a,b)=>(Number.isSafeInteger(a?.n)?a.n:Number.MAX_SAFE_INTEGER)-(Number.isSafeInteger(b?.n)?b.n:Number.MAX_SAFE_INTEGER)),checked=[];
+  for(const s of l)checked.push({s,check:await inspectSnapshot(s,p.id,true)});
+  const good=checked.filter(x=>x.check.ok),h=good[good.length-1];
   out.push({id:p.id,invalidProject:typeof p.id!=='string'||!p.id.trim(),name:typeof p.name==='string'&&p.name.trim()?p.name:'Sin nombre',created:Number.isFinite(p.created)?p.created:null,versions:good.length,invalidVersions:checked.length-good.length,files:h?h.check.files:0,last:h&&Number.isFinite(h.s.ts)?h.s.ts:null})}
  return out.sort((a,b)=>(b.last||b.created||0)-(a.last||a.created||0))}
