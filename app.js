@@ -74,7 +74,7 @@ $('fi').onchange=guard(async e=>{const fs=[...e.target.files],id=pid;e.target.va
  const lst=(t,x)=>x.length?`${t} (${x.length}): ${x.slice(0,8).join(', ')}${x.length>8?'…':''}\n`:'';
  if(m.replaced.length&&!confirm(lst('Se REEMPLAZARÁN',m.replaced)+lst('Se añadirán',m.added)+lst('Sin cambios',m.unchanged)+'\nLa versión anterior se conserva en el historial. ¿Continuar?'))return out('Cancelado: no se guardó nada.');
  const msg=prompt('¿Qué cambiaste? Escribe una nota corta para esta versión','Cambios');if(msg===null)return out('Cancelado: no se guardó nada.');
- const s=await V.commit(id,m.files,msg);out(`Versión #${s.n} guardada y comprobada.\n`+lst('Añadidos',m.added)+lst('Reemplazados',m.replaced)+lst('Sin cambios',m.unchanged));await renderWork()});
+ const s=await V.commit(id,m.files,msg,'dev',l.length?l[l.length-1].id:id+':0');out(`Versión #${s.n} guardada y comprobada.\n`+lst('Añadidos',m.added)+lst('Reemplazados',m.replaced)+lst('Sin cambios',m.unchanged));await renderWork()});
 $('zi').onchange=guard(async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const id=pid,s=await V.importZip(id,new Uint8Array(await f.arrayBuffer()));out(`Copia recuperada y comprobada: quedó como versión #${s.n}.`);await renderWork()});
 $('vi').onchange=guard(async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const r=await V.confirmBackup(pid,new Uint8Array(await f.arrayBuffer()));out(`✔ Copia comprobada: el archivo guardado está bien y coincide con la versión #${r.n}.`);await renderWork()});
 // ---- Cambios de texto con revisión y autorización explícita ----
