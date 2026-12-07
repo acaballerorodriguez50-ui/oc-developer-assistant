@@ -6,7 +6,7 @@ const LESSON_STATES=new Set(['experimental','verified','failed','superseded']);
 const PROPOSAL_STATES=new Set(['proposed','approved-for-preparation','rejected','prepared','validated','failed']);
 const CONFIDENCE=new Set(['low','moderate','high']);
 const AUTHORS=new Set(['raptor','user','imported','unknown']);
-const SOURCE_TYPES=new Set(['manual','patch-accept','seed','import','legacy','unknown']);
+const SOURCE_TYPES=new Set(['manual','manual-test','patch-accept','seed','import','legacy','unknown']);
 const VERIFIERS=new Set(['user','external-tool','raptor','unknown']);
 const redactSecrets=value=>{
  let s=String(value),changed=false;
@@ -68,7 +68,7 @@ export async function listLessons(projectId=null){
 export async function updateLessonState(lessonId,status,tests='',supersededBy=null){
  if(!LESSON_STATES.has(status))throw Error('Estado de lección no válido');
  return db.tx(['lessons'],async o=>{const old=await o.lessons.get(lessonId);if(!old)throw Error('Lección no encontrada');
-  const allowed=(old.status==='experimental'&&['verified','failed'].includes(status))||(['verified','failed'].includes(old.status)&&status==='superseded');
+  const allowed=(old.status==='experimental'&&['verified','failed','superseded'].includes(status))||(['verified','failed'].includes(old.status)&&status==='superseded');
   if(!allowed)throw Error('Cambio de estado no permitido. Conserva la lección anterior y crea otra si hay nueva evidencia.');
   const nextTests=tests?text(tests,3000,'Pruebas'):old.tests;
   if(status==='verified'&&old.verificationBlocked)throw Error('Esta lección todavía tiene una comprobación pendiente: '+(old.verificationReason||'faltan pruebas'));
