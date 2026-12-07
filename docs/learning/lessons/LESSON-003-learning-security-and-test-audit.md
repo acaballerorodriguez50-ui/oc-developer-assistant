@@ -1,0 +1,136 @@
+# LESSON-003 — Contraste de seguridad y pruebas del aprendizaje
+
+- **ID:** RAPTOR-LEARN-003
+- **Estado:** experimental
+- **Tipo:** auditoría técnica / procedimiento / limitación conocida
+- **Fecha:** 2026-12-07
+- **Rama inspeccionada:** `work/v0.3.0-raptor-learning`
+- **Relación:** amplía LESSON-002; no la sustituye.
+
+## Propósito
+
+Registrar el contraste entre la segunda revisión de DeepSeek y la inspección directa de los archivos actuales de Raptor. Separar los comportamientos que sí aparecen en el código, las mejoras propuestas y las pruebas que todavía no se han ejecutado.
+
+Esta lección documenta una revisión estática de archivos. No demuestra por sí sola el comportamiento en ejecución ni la calidad final de la interfaz en un dispositivo real.
+
+## Hechos comprobados por inspección
+
+### 1. Rechazo de un parche durante una operación
+
+En `app.js`, el controlador de `patchReject` comienza con:
+
+```js
+if(busy)return out('Hay una operación en curso. No se puede rechazar ni cancelar un guardado que ya comenzó; espera a que termine.');
+```
+
+Por tanto, en la versión inspeccionada, el rechazo no llama a `clearPatchReview()` cuando `busy` es verdadero. La acusación anterior de que la ausencia de `guard()` implicaba una carrera funcional queda retirada.
+
+**Mejora UX pendiente:** el botón de rechazo sigue apareciendo como un botón normal en `index.html`; conviene deshabilitarlo o reflejar visualmente el estado ocupado. No se ha reproducido una carrera mediante prueba automatizada.
+
+### 2. Estados y consultas de lecciones
+
+En `learning.js`, los estados válidos de lecciones son:
+
+- `experimental`
+- `verified`
+- `failed`
+- `superseded`
+
+La función `findRelevantLessons()` excluye `failed` y `superseded`. La función `findHistoricalLessons()` consulta esos dos estados por separado. `learning-ui.js` presenta etiquetas legibles para los estados.
+
+**Endurecimiento recomendado:** usar una lista positiva explícita (`experimental` y `verified`) en la consulta de recomendaciones, para que un estado futuro o desconocido no se recomiende por accidente.
+
+La transición a `superseded` actualmente no exige un campo estructurado `supersededBy`. El historial de cambios se limita a las últimas 20 entradas; no cumple todavía una política append-only ilimitada.
+
+### 3. Estados de propuestas
+
+Los estados exactos definidos en `learning.js` son:
+
+- `proposed`
+- `approved-for-preparation`
+- `rejected`
+- `prepared`
+- `validated`
+- `failed`
+
+No se usan los nombres `pending`, `approved` o `applied` propuestos en el diseño de revisión. Las transiciones permitidas están definidas en el mapa `NEXT`. En particular, aprobar significa autorizar la preparación, no aplicar automáticamente un cambio.
+
+### 4. Panel de aprendizaje
+
+`index.html` contiene `section id="learningPanel"`; `learning-ui.js` busca ese elemento e inicializa el panel. La existencia del contenedor y del código de interfaz no equivale a una validación visual o táctil en Android.
+
+### 5. Límites y privacidad actuales
+
+En `learning.js` se observaron estos límites:
+
+- Máximo global de 500 lecciones y 500 propuestas.
+- Máximo de 150 registros por proyecto en cada almacén.
+- Título: 120 caracteres; resumen: 600; problema: 2000; observaciones/hipótesis/solución/pruebas: 3000; referencias: hasta 20 entradas de 300 caracteres.
+
+Hay una función de redacción de secretos que reconoce ciertos formatos de claves privadas, tokens y credenciales. También guarda nombres de campos afectados en `redactedFields`. No equivale a la política más amplia propuesta por DeepSeek: no se observó un registro detallado de patrón y cantidad, ni cobertura demostrada de correos, IP o rutas personales.
+
+La validación de `verified` exige observaciones y pruebas documentadas, pero no exige una referencia estructurada a una ejecución de pruebas real. Los campos actuales no constituyen todavía un esquema completo de procedencia y evidencia.
+
+### 6. Pruebas existentes revisadas
+
+- `tests/patch.test.js` contiene pruebas de preparación de parches, incluidos fragmentos ambiguos, rutas peligrosas, solapamientos y operaciones secuenciales.
+- `tests/vcs-metadata.test.js` valida metadatos e integridad de instantáneas, pero no contiene una prueba directa de rechazo de `commit()` con `expectedHeadId` obsoleto.
+- No se identificaron en los archivos inspeccionados pruebas específicas de `learning.js` para estados, aislamiento entre proyectos, límites o migración v2→v3.
+
+La inspección de los archivos de prueba no sustituye a ejecutar la suite ni demuestra que no existan pruebas en otros lugares.
+
+## Mejoras propuestas, aún no implementadas
+
+1. Deshabilitar visualmente el botón «Rechazar» mientras `busy` sea verdadero.
+2. Filtrar recomendaciones por lista positiva de estados admitidos.
+3. Exigir `supersededBy` al sustituir una lección y conservar un historial de transiciones auditable.
+4. Exigir evidencia estructurada para verificar lecciones; diferenciar pruebas documentadas de pruebas realmente ejecutadas.
+5. Revisar límites por proyecto/globales y establecer una política de archivo manual sin borrado automático.
+6. Ampliar la redacción de datos sensibles y registrar qué campos se redactaron sin conservar los valores originales.
+7. Añadir pruebas directas de CAS obsoleto, commits concurrentes, flujo aceptar/rechazar, estados del aprendizaje, aislamiento y migración v2→v3.
+8. Mantener las pruebas de dos pestañas y de dispositivo real como una capa distinta de las pruebas unitarias.
+
+Los límites numéricos y patrones concretos sugeridos por DeepSeek son propuestas de diseño, no requisitos aprobados ni valores que deban copiarse sin medir el uso real.
+
+## Plan de pruebas recomendado
+
+### Automatizables en la suite de Node
+
+- Un `expectedHeadId` obsoleto debe hacer fallar el commit y conservar intacta la cabeza vigente.
+- Dos commits con el mismo `expectedHeadId` deben producir exactamente un éxito y un rechazo.
+- `findRelevantLessons` debe devolver solo lecciones experimentales o verificadas.
+- `findHistoricalLessons` debe recuperar fallidas y sustituidas.
+- Las lecciones y propuestas de un proyecto no deben aparecer en otro.
+- Las transiciones inválidas deben rechazarse.
+- La migración v2→v3 debe crear los almacenes nuevos y conservar los datos anteriores.
+
+### Pruebas de integración y navegador
+
+- Aceptar un parche crea una sola versión coherente y limpia la revisión.
+- Rechazar un parche no crea una versión.
+- Rechazar durante un guardado ocupado no muestra un falso rechazo ni altera el commit en curso.
+- Dos pestañas reales no pueden confirmar escrituras con la misma cabeza antigua.
+- La migración con otra pestaña abierta debe manejar correctamente el bloqueo/versionchange.
+
+### Pruebas en Android real
+
+- Comprobar interacción táctil, estados ocupados y legibilidad del panel.
+- Confirmar apertura offline en frío por separado de la continuidad de una sesión ya abierta.
+
+## Invariantes que deben conservarse
+
+- Ninguna lección fallida o sustituida se recomienda como vigente.
+- El historial de fallos se conserva; no se borra automáticamente.
+- Una aprobación para preparar no autoriza aplicar.
+- La autorización humana debe ser explícita y limitada al cambio mostrado.
+- La integridad de archivos no demuestra que la aplicación funcione.
+- No declarar una prueba superada si no se ejecutó y registró su resultado.
+- No cambiar `main`, publicar ni fusionar sin autorización expresa.
+
+## Resultado y confianza
+
+**Resultado:** revisión estática contrastada con los archivos actuales de la rama indicada. Se confirma la retractación de `patchReject`, el filtrado actual de lecciones históricas, los nombres exactos de estados de propuestas y la existencia del contenedor del panel. Se identifican brechas de pruebas, procedencia, retención e historial.
+
+**Confianza:** alta para los nombres y fragmentos inspeccionados; media para el comportamiento de interfaz que requiere ejecución; no evaluada para pruebas no ejecutadas.
+
+**Pendiente:** implementar únicamente después de priorizar y añadir pruebas que demuestren cada cambio. Esta lección permanece `experimental`.
