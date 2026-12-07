@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { beforeEach, afterEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as db from '../db.js';
-import { newProject, commit, snaps } from '../vcs.js';
+import { newProject, commit, snaps, makeBackup, importZip } from '../vcs.js';
 
 let project;
 let initial;
@@ -81,4 +81,30 @@ test('commit rechaza una cabeza esperada perteneciente a otro proyecto', async (
   );
 
   assert.equal((await snaps(project.id)).length, 1);
+});
+
+test('importZip rechaza una cabeza obsoleta y conserva la versión concurrente', async () => {
+  const backup = await makeBackup(initial.id);
+  const bytes = new Uint8Array(await backup.blob.arrayBuffer());
+  const concurrent = await commit(
+    project.id,
+    { 'a.txt': new TextEncoder().encode('newer concurrent state') },
+    'Guardado concurrente',
+    'dev',
+    initial.id
+  );
+
+  await assert.rejects(
+    importZip(project.id, bytes, initial.id),
+    /cambió mientras se preparaba/
+  );
+
+  const history = await snaps(project.id);
+  assert.equal(history.length, 2);
+  assert.equal(history[1].id, concurrent.id);
+  const current = await import('../vcs.js').then(m => m.read(concurrent.id));
+  assert.equal(
+    new TextDecoder().decode(current['a.txt']),
+    'newer concurrent state'
+  );
 });
