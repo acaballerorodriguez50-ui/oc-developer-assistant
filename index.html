@@ -33,11 +33,11 @@ pre{white-space:pre-wrap;word-break:break-word;font-size:13px;max-height:50vh;ov
 
 <main id="home">
  <h2>Mis proyectos</h2>
- <p class="hint">Aquí están tus videojuegos. Cada uno tiene sus propios archivos y versiones, y no se mezclan con los demás.</p>
+ <p class="hint">Aquí están tus proyectos. Cada uno tiene sus propios archivos y versiones, y no se mezclan con los demás.</p>
  <div id="cards"></div>
- <button class="big primary" id="newBtn">＋ Crear videojuego</button>
+ <button class="big primary" id="newBtn">＋ Crear proyecto</button>
  <section id="newForm" hidden>
-  <label for="newName"><b>Nombre del videojuego</b></label>
+  <label for="newName"><b>Nombre del proyecto</b></label>
   <input type="text" id="newName" maxlength="60" autocomplete="off" placeholder="Por ejemplo: Óxido y Ceniza">
   <small class="hint">Escribe el nombre que quieras. Después podrás añadir sus archivos. No hace falta elegir ningún programa ni lenguaje.</small>
   <button class="big primary" id="newOk">Crear</button><button class="big" id="newNo">Cancelar</button>
@@ -81,6 +81,7 @@ pre{white-space:pre-wrap;word-break:break-word;font-size:13px;max-height:50vh;ov
   </section>
   <section id="fileBrowser" hidden><h3>Archivos del proyecto</h3><div id="fileList"></div><pre id="fileContent">Selecciona un archivo para consultarlo.</pre></section>
   <section id="analysis" hidden><h3>Informe de análisis</h3><pre id="analysisOut"></pre></section>
+  <section id="learningPanel" aria-label="Aprendizaje de Raptor"></section>
   <input id="fi" type="file" multiple hidden><input id="zi" type="file" accept=".zip,application/zip,application/x-zip-compressed" hidden><input id="vi" type="file" accept=".zip,application/zip,application/x-zip-compressed" hidden>
  </section>
  <h3>Historial de versiones</h3>
