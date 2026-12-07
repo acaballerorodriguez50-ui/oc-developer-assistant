@@ -240,7 +240,7 @@ export async function run(opts={}){const r=[],add=(n,s,d='')=>r.push([n,s,d]);
    return found.some(x=>x.id===shared.id)&&found.some(x=>x.id===local.id)&&!found.some(x=>x.title==='Privada B')
   });
   await X('Aprendizaje: bloquea la verificación de una observación con comprobación pendiente',async()=>{const rows=await listLessons('cualquier-proyecto'),seed=rows.find(x=>x.sourceKey==='RAPTOR-LEARN-001');if(!seed)throw Error('No se encontró la lección inicial');await updateLessonState(seed.id,'verified')},/comprobación pendiente/);
-  await X('Aprendizaje: no permite verificar una lección sin pruebas',()=>saveLesson({scope:'reusable',title:'Sin pruebas',status:'verified'}),/Pruebas/);
+  await X('Aprendizaje: no permite verificar una lección sin pruebas',()=>saveLesson({scope:'reusable',title:'Sin pruebas',status:'verified'}),/pruebas/);
   await T('Aprendizaje: una lección experimental solo se verifica con pruebas registradas',async()=>{
    const LP=(await V.newProject('Verificación de lección')).id,one=await saveLesson({scope:'project',projectId:LP,title:'Prueba registrada',observations:'Se repitió el caso de prueba y se observó el resultado esperado.',tests:'Autodiagnóstico: 5/5 pruebas relevantes superadas'});
    const done=await updateLessonState(one.id,'verified');
