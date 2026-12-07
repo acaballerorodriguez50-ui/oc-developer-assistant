@@ -7,7 +7,7 @@ export const NOT_CHECKED=['Escrituras simultáneas desde DOS pestañas (solo se 
 export async function run(opts={}){const r=[],add=(n,s,d='')=>r.push([n,s,d]);
  // T: la función devuelve false/lanza → fallida; string → superada con detalle; {skip:motivo} → no comprobada.
  const T=async(n,f)=>{try{const v=await f();if(v&&v.skip)add(n,'skip',v.skip);else add(n,v===false?'fail':'ok',typeof v==='string'?v:'')}catch(x){add(n,'fail',x.message)}};
- const X=async(n,f,rx)=>{try{await f();add(n,'fail','debía fallar y no falló')}catch(x){add(n,!rx||rx.test(x.message)?'ok':'fail',x.message)}};
+ const X=async(n,f,rx)=>{try{await f();add(n,'fail','debía fallar y no falló')}catch(x){const ok=!rx||(typeof rx==='function'?rx(x):rx.test(x.message));add(n,ok?'ok':'fail',x.message)}};
  const nav=globalThis.navigator,sleep=ms=>new Promise(r=>setTimeout(r,ms));
  // No borrar automáticamente otras bases temporales: podrían pertenecer a otra pestaña o prueba activa.
  // Seleccionar primero una base temporal y comprobar el aislamiento ANTES de cualquier escritura.
@@ -106,7 +106,7 @@ export async function run(opts={}){const r=[],add=(n,s,d='')=>r.push([n,s,d]);
    return l.length===n0+1&&last.kind==='restore'&&j?.checkpointId===last.id&&j?.checkpointN===last.n&&msg.includes('estado anterior quedó protegido en la versión #'+last.n)&&await V.th(last.tree)===await V.th(before.tree)&&Object.keys(saved).sort().join('|')===Object.keys(before.tree).sort().join('|')});
   await T('Recuperación de operación interrumpida',async()=>{await db.tx(['meta'],o=>o.meta.put({k:'jx',op:'restore',pid:P,sid:a.id,st:'start'}));return(await V.recover())===1&&(await V.recover())===0});
   await T('Recuperación: no marca como interrumpida una operación reciente de otra pestaña',async()=>{await db.tx(['meta'],o=>o.meta.put({k:'jy',op:'restore',pid:P,sid:a.id,st:'start',t:Date.now(),boot:'otra-pestana'}));const n=await V.recover(),j=await db.get('meta','jy');await db.tx(['meta'],o=>o.meta.put({...j,st:'done'}));return n===0&&j.st==='start'});
-  await X('Transacción que se cierra antes de terminar: error visible (no un resultado vacío)',()=>db.tx(['meta'],async o=>{await o.meta.put({k:'tx1',v:1});await sleep(30);await o.meta.put({k:'tx2',v:1})}),/cerr|transacci[oó]n|transaction/i);
+  await X('Transacción que se cierra antes de terminar: error visible (no un resultado vacío)',()=>db.tx(['meta'],async o=>{await o.meta.put({k:'tx1',v:1});await sleep(30);await o.meta.put({k:'tx2',v:1})}),x=>x?.name==='TransactionInactiveError');
   await T('Borrado de bases protegido: solo se eliminan bases temporales',async()=>{const keep=db.dbName();let th=false;try{await db.dropTemp('oc-assistant')}catch(x){th=/rechazado/.test(x.message)}return th&&db.dbName()===keep});
   await T('Migración v1→v3 conserva proyectos, versiones y contenido',async()=>{const mn=db.TEMP+'mig-'+Date.now(),h=await V.sha(e.encode('viejo'));
    await new Promise((res,rej)=>{const q=indexedDB.open(mn,1);q.onupgradeneeded=()=>{const d=q.result;d.createObjectStore('projects',{keyPath:'id'});d.createObjectStore('snaps',{keyPath:'id'}).createIndex('p','pid');d.createObjectStore('blobs');d.createObjectStore('log',{autoIncrement:true})};
@@ -233,6 +233,8 @@ export async function run(opts={}){const r=[],add=(n,s,d='')=>r.push([n,s,d]);
    const counts=k=>rows.filter(x=>x.sourceKey===k).length;
    return first===(beforeKeys.length<2)&&second===false&&counts('RAPTOR-LEARN-001')===1&&counts('RAPTOR-LEARN-004')===1&&!!seed&&seed.status==='experimental'&&seed.tags.includes('offline')&&seed.limitations.includes('apertura en frío')&&!!ci&&ci.status==='verified'&&ci.testRun?.result==='passed'
   });
+  await T('Aprendizaje: completa semillas parcialmente presentes sin duplicarlas',async()=>{const rows=await listLessons('proyecto-cualquiera'),seed=rows.find(x=>x.sourceKey==='RAPTOR-LEARN-001');if(!seed)return false;await db.tx(['lessons'],o=>o.lessons.delete(seed.id));const added=await ensureInitialLessons(),after=await listLessons('proyecto-cualquiera');return added&&['RAPTOR-LEARN-001','RAPTOR-LEARN-004'].every(k=>after.filter(x=>x.sourceKey===k).length===1)});
+  await T('Aprendizaje: dos inicializaciones concurrentes no duplican semillas',async()=>{const rows=await listLessons('proyecto-cualquiera');for(const x of rows.filter(x=>['RAPTOR-LEARN-001','RAPTOR-LEARN-004'].includes(x.sourceKey)))await db.tx(['lessons'],o=>o.lessons.delete(x.id));const results=await Promise.allSettled([ensureInitialLessons(),ensureInitialLessons()]),after=await listLessons('proyecto-cualquiera');return results.every(x=>x.status==='fulfilled')&&['RAPTOR-LEARN-001','RAPTOR-LEARN-004'].every(k=>after.filter(x=>x.sourceKey===k).length===1)});
   await T('Aprendizaje: compara contexto y no comparte lecciones privadas de otros proyectos',async()=>{
    const A=(await V.newProject('Contexto A')).id,B=(await V.newProject('Contexto B')).id;
    const shared=await saveLesson({scope:'reusable',title:'Eval JavaScript',tags:['eval','js'],status:'verified',observations:'Se reprodujo el caso de uso.',tests:'Prueba documentada',testRun:{executed:true,result:'passed',date:'2026-12-07',environment:'Chrome Android de prueba',evidence:'Informe de ejecución registrado en autodiagnóstico'}});
