@@ -180,3 +180,13 @@ Aplicada en la rama candidata `candidate/v0.3.0-clean`, sin modificar `main`:
 - **Cambio:** la aplicación informa ahora que no pudo comprobar ese registro y aclara que no realizó una reparación automática. La apertura de la pantalla principal continúa para permitir consultar el estado y el registro.
 - **Alcance:** no cambia los datos ni intenta reparar una operación cuyo estado no pudo verificarse.
 - **Caché:** actualizada a `oc-dev-0.3.0-r22`.
+
+
+## Validación de registros de copias e historial — 7 de diciembre de 2026
+
+- **Problema:** el estado de copias confiaba demasiado en los registros IndexedDB que decían `verified`. Un registro alterado podía aparentar cubrir una versión aunque su número, referencia o huella no coincidieran con una instantánea real.
+- **Cambio:** `backupStatus` ahora comprueba la estructura del registro, su identificador y digest, proyecto, número, huella, tamaño y fecha. Una copia verificada solo cuenta si apunta a una instantánea válida del mismo proyecto y coincide en número y hash del árbol. Los registros incoherentes se ignoran y se contabilizan para mostrar una advertencia.
+- **Confirmación:** `confirmBackup` exige que el proyecto exista y solo vincula la copia con instantáneas cuya estructura y huella de árbol sean válidas. La generación de ZIP también rechaza proyectos inexistentes o con identificador incoherente.
+- **Resúmenes:** `summaries` ya no cuenta instantáneas con metadatos, rutas o huellas incoherentes como versiones válidas. Conserva la compatibilidad de registros antiguos sin árbol, pero los excluye de la cobertura de copias. La interfaz muestra advertencias cuando detecta registros inválidos.
+- **Caché:** actualizada a `oc-dev-0.3.0-r23`.
+- **Alcance:** estas comprobaciones detectan incoherencias accidentales en los metadatos locales; no son una firma criptográfica contra alguien que manipule deliberadamente todos los campos de IndexedDB. Tampoco demuestran que el archivo ZIP siga físicamente en Descargas después de haber sido comprobado.
