@@ -333,3 +333,9 @@ La candidata `candidate/v0.3.0-clean` está revisada y probada en los escenarios
 - **Cambio revisado:** `read` ahora rechaza metadatos de versión incoherentes, árboles no válidos, rutas peligrosas, colisiones y huellas mal formadas antes de leer los blobs.
 - **Pendiente en navegador Android:** ejecutar el autodiagnóstico actualizado, que ahora incluye pruebas de huella inválida y ruta peligrosa en el árbol de una instantánea.
 - **No comprobado:** recuperación con un blob realmente ausente mediante manipulación directa de IndexedDB, almacenamiento lleno real y apagado físico durante escritura.
+
+
+## Contador de versiones inconsistente
+
+- **Prueba incorporada al autodiagnóstico:** un contador de versiones que no sea un entero válido debe bloquear el guardado sin añadir una versión ni modificar el historial.
+- **Estado:** pendiente de ejecutar en Chrome Android. La comprobación CI cubre sintaxis y pruebas Node, no IndexedDB del navegador.
