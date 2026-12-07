@@ -15,6 +15,7 @@ export async function saveLesson(input={}){
  if(!LESSON_STATES.has(status))throw Error('Estado de lección no válido');
  if(!CONFIDENCE.has(confidence))throw Error('Nivel de confianza no válido');
  const projectId=scope==='project'?text(input.projectId,100,'Proyecto',true):null;
+ if(status==='verified'&&input.verificationBlocked)throw Error('Esta lección tiene una comprobación pendiente y no puede verificarse todavía');
  if(status==='verified'&&(!text(input.tests||'',3000,'Pruebas',true)||!text(input.observations||'',3000,'Observaciones',true)))throw Error('Una lección verificada necesita observaciones y pruebas documentadas');
  const record={id:id(),scope,projectId,status,confidence,
   title:text(input.title,120,'Título',true),summary:text(input.summary||'',600,'Resumen'),
@@ -23,6 +24,7 @@ export async function saveLesson(input={}){
   tests:text(input.tests||'',3000,'Pruebas'),limitations:text(input.limitations||'',2000,'Limitaciones'),
   references:Array.isArray(input.references)?input.references.slice(0,20).map(x=>text(x,300,'Referencia')):[],
   tags:Array.isArray(input.tags)?[...new Set(input.tags.map(x=>text(String(x),50,'Etiqueta').toLowerCase()).filter(Boolean))].slice(0,20):[],
+  verificationBlocked:!!input.verificationBlocked,verificationReason:text(input.verificationReason||'',500,'Motivo de verificación pendiente'),
   createdAt:stamp(),updatedAt:stamp(),revision:1,history:[{from:null,to:status,at:stamp(),note:'Lección creada'}]};
  await db.tx(['lessons'],o=>o.lessons.add(record));
  return record;
@@ -37,6 +39,7 @@ export async function updateLessonState(lessonId,status,tests=''){
   const allowed=(old.status==='experimental'&&['verified','failed'].includes(status))||(['verified','failed'].includes(old.status)&&status==='superseded');
   if(!allowed)throw Error('Cambio de estado no permitido. Conserva la lección anterior y crea otra si hay nueva evidencia.');
   const nextTests=tests?text(tests,3000,'Pruebas'):old.tests;
+  if(status==='verified'&&old.verificationBlocked)throw Error('Esta lección todavía tiene una comprobación pendiente: '+(old.verificationReason||'faltan pruebas'));
   if(status==='verified'&&(!text(nextTests||'',3000,'Pruebas',true)||!text(old.observations||'',3000,'Observaciones',true)))throw Error('No se puede verificar sin observaciones y pruebas documentadas');
   if(status==='failed'&&!text(old.observations||nextTests||'',3000,'Evidencia del fallo',true))throw Error('Para conservar un fallo hace falta registrar qué ocurrió');
   const at=stamp(),history=[...(Array.isArray(old.history)?old.history:[]),{from:old.status,to:status,at,note:'Cambio de estado registrado'}].slice(-20);
@@ -106,7 +109,7 @@ export async function ensureInitialLessons(){
   solution:'Separar las pruebas de continuidad de una sesión, recarga offline y apertura en frío. No afirmar que el modo offline está completo hasta probar la apertura en frío.',
   tests:'Prueba manual: sesión previamente abierta sin conexión; controles siguieron respondiendo. Apertura en frío: pendiente.',
   limitations:'No demuestra que Chrome pueda abrir la app desde cero sin internet, que todas las rutas estén en caché ni que todos los recursos estén disponibles.',
-  references:['Informe manual del usuario, 2026-12-07','docs/learning/lessons/LESSON-001-offline-observation.md'],history:[{from:null,to:'experimental',at:now,note:'Observación inicial; apertura en frío pendiente'}],
+  references:['Informe manual del usuario, 2026-12-07','docs/learning/lessons/LESSON-001-offline-observation.md'],verificationBlocked:true,verificationReason:'Falta comprobar una apertura en frío sin conexión',history:[{from:null,to:'experimental',at:now,note:'Observación inicial; apertura en frío pendiente'}],
   tags:['offline','pwa','service-worker','chrome-android','cache','navigation'],createdAt:now,updatedAt:now,revision:1};
  await db.tx(['lessons'],async o=>{if(!await o.lessons.get(record.id))await o.lessons.add(record)});
  return true;
