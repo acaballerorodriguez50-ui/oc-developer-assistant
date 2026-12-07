@@ -1,6 +1,6 @@
 # Sistema de aprendizaje supervisado de Raptor
 
-Estado: diseño inicial documentado; implementación funcional pendiente de integración y pruebas.
+Estado: implementación funcional inicial integrada en la rama de aprendizaje; continúa en validación. La CI actual superó 48/48 pruebas Node, pero siguen pendientes pruebas en Chrome Android, migración real, dos pestañas y apertura offline en frío.
 Versión objetivo: Raptor Engine 0.3.x.
 Rama: `work/v0.3.0-raptor-learning`.
 
