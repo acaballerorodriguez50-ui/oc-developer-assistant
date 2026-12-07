@@ -196,6 +196,7 @@ export async function run(opts={}){const r=[],add=(n,s,d='')=>r.push([n,s,d]);
    const original=e.encode('original'),snapshot={id:'selftest:2',n:2};
    let rejected=false;try{await preparePatch(snapshot,{'a.txt':e.encode('modificado')},{baseVersionId:snapshot.id,changes:[{path:'a.txt',expectedHash:await V.sha(original),operations:[{find:'original',replace:'nuevo'}]}]})}catch(x){rejected=/cambió/.test(x.message)}
    return rejected});
+  await T('Contador de versiones dañado: el guardado se detiene sin alterar el historial',async()=>{const C=(await V.newProject('Contador dañado')).id,base=await V.commit(C,F({'a.txt':'base'}),'base'),pr=await db.get('projects',C);await db.tx(['projects'],o=>o.projects.put({...pr,seq:'2'}));let rejected=false;try{await V.commit(C,F({'a.txt':'no sobrescribir'}),'no')}catch(x){rejected=/contador de versiones/.test(x.message)}const snaps=await V.snaps(C),after=await db.get('projects',C);await db.tx(['projects'],o=>o.projects.put(pr));return rejected&&snaps.length===1&&snaps[0].id===base.id&&after.seq==='2'});
   await T('Dos guardados concurrentes con la misma versión base: solo uno puede confirmar',async()=>{
    const C=(await V.newProject('CAS')).id,base=await V.commit(C,F({'a.txt':'base'}),'base');
    const results=await Promise.allSettled([
