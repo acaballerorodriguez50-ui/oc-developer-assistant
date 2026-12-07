@@ -2,9 +2,9 @@
 Fecha de corte: 7 de diciembre de 2026
 Repositorio: acaballerorodriguez50-ui/oc-developer-assistant
 Rama examinada: work/v0.3.0-raptor-learning
-HEAD probado por CI: 3cc7761857d01ec17abb5b2d9933e4889af7825c
+HEAD probado por CI: 4e7fc3485a5b0bcaa5211f523517707df9ddf156
 Caché del Service Worker: oc-dev-0.3.0-r46
-Producción/main: no se ha fusionado esta rama de trabajo ni se ha publicado release. Al cierre, main se verificó restaurada exactamente al SHA original 714d7e86cd3649cd16c2cab37e5fe1254dfa934f. No contiene los cambios de esta rama. Este informe y las pruebas nuevas permanecen en la rama de aprendizaje.
+Producción/main: no se ha fusionado esta rama de trabajo ni se ha publicado release. Al cierre, main se verificó en 714d7e86cd3649cd16c2cab37e5fe1254dfa934f. No contiene los cambios de esta rama. Este informe y las pruebas nuevas permanecen en la rama de aprendizaje.
 
 ## 1. Objetivo y contexto
 Raptor es una PWA local-first para organizar proyectos, conservar versiones, inspeccionar archivos, analizar señales técnicas y mantener memoria de aprendizaje supervisada. No es todavía un programador autónomo ni un agente que genere y ejecute código libremente. El usuario trabaja desde un Samsung Galaxy A05 Android, Chrome y GitHub móvil; no dispone de PC y necesita una interfaz simple, tolerante a conectividad lenta y con funcionamiento offline.
@@ -35,11 +35,11 @@ Nuevo archivo tests/patch-flow.test.js:
 La suite ampliada reveló que learning.js tenía un patrón de expresión regular de fecha con barras invertidas duplicadas. Eso rechazaba un testRun con fecha ISO válida. Se corrigió el patrón a la expresión JavaScript correcta para YYYY-MM-DD. La ejecución CI #214 falló y mostró el defecto; después de la corrección se ejecutó toda la suite. No ocultar el primer fallo.
 
 ### Resultado CI actual
-GitHub Actions run #223, ID 47878743970:
-https://github.com/acaballerorodriguez50-ui/oc-developer-assistant/actions/runs/47879810202
-Commit probado: 3cc7761857d01ec17abb5b2d9933e4889af7825c
-Resultado: success; 50 tests, 50 pass, 0 fail. La suite incluye pruebas del flujo de parches, memoria de aprendizaje, aislamiento entre proyectos, límites, redacción, semillas y migración v2→v3; también cubre conservación de proyectos/snapshots/metadatos y creación/escritura de lessons/proposals.
-Es evidencia en Node + fake-indexeddb; no demuestra comportamiento real en Chrome Android ni bloqueos/versionchange entre pestañas reales.
+GitHub Actions run #267, ID 47881326529:
+https://github.com/acaballerorodriguez50-ui/oc-developer-assistant/actions/runs/47881326529
+Commit probado: 4e7fc3485a5b0bcaa5211f523517707df9ddf156
+Resultado: success; 52 tests, 52 pass, 0 fail. Se añadieron pruebas para importZip con expectedHeadId obsoleto y para rechazar una transición duplicada de propuesta.
+Es evidencia en Node + fake-indexeddb; no demuestra comportamiento real en Chrome Android ni coordinación entre pestañas reales.
 
 ## 4. Evidencia previa en dispositivo
 Autodiagnóstico Android reportado para Raptor v0.3.0: 94 aprobadas, 0 fallidas, 1 aviso, 0 sin comprobar. El aviso indicaba que bases temporales no se eliminaban automáticamente porque otras pestañas/pruebas podrían usarlas; no borrarlas manualmente.
