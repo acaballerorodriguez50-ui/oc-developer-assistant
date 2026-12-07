@@ -42,7 +42,7 @@ export async function run(opts={}){const r=[],add=(n,s,d='')=>r.push([n,s,d]);
   return{rows:r,marker:'Base temporal no vacía; no se ejecutaron pruebas y la base se conservó.',notChecked:NOT_CHECKED};
  }
  add('Aislamiento del autodiagnóstico: módulos y base temporal coinciden','ok','Todas las pruebas de escritura se ejecutarán en una base temporal aislada');
- add('Base temporal vacía antes de las pruebas','ok','Las siete áreas de almacenamiento están vacías');
+ add('Base temporal vacía antes de las pruebas','ok','Las nueve áreas de almacenamiento están vacías');
 
  await T('IndexedDB y SHA-256 disponibles',()=>!!globalThis.indexedDB&&!!crypto.subtle);
  await T('Algoritmos: CRC32 y SHA-256 con vectores conocidos',async()=>crc(e.encode('123456789'))===0xCBF43926&&await V.sha(e.encode('abc'))==='ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
@@ -108,11 +108,17 @@ export async function run(opts={}){const r=[],add=(n,s,d='')=>r.push([n,s,d]);
   await T('Recuperación: no marca como interrumpida una operación reciente de otra pestaña',async()=>{await db.tx(['meta'],o=>o.meta.put({k:'jy',op:'restore',pid:P,sid:a.id,st:'start',t:Date.now(),boot:'otra-pestana'}));const n=await V.recover(),j=await db.get('meta','jy');await db.tx(['meta'],o=>o.meta.put({...j,st:'done'}));return n===0&&j.st==='start'});
   await X('Transacción que se cierra antes de terminar: error visible (no un resultado vacío)',()=>db.tx(['meta'],async o=>{await o.meta.put({k:'tx1',v:1});await sleep(30);await o.meta.put({k:'tx2',v:1})}),/cerr/);
   await T('Borrado de bases protegido: solo se eliminan bases temporales',async()=>{const keep=db.dbName();let th=false;try{await db.dropTemp('oc-assistant')}catch(x){th=/rechazado/.test(x.message)}return th&&db.dbName()===keep});
-  await T('Migración v1→v2 conserva proyectos, versiones y contenido',async()=>{const mn=db.TEMP+'mig-'+Date.now(),h=await V.sha(e.encode('viejo'));
+  await T('Migración v1→v3 conserva proyectos, versiones y contenido',async()=>{const mn=db.TEMP+'mig-'+Date.now(),h=await V.sha(e.encode('viejo'));
    await new Promise((res,rej)=>{const q=indexedDB.open(mn,1);q.onupgradeneeded=()=>{const d=q.result;d.createObjectStore('projects',{keyPath:'id'});d.createObjectStore('snaps',{keyPath:'id'}).createIndex('p','pid');d.createObjectStore('blobs');d.createObjectStore('log',{autoIncrement:true})};
     q.onsuccess=()=>{const d=q.result,t=d.transaction(['projects','snaps','blobs'],'readwrite');t.objectStore('projects').put({id:'m1',name:'viejo',created:1});t.objectStore('snaps').put({id:'m1:1',pid:'m1',n:1,parent:0,ts:1,msg:'v1',kind:'dev',tree:{'a.txt':h}});t.objectStore('blobs').put(e.encode('viejo'),h);t.oncomplete=()=>{d.close();res()};t.onerror=t.onabort=()=>rej(t.error)};q.onerror=()=>rej(q.error)});
    db.use(mn);try{const ps=await V.projects(),l=await V.snaps('m1'),f=await V.read('m1:1'),s2=await V.commit('m1',F({'b.txt':'nuevo'}),'tras migrar');
     const ok=ps.length===1&&ps[0].name==='viejo'&&l.length===1&&D.decode(f['a.txt'])==='viejo'&&s2.n===2;await db.drop();db.use(nm);return ok}catch(x){try{await db.drop()}catch{}db.use(nm);throw x}});
+  await T('Migración v2→v3 añade memoria sin perder proyectos ni versiones',async()=>{
+   const mn=db.TEMP+'mig2-'+Date.now();
+   await new Promise((res,rej)=>{const q=indexedDB.open(mn,2);q.onupgradeneeded=()=>{const d=q.result;d.createObjectStore('projects',{keyPath:'id'});d.createObjectStore('snaps',{keyPath:'id'}).createIndex('p','pid');d.createObjectStore('blobs');d.createObjectStore('log',{autoIncrement:true});d.createObjectStore('marks',{keyPath:'id'});d.createObjectStore('backups',{keyPath:'id'});d.createObjectStore('meta',{keyPath:'k'})};
+    q.onsuccess=()=>{const d=q.result,t=d.transaction(['projects'],'readwrite');t.objectStore('projects').put({id:'m2',name:'existente',created:2,seq:0});t.oncomplete=()=>{d.close();res()};t.onerror=t.onabort=()=>rej(t.error)};q.onerror=()=>rej(q.error)});
+   db.use(mn);try{const ps=await V.projects(),ls=await db.all('lessons'),pr=await db.all('proposals');await saveLesson({scope:'reusable',title:'Migración disponible'});const ok=ps.length===1&&ps[0].name==='existente'&&ls.length===0&&pr.length===0&&(await db.all('lessons')).length===1;await db.drop();db.use(nm);return ok}catch(x){try{await db.drop()}catch{}db.use(nm);throw x}
+  });
   await T('Integridad: contenido dañado detectado',async()=>{const h=a.tree['a.txt'],ok=await db.tx(['blobs'],o=>o.blobs.get(h),'readonly');await db.tx(['blobs'],o=>o.blobs.put(new Uint8Array([1,2]),h));let th=false;try{await V.read(a.id)}catch(x){th=/dañado/.test(x.message)}await db.tx(['blobs'],o=>o.blobs.put(ok,h));await V.read(a.id);return th});
   await T('Integridad: árbol de versión con huella inválida rechazado',async()=>{const s=await db.get('snaps',a.id);await db.tx(['snaps'],o=>o.snaps.put({...s,tree:{...s.tree,'a.txt':'no-es-una-huella'}}));let rejected=false;try{await V.read(a.id)}catch(x){rejected=/Huella no válida/.test(x.message)}await db.tx(['snaps'],o=>o.snaps.put(s));return rejected});
   await T('Integridad: ruta peligrosa en árbol de versión rechazada',async()=>{const s=await db.get('snaps',a.id);await db.tx(['snaps'],o=>o.snaps.put({...s,tree:{...s.tree,'../fuera.txt':s.tree['a.txt']}}));let rejected=false;try{await V.read(a.id)}catch(x){rejected=/Ruta no permitida/.test(x.message)}await db.tx(['snaps'],o=>o.snaps.put(s));return rejected});
