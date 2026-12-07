@@ -97,9 +97,27 @@ DeepSeek, Claude u otro asistente son consultores opcionales, no autoridades aut
 
 Nunca debe copiar una respuesta externa directamente a producción ni convertirla en conocimiento verificado sin validación.
 
-## Límites de esta etapa
+## Implementación funcional inicial
 
-Este documento establece el protocolo y el formato conceptual. Todavía no implementa almacenamiento de lecciones dentro de IndexedDB, buscador, panel de informes, generación automática de propuestas ni conexión con modelos externos. Esas funciones requieren diseño, pruebas y aprobación por etapas.
+La rama de aprendizaje ya incorpora:
+- IndexedDB v3 con almacenes independientes `lessons` y `proposals`; la migración añade ambos sin borrar los almacenes anteriores.
+- Registro local de lecciones de proyecto o reutilizables, con estados, confianza, evidencias, pruebas, limitaciones y referencias.
+- Regla de que una lección no puede marcarse verificada sin pruebas documentadas.
+- Propuestas heurísticas derivadas de señales del analizador local, con causa posible, recomendación, riesgos y pruebas sugeridas.
+- Detección de propuestas repetidas para la misma señal y versión.
+- Estados de autorización con transiciones restringidas. `approved-for-preparation` solo autoriza preparar un cambio; no autoriza aplicarlo.
+- Panel móvil para registrar experiencias, consultar lecciones y revisar propuestas.
+- Copia manual de una consulta técnica para DeepSeek o Claude. No hay envío automático ni acceso remoto a los archivos.
+- Nuevas comprobaciones del autodiagnóstico para separación de conocimientos, verificación con pruebas, transiciones de propuestas y migración v2→v3.
+
+## Límites actuales
+
+- Las propuestas proceden de reglas heurísticas, no de un modelo de IA. Pueden ser incompletas o equivocadas.
+- El panel todavía no genera por sí solo un parche completo. La preparación y aplicación siguen usando las herramientas de cambios existentes y requieren revisión/autorización.
+- No existe conexión automática con DeepSeek, Claude ni ChatGPT. La consulta se copia y el usuario decide qué compartir.
+- Todavía no hay un centro visual avanzado de informes y razonamiento; se conserva como evolución posterior.
+- No se ha demostrado una apertura en frío sin conexión. La prueba observada solo confirmó que una sesión ya abierta siguió respondiendo.
+- No se debe considerar la implementación validada hasta que GitHub Actions y el autodiagnóstico Android ejecuten y superen las nuevas pruebas.
 
 ## Primera lección
 
