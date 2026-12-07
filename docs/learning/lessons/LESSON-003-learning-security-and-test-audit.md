@@ -134,3 +134,36 @@ Los límites numéricos y patrones concretos sugeridos por DeepSeek son propuest
 **Confianza:** alta para los nombres y fragmentos inspeccionados; media para el comportamiento de interfaz que requiere ejecución; no evaluada para pruebas no ejecutadas.
 
 **Pendiente:** implementar únicamente después de priorizar y añadir pruebas que demuestren cada cambio. Esta lección permanece `experimental`.
+## Primera tanda de pruebas automatizadas — 2026-12-07
+
+Se añadieron pruebas ejecutables a la rama de aprendizaje. Para proporcionar IndexedDB en Node sin depender del navegador, se incorporó `fake-indexeddb` como dependencia de desarrollo y se actualizó GitHub Actions para instalar las dependencias antes de ejecutar la suite.
+
+### Pruebas nuevas
+
+Archivo `tests/vcs-cas.test.js`:
+
+1. Un commit con `expectedHeadId` obsoleto se rechaza y conserva la versión vigente.
+2. Dos commits concurrentes con la misma cabeza producen exactamente un éxito y un rechazo.
+3. Un `expectedHeadId` perteneciente a otro proyecto se rechaza.
+
+Archivo `tests/learning.test.js`:
+
+4. Las recomendaciones excluyen lecciones `failed` y `superseded`, mientras el historial las conserva.
+5. Las lecciones de un proyecto no aparecen en las recomendaciones de otro.
+6. Las propuestas se listan únicamente dentro de su proyecto.
+
+### Resultado ejecutado
+
+- **GitHub Actions:** ejecución #190.
+- **Commit probado:** `5b56a6ac9ed1e0e3f6a005f0c932d1ba78d3c80a`.
+- **Resultado:** `success`.
+- **Pasos:** instalación de dependencias, comprobación de sintaxis y suite automatizada, todos completados correctamente.
+- **Alcance:** las seis pruebas nuevas y la suite existente pasaron en el entorno CI de GitHub.
+
+Ejecución: https://github.com/acaballerorodriguez50-ui/oc-developer-assistant/actions/runs/47876798502
+
+### Límites de esta evidencia
+
+Estas pruebas usan `fake-indexeddb`: demuestran la lógica de las transacciones y del CAS bajo el simulador, no la coordinación real entre pestañas del navegador. Tampoco prueban todavía la aceptación/rechazo de parches a través del DOM, la migración v2→v3, la apertura offline en frío ni la interfaz táctil en Android.
+
+**Estado de la lección:** continúa `experimental`. La ejecución verde es evidencia de esta tanda concreta, no una validación total del sistema.
