@@ -5,7 +5,23 @@ const TYPES=new Set(['project','reusable']);
 const LESSON_STATES=new Set(['experimental','verified','failed','superseded']);
 const PROPOSAL_STATES=new Set(['proposed','approved-for-preparation','rejected','prepared','validated','failed']);
 const CONFIDENCE=new Set(['low','moderate','high']);
-const text=(v,max,name,required=false)=>{if(typeof v!=='string')throw Error(name+' no válido');const s=v.trim();if(required&&!s)throw Error(name+' es obligatorio');if(s.length>max)throw Error(name+' supera el límite de '+max+' caracteres');return s};
+const redactSecrets=value=>{
+ let s=String(value),changed=false;
+ const rules=[
+  [/-----BEGIN (?:RSA |OPENSSH |EC |DSA )?PRIVATE KEY-----[\\s\\S]*?-----END (?:RSA |OPENSSH |EC |DSA )?PRIVATE KEY-----/g,'[CLAVE PRIVADA REDACTADA]'],
+  [/\\bBearer\\s+[A-Za-z0-9._~+\\/-]{12,}=?/gi,'Bearer [TOKEN REDACTADO]'],
+  [/\\b(?:github_pat_[A-Za-z0-9_]{20,}|gh[pousr]_[A-Za-z0-9_]{20,})\\b/g,'[TOKEN GITHUB REDACTADO]'],
+  [/\\bsk-(?:live-)?[A-Za-z0-9_-]{20,}\\b/g,'[CLAVE API REDACTADA]'],
+  [/\\bAIza[0-9A-Za-z_-]{30,}\\b/g,'[CLAVE API REDACTADA]'],
+  [/\\b(api[_-]?key|secret|token|password|passwd)\\s*[:=]\\s*(['"]?)[A-Za-z0-9_./+=-]{8,}\\2/gi,'$1=[DATO REDACTADO]']
+ ];
+ for(const [re,mask] of rules){const next=s.replace(re,mask);if(next!==s){s=next;changed=true}}
+ return{value:s,changed};
+};
+const text=(v,max,name,required=false)=>{if(typeof v!=='string')throw Error(name+' no válido');const raw=v.trim(),s=redactSecrets(raw).value;if(required&&!s)throw Error(name+' es obligatorio');if(s.length>max)throw Error(name+' supera el límite de '+max+' caracteres');return s};
+const redactedFields=(input,fields)=>fields.filter(k=>typeof input[k]==='string'&&redactSecrets(input[k]).changed);
+const MAX_LESSONS=500,MAX_PROPOSALS=500,MAX_PROJECT_RECORDS=150;
+const checkCapacity=(rows,projectId,maxTotal,maxProject)=>{if(rows.length>=maxTotal||projectId&&rows.filter(x=>x.projectId===projectId).length>=maxProject)throw Error('Memoria llena: se alcanzó el límite de registros. No se borró ni modificó ningún dato.');};
 const id=()=>crypto.randomUUID();
 const stamp=()=>Date.now();
 
@@ -24,9 +40,10 @@ export async function saveLesson(input={}){
   tests:text(input.tests||'',3000,'Pruebas'),limitations:text(input.limitations||'',2000,'Limitaciones'),
   references:Array.isArray(input.references)?input.references.slice(0,20).map(x=>text(x,300,'Referencia')):[],
   tags:Array.isArray(input.tags)?[...new Set(input.tags.map(x=>text(String(x),50,'Etiqueta').toLowerCase()).filter(Boolean))].slice(0,20):[],
+  redactedFields:redactedFields(input,['title','summary','problem','observations','hypotheses','solution','tests','limitations']),
   verificationBlocked:!!input.verificationBlocked,verificationReason:text(input.verificationReason||'',500,'Motivo de verificación pendiente'),
   createdAt:stamp(),updatedAt:stamp(),revision:1,history:[{from:null,to:status,at:stamp(),note:'Lección creada'}]};
- await db.tx(['lessons'],o=>o.lessons.add(record));
+ await db.tx(['lessons'],async o=>{const rows=await o.lessons.all();checkCapacity(rows,projectId,MAX_LESSONS,MAX_PROJECT_RECORDS);await o.lessons.add(record)});
  return record;
 }
 export async function listLessons(projectId=null){
@@ -55,9 +72,11 @@ export async function createProposal(input={}){
   affectedFiles:Array.isArray(input.affectedFiles)?input.affectedFiles.slice(0,30).map(x=>text(x,300,'Archivo')):[],
   risks:text(input.risks||'',2000,'Riesgos'),tests:text(input.tests||'',2000,'Pruebas propuestas'),
   confidence:CONFIDENCE.has(input.confidence)?input.confidence:'low',
-  relatedLessons:Array.isArray(input.relatedLessons)?input.relatedLessons.slice(0,5).map(x=>({id:text(x.id,100,'Lección relacionada',true),title:text(x.title,120,'Título relacionado',true),scope:TYPES.has(x.scope)?x.scope:'project',status:LESSON_STATES.has(x.status)?x.status:'experimental',confidence:CONFIDENCE.has(x.confidence)?x.confidence:'low',limitations:text(x.limitations||'',1000,'Limitaciones relacionadas')})):[],status:'proposed',
+  relatedLessons:Array.isArray(input.relatedLessons)?input.relatedLessons.slice(0,5).map(x=>({id:text(x.id,100,'Lección relacionada',true),title:text(x.title,120,'Título relacionado',true),scope:TYPES.has(x.scope)?x.scope:'project',status:LESSON_STATES.has(x.status)?x.status:'experimental',confidence:CONFIDENCE.has(x.confidence)?x.confidence:'low',limitations:text(x.limitations||'',1000,'Limitaciones relacionadas')})):[],
+  historicalLessons:Array.isArray(input.historicalLessons)?input.historicalLessons.slice(0,5).map(x=>({id:text(x.id,100,'Lección histórica',true),title:text(x.title,120,'Título histórico',true),scope:TYPES.has(x.scope)?x.scope:'project',status:LESSON_STATES.has(x.status)?x.status:'failed',confidence:CONFIDENCE.has(x.confidence)?x.confidence:'low',limitations:text(x.limitations||'',1000,'Limitaciones históricas')})):[],
+  redactedFields:redactedFields(input,['title','problem','evidence','cause','alternatives','recommendation','risks','tests']),status:'proposed',
   approvalNote:'',createdAt:stamp(),updatedAt:stamp(),revision:1,history:[{from:null,to:'proposed',at:stamp(),note:'Propuesta creada'}]};
- await db.tx(['proposals'],o=>o.proposals.add(record));return record;
+ await db.tx(['proposals'],async o=>{const rows=await o.proposals.all();checkCapacity(rows,projectId,MAX_PROPOSALS,MAX_PROJECT_RECORDS);await o.proposals.add(record)});return record;
 }
 export async function listProposals(projectId){
  const all=await db.all('proposals');
@@ -91,12 +110,18 @@ export function guidanceForIssue(issue){
  const g=GUIDANCE[issue?.code]||{cause:'El analizador ha señalado un patrón que necesita revisión humana.',recommendation:'Inspeccionar el fragmento y su contexto antes de cambiar nada. Buscar documentación oficial y reproducir el comportamiento si es posible.',tests:'Repetir el análisis y ejecutar las pruebas relevantes del proyecto.'};
  return {...g,confidence:GUIDANCE[issue?.code]?'moderate':'low'};
 }
-export async function findRelevantLessons(projectId,issue={}){
+const rankLessons=async(projectId,issue={})=>{
  const path=String(issue.path||''),ext=(path.split('.').pop()||'').toLowerCase(),code=String(issue.code||'').toLowerCase();
  const rows=await listLessons(projectId);
- return rows.map(x=>{const tags=Array.isArray(x.tags)?x.tags:[],score=(code&&tags.includes(code)?3:0)+(ext&&tags.includes(ext)?2:0);
-  return{...x,_score:score}}).filter(x=>x._score>0).sort((a,b)=>b._score-a._score||b.updatedAt-a.updatedAt).slice(0,5)
-  .map(({_score,...x})=>({id:x.id,title:x.title,scope:x.scope,status:x.status,confidence:x.confidence,limitations:x.limitations,tests:x.tests,solution:x.solution}));
+ return rows.map(x=>{const tags=Array.isArray(x.tags)?x.tags:[],score=(code&&tags.includes(code)?3:0)+(ext&&tags.includes(ext)?2:0);return{...x,_score:score}})
+  .filter(x=>x._score>0).sort((a,b)=>b._score-a._score||b.updatedAt-a.updatedAt).slice(0,5);
+};
+const compactRelated=x=>({id:x.id,title:x.title,scope:x.scope,status:x.status,confidence:x.confidence,limitations:x.limitations,tests:x.tests,solution:x.solution});
+export async function findRelevantLessons(projectId,issue={}){
+ return(await rankLessons(projectId,issue)).filter(x=>!['failed','superseded'].includes(x.status)).map(compactRelated);
+}
+export async function findHistoricalLessons(projectId,issue={}){
+ return(await rankLessons(projectId,issue)).filter(x=>['failed','superseded'].includes(x.status)).map(compactRelated);
 }
 export async function ensureInitialLessons(){
  const key='RAPTOR-LEARN-001',existing=await db.all('lessons');if(existing.some(x=>x.sourceKey===key))return false;
@@ -115,12 +140,12 @@ export async function ensureInitialLessons(){
  return true;
 }
 export async function proposeFromIssue(projectId,versionId,issue){
- const g=guidanceForIssue(issue),related=await findRelevantLessons(projectId,issue),title='Revisar: '+String(issue?.code||'hallazgo').slice(0,120),problem=[issue?.path,issue?.line?'línea '+issue.line:null,issue?.detail||issue?.code].filter(Boolean).join(' · ');
+ const g=guidanceForIssue(issue),related=await findRelevantLessons(projectId,issue),historical=await findHistoricalLessons(projectId,issue),title='Revisar: '+String(issue?.code||'hallazgo').slice(0,120),problem=[issue?.path,issue?.line?'línea '+issue.line:null,issue?.detail||issue?.code].filter(Boolean).join(' · ');
  const previous=(await listProposals(projectId)).find(x=>x.sourceVersionId===versionId&&x.title===title&&x.problem===problem);
  if(previous)return previous;
  return createProposal({projectId,sourceVersionId:versionId,title,
   problem,
   evidence:'Hallazgo del analizador local. Es una señal para revisar, no una demostración de defecto.',
   cause:g.cause,recommendation:g.recommendation,tests:g.tests,confidence:g.confidence,
-  affectedFiles:issue?.path?[issue.path]:[],relatedLessons:related,risks:'La sugerencia es heurística. No aplicar cambios sin revisar el archivo y confirmar el contexto.'});
+  affectedFiles:issue?.path?[issue.path]:[],relatedLessons:related,historicalLessons:historical,risks:'La sugerencia es heurística. No aplicar cambios sin revisar el archivo y confirmar el contexto.'});
 }
