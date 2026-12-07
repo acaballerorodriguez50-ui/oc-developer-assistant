@@ -388,3 +388,9 @@ La candidata `candidate/v0.3.0-clean` está revisada y probada en los escenarios
 
 - **Revisión:** la validación de instantáneas dejó de usar `Promise.all` para calcular todas las huellas de árbol a la vez; ahora procesa una por una. El máximo de fechas de respaldo se calcula con reducción incremental.
 - **Pendiente:** medir tiempo y consumo en Galaxy A05 con un proyecto grande; CI no representa el rendimiento del teléfono.
+
+
+## Prueba de versiones huérfanas entre proyectos
+
+- **Añadida al autodiagnóstico:** se crea una instantánea cuyo ID parece pertenecer al proyecto A, pero cuyo campo `pid` apunta a un proyecto inexistente. El resumen de A debe contarla como inválida, no como versión válida.
+- **Estado:** incorporada; pendiente de ejecución en Chrome Android.
