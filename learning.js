@@ -39,6 +39,7 @@ export async function saveLesson(input={}){
  const sourceInput=input.source&&typeof input.source==='object'?input.source:{};
  const sourceType=SOURCE_TYPES.has(sourceInput.type)?sourceInput.type:(author==='user'?'manual':author==='raptor'?'patch-accept':author==='imported'?'import':'unknown');
  const source={type:sourceType,ref:text(sourceInput.ref||'',300,'Referencia de procedencia'),context:text(sourceInput.context||'',500,'Contexto de procedencia')};
+ if(status==='verified'&&input.verifiedBy==='raptor')throw Error('Raptor no ejecuta pruebas funcionales; no puede atribuirse la verificación a sí mismo');
  const verifiedBy=status==='verified'?(VERIFIERS.has(input.verifiedBy)&&input.verifiedBy!=='raptor'?input.verifiedBy:'user'):null;
  if(status==='verified'&&verifiedBy==='unknown')throw Error('Una lección nueva no puede verificarse sin indicar quién aportó la verificación');
  if(status==='verified'&&input.verificationBlocked)throw Error('Esta lección tiene una comprobación pendiente y no puede verificarse todavía');
