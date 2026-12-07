@@ -210,3 +210,10 @@ Aplicada en la rama candidata `candidate/v0.3.0-clean`, sin modificar `main`:
 - Se expuso el validador interno de metadatos para probarlo de forma aislada sin abrir IndexedDB.
 - Se añadieron ocho pruebas Node: instantánea válida, ID incoherente, proyecto incorrecto, huella de archivo inválida, ruta peligrosa, colisión por mayúsculas, huella de árbol incorrecta y compatibilidad de registros antiguos sin árbol.
 - **Caché:** actualizada a `oc-dev-0.3.0-r26`.
+
+
+## Ajuste de carga para dispositivos móviles
+
+- **Cambio:** la validación de instantáneas en resúmenes y estado de copias se realiza secuencialmente, evitando lanzar al mismo tiempo operaciones criptográficas para todo el historial. El cálculo de la fecha de cobertura usa una reducción incremental en lugar de expandir listas grandes como argumentos.
+- **Motivo:** reducir picos de trabajo y memoria en móviles de recursos limitados, manteniendo las mismas comprobaciones.
+- **Caché:** actualizada a `oc-dev-0.3.0-r27`.
