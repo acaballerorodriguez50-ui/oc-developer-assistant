@@ -21,12 +21,13 @@ const refresh=()=>pid?renderWork():renderHome();
 async function renderHome(newId){const my=++seq,ss=await V.summaries(),items=[];if(my!==seq)return;
  if(!ss.length){const d=D('div','card');d.append(D('h2','','Todavía no tienes ningún videojuego'),D('p','dato mut','Pulsa «Crear videojuego» para empezar. Después podrás añadir sus archivos y guardar versiones.'));items.push(d)}
  for(const s of ss){const bs=s.versions?await V.backupStatus(s.id):null;if(my!==seq)return;
-  const c=D('article','card'+(s.id===newId?' nuevo':'')),b=D('button','big primary','Abrir proyecto');b.setAttribute('aria-label','Abrir proyecto '+s.name);
-  c.append(D('h2','',s.name),D('p','dato',s.versions?`${nver(s.versions)} · ${narch(s.files)} en la última`:'Aún no tiene versiones'),
+  const c=D('article','card'+(s.id===newId?' nuevo':'')),b=D('button','big primary',s.invalidProject?'Proyecto no disponible':'Abrir proyecto');b.disabled=!!s.invalidProject;b.setAttribute('aria-label',s.invalidProject?'Proyecto con identificador inválido':'Abrir proyecto '+s.name);
+  c.append(D('h2','',s.invalidProject?'Proyecto con identificador dañado':s.name),D('p','dato',s.versions?`${nver(s.versions)} · ${narch(s.files)} en la última`:'Aún no tiene versiones'),
    D('p','dato',s.last?'Última actividad: '+when(s.last):s.created?'Creado: '+fmt(s.created)+' · sin actividad todavía':'Sin actividad todavía'));
+  if(s.invalidProject)c.append(D('p','dato warn','⚠ No se puede abrir este proyecto porque su identificador está dañado. No se ha modificado ni eliminado.'));
   if(s.invalidVersions)c.append(D('p','dato warn','⚠ '+s.invalidVersions+' registro(s) de versión dañados o incoherentes; no se cuentan como versiones válidas.'));
   if(bs){let label;if(!bs.verN)label='⚠ Sin copia de seguridad comprobada';else if(V.needsBackup(bs))label='⚠ Copia comprobada hasta la versión #'+bs.verN+'; la actual es la #'+bs.head+'. Falta una copia al día.';else if(bs.head===bs.verN)label='✔ Copia comprobada hasta la versión más reciente (#'+bs.verN+')';else label='Copia comprobada hasta la versión #'+bs.verN+'; hay cambios posteriores hasta la #'+bs.head+'.';c.append(D('p','dato mut',label));if(bs.invalid)c.append(D('p','dato warn','⚠ '+bs.invalid+' registro(s) de copia dañados o incoherentes fueron ignorados.'))}
-  c.append(b);c.onclick=safe(()=>openProject(s.id));items.push(c)}
+  c.append(b);if(!s.invalidProject)c.onclick=safe(()=>openProject(s.id));items.push(c)}
  $('cards').replaceChildren(...items);if(newId){const n=$('cards').querySelector('.nuevo');if(n)n.scrollIntoView({block:'center'})}}
 async function openProject(id,fromPop){if(busy)return out('Espera un momento: hay otra operación en curso.');
  busy=true;try{pid=id;++seq;out('');clearPatchReview();$('fileBrowser').hidden=true;$('fileList').replaceChildren();$('fileContent').textContent='Selecciona un archivo para consultarlo.';$('analysis').hidden=true;$('analysisOut').textContent='';$('patchFind').value='';$('patchReplace').value='';for(const e of['wname','wsum','wsum2','bk','ls'])$(e).replaceChildren(); // nada del proyecto anterior queda a la vista
