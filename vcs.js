@@ -12,7 +12,7 @@ export const dbName=()=>db.dbName();
 export const dbInstance=()=>db.instanceId();
 export async function newProject(name){name=String(name||'').trim().slice(0,60);if(!name)throw Error('Nombre vacío');const p={id:crypto.randomUUID(),name,created:Date.now(),seq:0};await db.tx(['projects'],o=>o.projects.put(p));await log('info','proyecto: '+name);return p}
 export const snaps=async pid=>(await db.tx(['snaps'],o=>o.snaps.byP(pid),'readonly')).sort((a,b)=>(Number.isSafeInteger(a?.n)?a.n:Number.MAX_SAFE_INTEGER)-(Number.isSafeInteger(b?.n)?b.n:Number.MAX_SAFE_INTEGER));
-async function inspectSnapshot(s,pid,allowLegacy=false){
+export async function inspectSnapshot(s,pid,allowLegacy=false){
  if(!s||typeof s!=='object'||s.pid!==pid||typeof pid!=='string'||!pid||!Number.isSafeInteger(s.n)||s.n<1||s.id!==pid+':'+s.n)return{ok:false,files:0,th:null};
  if(!own(s,'tree'))return allowLegacy?{ok:true,files:0,th:null,legacy:true}:{ok:false,files:0,th:null};
  const tree=s.tree;
