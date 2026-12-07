@@ -34,7 +34,7 @@ export async function saveLesson(input={}){
  const projectId=scope==='project'?text(input.projectId,100,'Proyecto',true):null;
  if(status==='verified'&&input.verificationBlocked)throw Error('Esta lección tiene una comprobación pendiente y no puede verificarse todavía');
  const testRun={executed:input.testRun?.executed===true,result:['passed','failed','not-run'].includes(input.testRun?.result)?input.testRun.result:'not-run',date:text(input.testRun?.date||'',40,'Fecha de pruebas'),environment:text(input.testRun?.environment||'',300,'Entorno de pruebas'),evidence:text(input.testRun?.evidence||'',500,'Evidencia de ejecución')};
- if(testRun.executed&&(!/^\\d{4}-\\d{2}-\\d{2}$/.test(testRun.date)||!testRun.environment||!testRun.evidence))throw Error('Una ejecución real necesita fecha, entorno y evidencia');
+ if(testRun.executed&&(!/^\d{4}-\d{2}-\d{2}$/.test(testRun.date)||!testRun.environment||!testRun.evidence))throw Error('Una ejecución real necesita fecha, entorno y evidencia');
  if(status==='verified'&&(!text(input.tests||'',3000,'Pruebas',true)||!text(input.observations||'',3000,'Observaciones',true)||!testRun.executed||testRun.result!=='passed'||!testRun.date||!testRun.environment||!testRun.evidence))throw Error('Para verificar hace falta registrar observaciones, pruebas ejecutadas y evidencia de que fueron superadas');
  if(status==='failed'&&!text(input.observations||input.tests||'',3000,'Evidencia del fallo',true))throw Error('Una lección fallida necesita describir qué ocurrió o qué prueba falló');
  const record={id:id(),scope,projectId,status,confidence,
