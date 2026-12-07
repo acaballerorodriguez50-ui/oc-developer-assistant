@@ -135,3 +135,7 @@ La primera observación se registra en [LESSON-001](lessons/LESSON-001-offline-o
 ## Segunda lección
 
 La auditoría conjunta y el método de revisión crítica entre asistentes se registran en [LESSON-002](lessons/LESSON-002-joint-technical-audit.md). Permanece experimental hasta resolver los hallazgos pendientes y ejecutar las pruebas descritas.
+
+## Tercera lección
+
+El contraste de seguridad, estados, privacidad y pruebas del aprendizaje se registra en [LESSON-003](lessons/LESSON-003-learning-security-and-test-audit.md). Documenta el código inspeccionado y separa las mejoras propuestas de las pruebas todavía pendientes; permanece experimental.
