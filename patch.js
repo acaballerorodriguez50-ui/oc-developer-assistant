@@ -49,7 +49,9 @@ export async function preparePatch(snapshot, baseFiles, proposal) {
       }
       const first = text.indexOf(operation.find);
       if (first < 0) throw Error('No se encontró el fragmento que se quería cambiar en: ' + path);
-      if (text.indexOf(operation.find, first + operation.find.length) >= 0) {
+      let occurrences = 0;
+      for (let at = first; at >= 0; at = text.indexOf(operation.find, at + 1)) occurrences++;
+      if (occurrences > 1) {
         throw Error('El fragmento aparece más de una vez; el cambio es ambiguo en: ' + path);
       }
       text = text.slice(0, first) + operation.replace + text.slice(first + operation.find.length);
