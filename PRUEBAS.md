@@ -325,3 +325,11 @@ Esta sección consolida los resultados posteriores a las entradas históricas an
 ### Separación de versiones
 
 La candidata `candidate/v0.3.0-clean` está revisada y probada en los escenarios enumerados, pero **no está publicada ni fusionada**. `main` y GitHub Pages permanecen en v0.2.1. No desplegar, fusionar ni sustituir producción sin autorización explícita del usuario.
+
+
+## Validación de integridad de instantáneas — 7 de diciembre de 2026
+
+- **GitHub Actions, ejecución 65:** comprobación de sintaxis JavaScript superada y batería Node superada: 24 pruebas, 0 fallidas.
+- **Cambio revisado:** `read` ahora rechaza metadatos de versión incoherentes, árboles no válidos, rutas peligrosas, colisiones y huellas mal formadas antes de leer los blobs.
+- **Pendiente en navegador Android:** ejecutar el autodiagnóstico actualizado, que ahora incluye pruebas de huella inválida y ruta peligrosa en el árbol de una instantánea.
+- **No comprobado:** recuperación con un blob realmente ausente mediante manipulación directa de IndexedDB, almacenamiento lleno real y apagado físico durante escritura.
