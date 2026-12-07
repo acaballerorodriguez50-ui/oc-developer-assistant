@@ -105,6 +105,7 @@ La rama de aprendizaje ya incorpora:
 - IndexedDB v3 con almacenes independientes `lessons` y `proposals`; la migración añade ambos sin borrar los almacenes anteriores.
 - Registro local de lecciones de proyecto o reutilizables, con estados, confianza, etiquetas, evidencias, pruebas, limitaciones y referencias.
 - Primera lección observada sobre pruebas offline añadida una sola vez al iniciar la aplicación; permanece experimental hasta comprobar una apertura en frío.
+- Segunda lección reutilizable sobre el fallo de validación de fechas detectado y corregido por CI; se registra como verificada dentro del alcance de las 48 pruebas automatizadas.
 - Comparación inicial de lecciones por etiquetas técnicas; solo consulta conocimiento reutilizable y el conocimiento del proyecto actual, nunca lecciones privadas de otros proyectos.
 - Promoción de una lección de proyecto a una copia reutilizable solo con confirmación explícita. La original permanece intacta y la copia vuelve a estado experimental (o conserva el fallo), con advertencia de que las pruebas pertenecen al proyecto de origen.
 - Lecciones fallidas o sustituidas se excluyen de las recomendaciones activas y aparecen, cuando coinciden, en un apartado histórico de advertencia.
@@ -142,3 +143,7 @@ La auditoría conjunta y el método de revisión crítica entre asistentes se re
 ## Tercera lección
 
 El contraste de seguridad, estados, privacidad y pruebas del aprendizaje se registra en [LESSON-003](lessons/LESSON-003-learning-security-and-test-audit.md). Documenta el código inspeccionado y separa las mejoras propuestas de las pruebas todavía pendientes; permanece experimental.
+
+## Cuarta lección
+
+El defecto de validación de fechas detectado por CI y la solución comprobada se registran en [LESSON-004](lessons/LESSON-004-ci-date-validation.md). Se incorpora como conocimiento reutilizable verificado dentro del alcance de la suite automatizada.
