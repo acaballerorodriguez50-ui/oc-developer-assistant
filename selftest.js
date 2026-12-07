@@ -251,9 +251,10 @@ export async function run(opts={}){const r=[],add=(n,s,d='')=>r.push([n,s,d]);
    const active=await saveLesson({scope:'reusable',title:'Eval activa',tags:['eval','js'],observations:'Caso observado',tests:'Prueba de confirmación',testRun:{executed:true,result:'passed',date:'2026-12-07',environment:'Chrome Android de prueba',evidence:'Informe de ejecución registrado en autodiagnóstico'},status:'verified'});
    const failed=await saveLesson({scope:'reusable',title:'Eval fallida',tags:['eval','js'],observations:'La solución no funcionó',status:'failed'});
    const superseded=await saveLesson({scope:'reusable',title:'Eval sustituida',tags:['eval','js'],observations:'Lección antigua',tests:'Prueba antigua',testRun:{executed:true,result:'passed',date:'2026-12-07',environment:'Chrome Android de prueba',evidence:'Informe de ejecución registrado en autodiagnóstico'},status:'verified'});
+   let noLink=false;try{await updateLessonState(failed.id,'superseded')}catch(e){noLink=/Lección sustituta/.test(e.message)}
    await updateLessonState(superseded.id,'superseded','',active.id);
    const current=await findRelevantLessons(LP,{code:'Eval',path:'src/app.js'}),history=await findHistoricalLessons(LP,{code:'Eval',path:'src/app.js'});
-   return current.length===1&&current[0].id===active.id&&history.some(x=>x.id===failed.id)&&history.some(x=>x.id===superseded.id)
+   return noLink&&current.length===1&&current[0].id===active.id&&history.some(x=>x.id===failed.id)&&history.some(x=>x.id===superseded.id)
   });
   await T('Aprendizaje: detecta y redacta secretos comunes antes de guardar',async()=>{
    const secret='ghp_abcdefghijklmnopqrstuvwxyz1234567890',LP=(await V.newProject('Redacción')).id;
