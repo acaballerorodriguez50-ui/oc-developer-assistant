@@ -18,7 +18,7 @@ El nuevo módulo de aprendizaje exige registrar fecha, entorno y evidencia cuand
 - Los datos de prueba contenían una fecha ISO válida, además de entorno y evidencia.
 - Se revisaron los logs y el código de la validación.
 - La validación se sustituyó por una comprobación de calendario: estructura de fecha, parseo y conversión de vuelta a ISO para rechazar fechas inexistentes.
-- La siguiente ejecución completa terminó con 48/48 pruebas superadas; la regresión posterior amplió la suite a 50/50.
+- La siguiente ejecución completa terminó con 48/48 pruebas superadas en la ejecución que originó esta lección; la regresión posterior alcanzó 50/50; la regresión posterior amplió la suite a 50/50.
 
 ## Causa
 
