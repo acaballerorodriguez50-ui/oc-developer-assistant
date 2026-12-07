@@ -88,3 +88,18 @@ Aplicada en la rama candidata `candidate/v0.3.0-clean`, sin modificar `main`:
 - Se añadieron pruebas al autodiagnóstico del navegador para verificar que preparar no modifica el original y que se rechazan huellas desactualizadas.
 - La interfaz actual es una herramienta de edición guiada por fragmentos exactos; todavía no genera propuestas por sí sola ni está conectada a un proveedor de IA.
 - Caché offline actualizada a `oc-dev-0.3.0-r10`.
+
+
+## Refuerzo de integridad tras auditoría de DeepSeek
+
+- `V.commit` acepta ahora una versión base esperada opcional. Comprueba el identificador de cabeza dentro de la misma transacción IndexedDB que crea la nueva versión; si otra pestaña avanzó el proyecto, aborta sin escribir.
+- La aceptación de parches usa esa comprobación atómica, además de la comprobación previa de interfaz.
+- La restauración protege tanto el punto de restauración previo como la creación de la versión restaurada con comprobaciones de cabeza encadenadas. Si aparece una escritura concurrente, la restauración aborta en lugar de sobrescribirla.
+- `preparePatch` cuenta coincidencias solapadas avanzando de un carácter en un carácter; rechaza el fragmento si aparece más de una vez, incluso solapado.
+- El botón Rechazar ya no afirma que canceló un cambio cuando hay una operación en curso.
+- La apertura de proyectos se serializa con las operaciones protegidas; la carga del selector de archivos comprueba proyecto y generación después de cada lectura asíncrona.
+- La verificación posterior compara el hash del árbol guardado con el árbol exacto de los archivos aprobados.
+- Nuevas pruebas: coincidencias solapadas, operaciones secuenciales, conservación de archivos no modificados y dos commits concurrentes con la misma cabeza (solo uno debe prosperar).
+- Caché offline actualizada a `oc-dev-0.3.0-r11`.
+- La revisión de `db.tx` no encontró evidencia de que se esperen tareas externas dentro de las transacciones de escritura: las esperas internas son solicitudes IndexedDB y el autodiagnóstico ya incluye una prueba de transacción que se cierra antes de tiempo. Se mantiene la prueba en navegador como comprobación necesaria.
+- Las rutas de parche corresponden a archivos ya existentes en el árbol verificado; `commit` valida colisiones de nombres mediante `checkCollisions`. No se encontró una vía para introducir un nombre alternativo Unicode o separador Windows a través de este editor.
