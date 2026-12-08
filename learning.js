@@ -137,12 +137,20 @@ export function guidanceForIssue(issue){
  return {...g,confidence:GUIDANCE[issue?.code]?'moderate':'low'};
 }
 const rankLessons=async(projectId,issue={})=>{
- const path=String(issue.path||''),ext=(path.split('.').pop()||'').toLowerCase(),code=String(issue.code||'').toLowerCase();
+ const path=String(issue.path||''),ext=(path.split('.').pop()||'').toLowerCase(),code=String(issue.code||'').trim().toLowerCase();
  const rows=await listLessons(projectId);
- return rows.map(x=>{const tags=Array.isArray(x.tags)?x.tags:[],score=(code&&tags.includes(code)?3:0)+(ext&&tags.includes(ext)?2:0);return{...x,_score:score}})
-  .filter(x=>x._score>0).sort((a,b)=>b._score-a._score||b.updatedAt-a.updatedAt);
+ return rows.map(x=>{
+  const tags=Array.isArray(x.tags)?x.tags:[],codeMatch=!!code&&tags.includes(code),extensionMatch=!!ext&&tags.includes(ext);
+  const matchReasons=[];
+  if(codeMatch)matchReasons.push('code:'+code);
+  if(extensionMatch)matchReasons.push('extension:'+ext);
+  return{...x,_score:(codeMatch?3:0)+(extensionMatch?2:0),_matchReasons:matchReasons};
+ })
+  // La extensión solo refuerza una coincidencia por código; nunca incorpora una lección por sí sola.
+  .filter(x=>x._matchReasons.some(reason=>reason.startsWith('code:')))
+  .sort((a,b)=>b._score-a._score||b.updatedAt-a.updatedAt);
 };
-const compactRelated=x=>({id:x.id,title:x.title,scope:x.scope,status:x.status,confidence:x.confidence,author:x.author||'unknown',source:x.source||{type:'unknown',ref:'',context:''},verifiedBy:x.verifiedBy||'unknown',limitations:x.limitations,tests:x.tests,solution:x.solution});
+const compactRelated=x=>({id:x.id,title:x.title,scope:x.scope,status:x.status,confidence:x.confidence,author:x.author||'unknown',source:x.source||{type:'unknown',ref:'',context:''},verifiedBy:x.verifiedBy||'unknown',limitations:x.limitations,tests:x.tests,solution:x.solution,matchReasons:[...(x._matchReasons||[])]});
 export async function findRelevantLessons(projectId,issue={}){
  return(await rankLessons(projectId,issue)).filter(x=>['experimental','verified'].includes(x.status)).slice(0,5).map(compactRelated);
 }
