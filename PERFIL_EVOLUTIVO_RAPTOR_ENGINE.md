@@ -25,7 +25,7 @@ Los siete atributos son parte de la identidad conceptual y de la futura represen
 |---|---|---|
 | INT — Inteligencia | Análisis, relaciones, razonamiento y resolución de problemas | Sin métrica válida definida |
 | PER — Percepción | Observación, detección de anomalías y patrones | Analizador inicial; falta benchmark |
-| MEM — Memoria | Conservar, organizar, recuperar y relacionar conocimiento | Registro existente; recuperación contextual sin benchmark |
+| MEM — Memoria | Conservar, organizar, recuperar y relacionar conocimiento | Registro existente; ranking contextual léxico; benchmark sintético de contexto y Unicode; no equivale a comprensión semántica |
 | ING — Ingeniería | Diseñar soluciones y construir o modificar sistemas | Preparación Patch e integridad; falta verificación funcional general |
 | ADA — Adaptabilidad | Reconocer capacidades y límites del entorno y ajustar estrategias | Sin medición central y comparativa |
 | INTG — Integridad | Proteger datos, consistencia, trazabilidad y fiabilidad | Algunas pruebas automatizadas disponibles; falta cobertura física completa |
@@ -194,4 +194,4 @@ Etapas previstas:
 
 Documento de alcance: docs/ANALISIS_REMOTO_PROYECTOS.md.
 
-**Estado:** dirección aprobada; auditoría estática ARP-0 completada, cierre integral pendiente; contrato ARP-1 documentado; ARP aún no está implementado ni probado en red/Android. No modifica main, no autoriza merge ni despliegue.
+**Estado:** dirección aprobada; auditoría estática ARP-0 completada, cierre integral pendiente; contrato ARP-1 documentado; existe un prototipo aislado de lectura pública GitHub en la rama experimental, con pruebas automatizadas aún pendientes de una ejecución integral verde. No se ha verificado CORS, transferencia, memoria ni rendimiento en Android. No modifica main, no autoriza merge ni despliegue.
