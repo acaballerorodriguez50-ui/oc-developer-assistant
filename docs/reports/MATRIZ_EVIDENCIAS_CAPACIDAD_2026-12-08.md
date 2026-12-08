@@ -212,3 +212,34 @@ Se añadieron dos escenarios controlados a `tests/learning-benchmark.test.js`:
 **Qué no demuestra:** no mide la frecuencia de esos errores en proyectos reales, no establece que dos lecciones sean realmente aplicables entre sí y no prueba que una mejora semántica concreta sea superior. Los casos son fixtures sintéticos creados para fijar el comportamiento observado.
 
 **Decisión:** no se modificó `learning.js`. Esta fase termina con una línea base ampliada. El siguiente paso técnico, si se autoriza, será diseñar una estrategia pequeña de recuperación contextual que use los campos que ya existen (problema, observaciones, hipótesis, solución, limitaciones, procedencia y etiquetas), sin crear otro motor de memoria ni añadir campos duplicados. Antes de implementarla se comparará contra estos mismos casos y se vigilarán falsos positivos y regresiones.
+
+
+## 9. MEM — Misión 1: excluir coincidencias basadas solo en extensión
+
+Se implementó una primera corrección acotada en `learning.js`:
+
+- Una lección solo entra al ranking si coincide su etiqueta con el código del hallazgo.
+- La extensión puede reforzar el orden de una lección ya admitida, pero nunca incorporarla por sí sola.
+- Los resultados de `findRelevantLessons()` y `findHistoricalLessons()` incluyen `matchReasons`, con las coincidencias de código y extensión que explican el ranking.
+- Se conserva el filtro existente de `listLessons(projectId)`: conocimiento privado del proyecto actual y conocimiento reutilizable; no se crea un filtro duplicado.
+- No se añadieron campos persistidos ni se modificaron estados, registros históricos, UI o esquema de IndexedDB.
+
+**Pruebas añadidas/actualizadas:** el benchmark MEM ahora verifica que:
+- los tres distractores por extensión sola quedan excluidos;
+- las tres lecciones relevantes siguen recuperándose;
+- cada resultado expone razones de coincidencia;
+- una consulta sin código no recomienda por extensión;
+- las lecciones privadas de otros proyectos siguen excluidas y las reutilizables siguen disponibles;
+- continúan funcionando los escenarios de versión, recuperación léxica y estados históricos ya documentados.
+
+**Evidencia de CI:** la primera ejecución posterior a la modificación detectó una expectativa antigua del benchmark de contexto que todavía esperaba que la extensión sola introdujera candidatos. Se actualizó esa expectativa para reflejar el comportamiento nuevo. La ejecución siguiente fue GitHub Actions run [48123945075](https://github.com/acaballerorodriguez50-ui/oc-developer-assistant/actions/runs/48123945075), ejecución #411, asociada al commit `c61294981fb5ed142624429cd0eb797466382980`: completada con éxito. Comprobación de sintaxis superada y **88 pruebas pasadas, 0 fallidas**.
+
+**Resultado del conjunto sintético inicial:** 3 verdaderos positivos, 0 falsos positivos por extensión sola; precisión observada 1,0 y recall observado 1,0 en esos tres casos. Esto mejora la línea base sintética anterior (precisión 0,5; recall 1,0).
+
+**Qué demuestra:** el nuevo filtro elimina los falsos positivos concretos que el benchmark había identificado, conserva los tres casos relevantes de ese pequeño conjunto y mantiene el aislamiento de proyecto, el acceso a conocimiento reutilizable y la separación de estados.
+
+**Qué no demuestra:** no mide rendimiento real general, no resuelve equivalencias semánticas, no filtra versiones, no evalúa causa raíz ni aplicabilidad de una solución. La exigencia de etiqueta de código puede dejar fuera lecciones útiles cuando el hallazgo llega sin código coincidente o usa otra etiqueta. La extensión no basta para recuperar una lección, y una coincidencia de código sigue significando «candidata relacionada», no «solución aplicable».
+
+**Cambios de código y pruebas:** commit de código `eb7fb2614971776a9170ee11710c7f7ecc892e15`; benchmark y pruebas actualizados en `4a40476d433b5af2f83402ee0de77b2f3762841e` y `c61294981fb5ed142624429cd0eb797466382980`.
+
+**Estado:** Misión 1 superada en CI. No se modificó `main`, no se hizo merge ni despliegue. La siguiente misión debe diseñar y probar coincidencias contextuales adicionales sin debilitar el filtro que acaba de aprobarse.
