@@ -69,11 +69,9 @@ Si el árbol está truncado, la cobertura global se marcará como incompleta aun
 
 La razón de ARP es ahorrar transferencia y evitar la descarga completa. Por eso el prototipo no se considerará exitoso solo porque lea archivos.
 
-Se compararán, para el mismo commit:
-1. bytes de cuerpos HTTP de la ruta selectiva: resolución del commit + árbol + tres blobs;
-2. bytes del cuerpo del ZIP completo de ese mismo commit.
+Se compararán, para el mismo commit, los encabezados `Content-Length` expuestos por Fetch para la resolución del commit, el árbol, los tres blobs y el ZIP completo. Se sumarán los Content-Length de las respuestas selectivas y se compararán con el Content-Length del ZIP obtenido mediante HEAD. Así se evita comparar cuerpos ya descomprimidos por Fetch con el tamaño comprimido del ZIP.
 
-Se anotarán por separado bytes de metadatos, blobs y ZIP. Los encabezados HTTP, TLS y tráfico interno del navegador no siempre son observables desde JavaScript; por tanto, esta métrica es una comparación de cuerpos de respuesta, no una medición completa del tráfico de red.
+Por separado, se anotará `arrayBuffer().byteLength` como tamaño del cuerpo decodificado que pasó por memoria. Si cualquier respuesta no expone Content-Length, el ahorro comparable quedará como «no medido»; no se sustituirá por el tamaño decodificado ni por una estimación.
 
 **Objetivo experimental propuesto:** al menos 80 % menos bytes de respuesta para la ruta selectiva. Es un umbral de evaluación, no un resultado demostrado. Si el ZIP no puede medirse desde el navegador por CORS, el ahorro queda sin demostrar y no se sustituirá por una estimación.
 
