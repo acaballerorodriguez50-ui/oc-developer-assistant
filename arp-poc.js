@@ -73,9 +73,9 @@ $('analyze').addEventListener('click',async()=>{
    'Analizados: '+c.analyzed+'\n'+
    'Omitidos: '+c.skipped+'\n'+
    'Inaccesibles: '+c.inaccessible+'\n'+
-   'Bytes metadatos: '+formatBytes(c.bytes.metadata)+'\n'+
-   'Bytes blobs: '+formatBytes(c.bytes.blobs)+'\n'+
-   'Bytes totales de cuerpos HTTP: '+formatBytes(c.bytes.total)+'\n'+
+   'Bytes de metadatos (cuerpo decodificado): '+formatBytes(c.bytes.metadataBody)+'\n'+
+   'Bytes de blobs (cuerpo decodificado): '+formatBytes(c.bytes.blobBody)+'\n'+
+   'Content-Length acumulado comparable: '+(c.bytes.contentLengthTotal===null?'no expuesto por CORS/origen':formatBytes(c.bytes.contentLengthTotal))+'\n'+
    'Cobertura: solo archivos seleccionados; no representa el repositorio completo.'
   );
   const issues=result.report.issues.length
@@ -98,10 +98,10 @@ $('zipHead').addEventListener('click',async()=>{
    let comparison='ZIP completo (Content-Length): '+formatBytes(baseline.contentLength)+
     '\nLa medición usa HEAD; el cuerpo del ZIP no se descargó.';
    if(lastAnalysis){
-    const selective=lastAnalysis.coverage.bytes.total;
+    const selective=lastAnalysis.coverage.bytes.contentLengthTotal;
     const saved=baseline.contentLength>0?(1-selective/baseline.contentLength)*100:null;
-    comparison+='\nLectura selectiva: '+formatBytes(selective)+
-     '\nAhorro estimado por longitud de cuerpos: '+(saved===null?'no calculable':saved.toFixed(1)+' %')+
+    comparison+='\nLectura selectiva (Content-Length): '+(selective===null?'no medible':formatBytes(selective))+
+     '\nAhorro estimado por Content-Length: '+(saved===null?'no calculable':saved.toFixed(1)+' %')+
      '\nObjetivo experimental: 80 % o más.';
    }else comparison+='\nEjecuta primero la lectura selectiva para comparar.';
    setStatus(comparison);
