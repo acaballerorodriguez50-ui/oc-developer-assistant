@@ -194,4 +194,4 @@ Etapas previstas:
 
 Documento de alcance: docs/ANALISIS_REMOTO_PROYECTOS.md.
 
-**Estado:** dirección aprobada; auditoría estática ARP-0 completada, cierre integral pendiente; contrato ARP-1 documentado; existe un prototipo aislado de lectura pública GitHub en la rama experimental, con pruebas automatizadas aún pendientes de una ejecución integral verde. No se ha verificado CORS, transferencia, memoria ni rendimiento en Android. No modifica main, no autoriza merge ni despliegue.
+**Estado:** dirección aprobada; auditoría estática ARP-0 completada, cierre integral pendiente; contrato ARP-1 documentado; existe un prototipo aislado de lectura pública GitHub en la rama experimental, con 101/101 pruebas automatizadas superadas en GitHub Actions #459. La prueba usa respuestas simuladas; no se ha verificado CORS, transferencia, memoria ni rendimiento en Android. No modifica main, no autoriza merge ni despliegue.
