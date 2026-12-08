@@ -51,10 +51,11 @@ test('ARP-1 lee solo el blob seleccionado y comprueba el Git blob SHA antes del 
   if(url===baseUrl+'/git/blobs/'+entry.sha)return response(blobBody(source));
   throw new Error('No debía solicitarse: '+url);
  };
+ const other=file('src/other.js','const other=true;');
  const manifest={
   format:'arp-github-manifest-v1',provider:'github',owner,repo,requestedRef:'main',
   commitSha,treeSha,treeTruncated:false,clientLimited:false,inventoryComplete:true,
-  metadataBytes:120,files:[{...entry,blobSha:entry.sha,status:'inventoried',reason:null}]
+  metadataBytes:120,files:[{...entry,blobSha:entry.sha,status:'inventoried',reason:null},{...other,blobSha:other.sha,status:'inventoried',reason:null}]
  };
  const result=await analyzeGitHubSelection(manifest,['src/app.js'],{fetchImpl});
  assert.equal(calls.length,1);
@@ -64,6 +65,8 @@ test('ARP-1 lee solo el blob seleccionado y comprueba el Git blob SHA antes del 
  assert.ok(result.report.issues.some(x=>x.code==='Eval'));
  assert.ok(result.report.limitations.some(x=>x.includes('Análisis remoto parcial')));
  assert.equal(result.coverage.files[0].status,'analyzed');
+ assert.equal(result.coverage.files[1].status,'inventoried');
+ assert.equal(result.coverage.files[1].reason,'not-selected');
 });
 
 test('ARP-1 no solicita archivos mayores de 1 MiB y explica la omisión',async()=>{
