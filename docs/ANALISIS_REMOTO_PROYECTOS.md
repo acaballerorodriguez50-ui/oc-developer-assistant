@@ -132,3 +132,18 @@ Una prueba superada en GitHub Actions no demostrará automáticamente que funcio
 - No hay implementación de ARP todavía.
 - No se modifica `main`, no se fusiona ni se despliega.
 - La capacidad de operaciones remotas en tiempo real queda condicionada a lo que soporte cada origen y a los permisos concedidos.
+
+## 11. Resultado de ARP-0 — auditoría estática
+
+La auditoría inicial está documentada en [AUDITORIA_VIABILIDAD_ARP_2026-12-08.md](reports/AUDITORIA_VIABILIDAD_ARP_2026-12-08.md).
+
+**Hallazgos principales:**
+- La interfaz actual carga archivos locales completos mediante ArrayBuffer; la importación ZIP también lee el paquete completo.
+- VCS lee y materializa todos los blobs de una instantánea; commit recibe el conjunto completo de archivos.
+- ZIP actual exige el paquete completo en memoria, crea copias de cada contenido y solo admite un subconjunto de ZIP (sin compresión, ZIP64 ni cifrado).
+- El analizador recibe un objeto de archivos ya cargado y omite el análisis textual de archivos mayores de 1 MiB.
+- El Service Worker solo administra recursos de la PWA; no es un proxy remoto genérico.
+
+**Dictamen:** ARP es viable por etapas, pero todavía no está implementado. Se recomienda separar la prueba de repositorio con API estructurada de la prueba de paquete HTTP Range. El primer prototipo será de solo lectura, con commit fijo y archivos selectivos; la prueba HTTP medirá si el origen permite rangos y reanudación.
+
+**Estado:** ARP-0 completada mediante inspección estática. No se realizaron pruebas de red, consumo de memoria ni rendimiento físico Android. ARP-1 no ha comenzado.
