@@ -190,8 +190,8 @@ Etapas previstas:
 
 **Reutilización a investigar:** inventario/explorador, analizador, VCS/CAS, checkpoints, ZIP y Learning Engine. El ZIP actual requiere el paquete completo en memoria para la función unzip(); por tanto, no debe presentarse como lector remoto por rangos.
 
-**Misión ARP-0:** auditoría de viabilidad y diseño de prueba completados mediante inspección estática. Los hallazgos están registrados en docs/reports/AUDITORIA_VIABILIDAD_ARP_2026-12-08.md. La siguiente etapa propuesta es ARP-1, un prototipo de inventario remoto de solo lectura.
+**ARP-0:** inspección estática completada, pero cierre integral pendiente: faltaban fixture con commit fijo, comparación cuantificada con ZIP y pruebas de red/memoria Android. Se documentó esa limitación y el contrato de prueba en docs/ARP1_CONTRATO_Y_PLAN_DE_PRUEBA.md. ARP-1 será un prototipo público, de solo lectura, sin tokens ni VCS parcial.
 
 Documento de alcance: docs/ANALISIS_REMOTO_PROYECTOS.md.
 
-**Estado:** dirección aprobada; ARP-0 completada; ARP aún no está implementado ni probado en red. No modifica main, no autoriza merge ni despliegue.
+**Estado:** dirección aprobada; auditoría estática ARP-0 completada, cierre integral pendiente; contrato ARP-1 documentado; ARP aún no está implementado ni probado en red/Android. No modifica main, no autoriza merge ni despliegue.
