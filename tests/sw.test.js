@@ -241,6 +241,6 @@ test('la protección del aprendizaje conserva el contrato con learning-ui.js',()
 
 
 test('el autodiagnóstico explica que la comprobación aplazada debe repetirse manualmente',()=>{
-  assert.match(selftestSource,/Hay una instalación o actualización pendiente; esta comprobación no se hizo\\. Vuelve a ejecutar el autodiagnóstico cuando termine\\./);
-  assert.doesNotMatch(selftestSource,/la comprobación de cachés antiguas se repetirá cuando termine/);
+  assert.ok(selftestSource.includes('Hay una instalación o actualización pendiente; esta comprobación no se hizo. Vuelve a ejecutar el autodiagnóstico cuando termine.'));
+  assert.ok(!selftestSource.includes('la comprobación de cachés antiguas se repetirá cuando termine'));
 });
