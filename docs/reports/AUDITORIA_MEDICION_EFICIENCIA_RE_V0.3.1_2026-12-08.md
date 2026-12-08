@@ -145,3 +145,29 @@ La diferencia demuestra que las muestras actuales son demasiado cortas para trat
 ### Ajuste decidido para el benchmark
 
 Antes de utilizar los números para escoger una optimización, el arnés se ampliará para ejecutar varias operaciones dentro de cada muestra cronometrada y reportar el tiempo medio por operación, manteniendo los mismos datos y aserciones. Se conservarán los valores anteriores como primera observación histórica, pero no se usarán para afirmar velocidad relativa ni para elegir un cuello de botella.
+
+
+## 10. Tres ejecuciones con el arnés mejorado
+
+Se ejecutó el mismo commit `d8e6e5e` tres veces (ejecución inicial y dos repeticiones del job #485). Cada prueba mide diez operaciones por muestra, después de un calentamiento. Las tres ejecuciones usaron Node v22.23.5, Linux x64, las mismas fixtures y el mismo código.
+
+| ID | Mediana ejecución 1 | Repetición 1 | Repetición 2 | Rango entre medianas |
+|---|---:|---:|---:|---:|
+| EFF-01 | 1,798 ms | 1,753 ms | 1,318 ms | 1,318–1,798 ms |
+| EFF-02 | 10,951 ms | 14,224 ms | 8,895 ms | 8,895–14,224 ms |
+| EFF-03 | 2,288 ms | 1,913 ms | 1,502 ms | 1,502–2,288 ms |
+| EFF-04 | 0,176 ms | 0,160 ms | 0,103 ms | 0,103–0,176 ms |
+| EFF-05 | 0,787 ms | 0,812 ms | 0,629 ms | 0,629–0,812 ms |
+| EFF-06 | 1,517 ms | 1,356 ms | 1,188 ms | 1,188–1,517 ms |
+
+Las tres ejecuciones pasaron **107/107 pruebas**, con 0 fallos y 0 omitidas. Duración de suite reportada por Node: 1.204,51 ms; 1.257,47 ms; y 970,68 ms, respectivamente.
+
+### Lectura de los resultados
+
+- La ampliación a diez operaciones por muestra redujo el ruido de medición en tareas cortas, aunque los valores todavía cambian entre ejecuciones.
+- EFF-02 (VCS commit + read) mantiene el tiempo más alto de las seis tareas y también la mayor variación absoluta. Merece una investigación más profunda, pero todavía no se puede llamar cuello de botella general ni justificar una optimización.
+- EFF-01, EFF-03, EFF-04, EFF-05 y EFF-06 muestran rangos más estrechos, aunque siguen sujetos a variación del runner.
+- No se debe comparar estas cifras con la primera versión del benchmark de una sola operación por muestra como si fueran una mejora: cambió el método de medición.
+- No hay baseline de Android, ni memoria máxima, consumo energético, latencia de interfaz o tareas completas de usuario.
+
+**Conclusión provisional:** el benchmark ya permite comparar operaciones sintéticas con mejor resolución. Antes de optimizar VCS, el siguiente paso correcto es inspeccionar el camino medido, separar commit y read en dos pruebas distintas y comprobar que la fixture representa el coste que interesa. Si se añade esa separación, deberá mantenerse la prueba combinada como referencia de extremo a extremo.
