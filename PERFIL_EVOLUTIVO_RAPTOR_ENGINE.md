@@ -139,18 +139,11 @@ La interfaz visual se implementará después de consolidar un perfil de capacida
 
 ## 9. Primera línea de trabajo
 
-**Misión en curso:** inventariar las evidencias de capacidad que ya existen y determinar qué permiten afirmar.
+**Auditoría inicial:** completada documentalmente sobre una referencia anterior. Se inspeccionaron Learning Engine, analizador, Patch y pruebas; se identificaron límites y oportunidades sin crear módulos, tablas ni campos nuevos.
 
-Orden:
-1. auditar Learning Engine, analizador, Patch y pruebas;
-2. relacionar cada prueba con la capacidad que realmente respalda;
-3. separar CI automatizada de pruebas físicas;
-4. identificar capacidades parciales, no medidas y limitaciones;
-5. elegir una mejora pequeña que aporte valor y pueda verificarse;
-6. implementar en rama aislada solo cuando el diseño esté justificado;
-7. registrar resultados y evaluar si hubo mejora demostrada.
+**Estado actual:** la referencia de evaluación `84b5d8f9f4d4120380161ec98c897fca1fbc56d3` pasó CI #519 con 111/111 pruebas. El benchmark PER inicial también aparece ejecutado y superado en CI #523. La actualización de evidencias está en `docs/reports/ACTUALIZACION_EVIDENCIAS_PERFIL_RE_2026-12-08.md`.
 
-La auditoría inicial está documentada en `docs/reports/AUDITORIA_PERFIL_CAPACIDADES_2026-12-08.md`. No creó módulos, tablas ni campos nuevos.
+**Pendiente:** evaluar RE en una misión sobre un proyecto externo con snapshot y criterios fijados antes de la ejecución. Aegis está pausado por indicación del propietario; no se registra como misión iniciada.
 
 ## 10. Límites técnicos presentes
 
@@ -161,7 +154,7 @@ La auditoría inicial está documentada en `docs/reports/AUDITORIA_PERFIL_CAPACI
 - La autonomía determinista puede avanzar sin un LLM, pero no debe confundirse con razonamiento generativo avanzado.
 - La ejecución de código externo requeriría aislamiento real, permisos y controles específicos.
 - La conectividad y recursos del teléfono del usuario son restricciones reales de diseño.
-- La suite automatizada de la referencia auditada superó 82/82 pruebas en GitHub Actions; esto no certifica el comportamiento físico en Android ni la capacidad general de RE.
+- La auditoría original correspondía a una referencia anterior cuya suite registró 82/82. La referencia de evaluación posterior `84b5d8f9f4d4120380161ec98c897fca1fbc56d3` superó 111/111 en CI #519; la rama documental posterior también superó 111/111 en CI #523. El benchmark PER está incluido en #523. Estos resultados no certifican el comportamiento físico en Android ni la capacidad general de RE.
 
 ## 11. Estado de seguridad y trabajo
 
