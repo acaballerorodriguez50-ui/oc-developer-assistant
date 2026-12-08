@@ -35,20 +35,20 @@ const median=values=>{
  const sorted=[...values].sort((a,b)=>a-b);
  return sorted[Math.floor(sorted.length/2)];
 };
-const measure=async(fn,rounds=5)=>{
+const measure=async(fn,rounds=5,operationsPerSample=10)=>{
  await fn(); // calentamiento fuera de la muestra
  const samples=[];
  let result;
  for(let i=0;i<rounds;i++){
   const start=performance.now();
-  result=await fn();
-  samples.push(performance.now()-start);
+  for(let j=0;j<operationsPerSample;j++)result=await fn();
+  samples.push((performance.now()-start)/operationsPerSample);
  }
- return{medianMs:Number(median(samples).toFixed(3)),minMs:Number(Math.min(...samples).toFixed(3)),maxMs:Number(Math.max(...samples).toFixed(3)),samplesMs:samples.map(x=>Number(x.toFixed(3))),result};
+ return{medianMs:Number(median(samples).toFixed(3)),minMs:Number(Math.min(...samples).toFixed(3)),maxMs:Number(Math.max(...samples).toFixed(3)),samplesMs:samples.map(x=>Number(x.toFixed(3))),operationsPerSample,result};
 };
 const record=(id,fixture,data,measurement)=>console.log('EFFICIENCY_BENCHMARK '+JSON.stringify({
  id,fixture,environment:{node:process.version,platform:process.platform,arch:process.arch},
- ...data,medianMs:measurement.medianMs,minMs:measurement.minMs,maxMs:measurement.maxMs,samplesMs:measurement.samplesMs
+ ...data,operationsPerSample:measurement.operationsPerSample,medianMs:measurement.medianMs,minMs:measurement.minMs,maxMs:measurement.maxMs,samplesMs:measurement.samplesMs
 }));
 
 test('EFF-01 benchmark informativo: análisis estático de fixture fija',async()=>{
@@ -71,7 +71,7 @@ test('EFF-02 benchmark informativo: commit y lectura verificada de snapshot',asy
   for(const path of Object.keys(files))assert.equal(await sha(actual[path]),await sha(files[path]));
   return saved;
  });
- assert.equal(result.result.n,6);
+ assert.equal(result.result.n,51);
  record('EFF-02','24 archivos JS × 4 KiB',{files:24,totalBytes:Object.values(files).reduce((n,b)=>n+b.length,0),rounds:5},result);
 });
 
