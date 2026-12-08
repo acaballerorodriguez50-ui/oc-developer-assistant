@@ -297,3 +297,41 @@ La revisión de Misión 2 detectó que la expresión de normalización contenía
 **Qué no demuestra:** calidad semántica general, precisión en proyectos reales, rendimiento Android ni aplicabilidad de soluciones. El algoritmo sigue siendo un solapamiento léxico sencillo.
 
 **Estado:** corrección y prueba automatizada superadas en CI. Revisión independiente de Claude todavía pendiente; no se ha hecho merge ni despliegue.
+
+
+## 12. MEM — preservación de letras Unicode distintivas
+
+La revisión independiente señaló que eliminar todas las marcas combinantes convertía también letras distintas: `ñ` en `n`, `ü` en `u` y `ç` en `c`. Se corrigió el tokenizador léxico sin alterar la comparación exacta de las etiquetas de código.
+
+**Cambio aplicado en `learning.js`:**
+- Durante NFD se protegen temporalmente las secuencias `n + tilde`, `u + diéresis` y `c + cedilla`.
+- Se eliminan las marcas de acento restantes y se restauran las tres letras distintivas.
+- El tokenizador acepta ahora `ñ`, `ü` y `ç` como letras.
+- La coincidencia de etiquetas/códigos sigue siendo exacta; no se pliega `señal` a `senal`.
+
+**Prueba añadida en `tests/learning-benchmark.test.js`:**
+- Vocales acentuadas/no acentuadas, incluyendo mayúsculas.
+- Coincidencia positiva y negativa para `ñ/n`, `ü/u` y `ç/c`.
+- Equivalencia entre una palabra NFC y la misma palabra expresada en NFD.
+- Etiquetas de código con eñe no coinciden con una etiqueta sin eñe.
+
+**Evidencia parcial:** GitHub Actions ejecución #439, run [48133926229](https://github.com/acaballerorodriguez50-ui/oc-developer-assistant/actions/runs/48133926229), ejecutó el benchmark Unicode y lo marcó como aprobado. En esa ejecución la suite completa terminó con **100/101 pruebas**: el único fallo pertenecía a una prueba ARP cuyo fixture usaba `sha` en lugar del campo de manifiesto `blobSha`. La comprobación de sintaxis sí terminó correctamente. Ese fallo se corrigió después en los fixtures ARP; todavía debe obtenerse una ejecución completa satisfactoria sobre el estado actualizado.
+
+**Qué demuestra:** los casos sintéticos de normalización y preservación de letras distintivas pasan en Node 22/GitHub Actions.  
+**Qué no demuestra:** calidad lingüística universal, equivalencias de todos los idiomas, rendimiento Android ni precisión de recuperación en proyectos reales.
+
+**Estado:** corrección de MEM y su prueba específica superadas en la ejecución #439; suite integral pendiente de repetición después de corregir el fixture ARP. No se modificó `main`, no hubo merge ni despliegue.
+
+## 13. ARP-1 — prototipo de solo lectura
+
+Se creó un prototipo aislado, no integrado en la navegación principal de Raptor:
+- `arp-github.js`: inventario de repositorio público por API, resolución de commit fijo, lectura de blobs seleccionados, comprobación Git blob SHA y cobertura explícita.
+- `arp-poc.html` / `arp-poc.js`: página experimental para probar inventario, selección de hasta tres archivos, análisis parcial y medición ZIP mediante HEAD sin descargar el cuerpo.
+- `tests/arp-github.test.js`: pruebas automatizadas con respuestas simuladas.
+- `package.json`: incorpora comprobación de sintaxis del adaptador.
+
+**Límites implementados:** solo GET a API pública, sin tokens, sin persistencia de contenido, sin VCS, sin escritura remota, sin ejecución, máximo tres archivos y 1 MiB por archivo. Si CORS o la API bloquean la lectura, la operación informa el fallo; no cambia silenciosamente a descarga completa.
+
+**Evidencia parcial:** en CI #439 pasaron las comprobaciones de sintaxis y seis pruebas ARP salvo una prueba de lectura que reveló un fixture incoherente (usaba `sha` en vez de `blobSha`). Se corrigieron los fixtures y se añadió una comprobación de que los archivos no seleccionados permanecen inventariados con motivo `not-selected`. No se ha obtenido todavía un resultado CI completo posterior a esas correcciones.
+
+**No demostrado:** CORS real desde el navegador Android, límites de la API en el dispositivo, medición ZIP accesible, ahorro de transferencia, consumo de memoria y rendimiento en Galaxy A05. ARP-1 permanece como prototipo experimental, no como capacidad lista para uso real.
