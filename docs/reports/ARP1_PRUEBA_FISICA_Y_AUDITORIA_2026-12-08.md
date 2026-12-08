@@ -74,7 +74,7 @@ Commits:
 - Código: `e12dc5064ed20aa1a3dd452966c242d81206b110`.
 - Prueba: `fcba3275dc86ba7ea90af0ce9684d8baa0ca93b4`.
 
-**Estado de validación de esta corrección:** el código y la prueba están guardados en la rama; la ejecución CI asociada todavía debe confirmarse. No atribuirle aprobación automatizada hasta verificar esa ejecución.
+**Estado de validación de esta corrección:** el código y la prueba están guardados en la rama; la CI #469 (run 48139138715) completó correctamente: comprobación de sintaxis y 101/101 pruebas, 0 fallidas y 0 omitidas.
 
 ### Límites observados que se conservan
 
