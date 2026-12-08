@@ -335,3 +335,6 @@ Se creó un prototipo aislado, no integrado en la navegación principal de Rapto
 **Evidencia parcial:** en CI #439 pasaron las comprobaciones de sintaxis y seis pruebas ARP salvo una prueba de lectura que reveló un fixture incoherente (usaba `sha` en vez de `blobSha`). Se corrigieron los fixtures y se añadió una comprobación de que los archivos no seleccionados permanecen inventariados con motivo `not-selected`. No se ha obtenido todavía un resultado CI completo posterior a esas correcciones.
 
 **No demostrado:** CORS real desde el navegador Android, límites de la API en el dispositivo, medición ZIP accesible, ahorro de transferencia, consumo de memoria y rendimiento en Galaxy A05. ARP-1 permanece como prototipo experimental, no como capacidad lista para uso real.
+
+
+**Actualización posterior a #439:** se simplificó el tokenizador para preservar `ñ`, `ü` y `ç` sustituyendo las secuencias descompuestas por sus letras precompuestas antes de retirar las demás marcas combinantes; así se evitan colisiones con caracteres de uso privado. También se amplió ARP para distinguir tamaño de cuerpo decodificado y Content-Length comparable. Estos cambios posteriores no están cubiertos por la ejecución #439. La evidencia CI final sigue pendiente.
