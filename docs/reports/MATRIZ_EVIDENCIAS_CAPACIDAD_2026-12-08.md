@@ -330,7 +330,7 @@ Se creó un prototipo aislado, no integrado en la navegación principal de Rapto
 - `tests/arp-github.test.js`: pruebas automatizadas con respuestas simuladas.
 - `package.json`: incorpora comprobación de sintaxis del adaptador.
 
-**Límites implementados:** solo GET a API pública, sin tokens, sin persistencia de contenido, sin VCS, sin escritura remota, sin ejecución, máximo tres archivos y 1 MiB por archivo. Si CORS o la API bloquean la lectura, la operación informa el fallo; no cambia silenciosamente a descarga completa.
+**Límites implementados:** solo GET a API pública, sin tokens, sin persistencia de contenido, sin VCS, sin escritura remota, sin ejecución, máximo tres archivos y 1 MiB por archivo. La UI distingue bytes de cuerpo decodificado de Content-Length comparable; si falta algún encabezado, no calcula ahorro. Si CORS o la API bloquean la lectura, la operación informa el fallo; no cambia silenciosamente a descarga completa.
 
 **Evidencia parcial:** en CI #439 pasaron las comprobaciones de sintaxis y seis pruebas ARP salvo una prueba de lectura que reveló un fixture incoherente (usaba `sha` en vez de `blobSha`). Se corrigieron los fixtures y se añadió una comprobación de que los archivos no seleccionados permanecen inventariados con motivo `not-selected`. No se ha obtenido todavía un resultado CI completo posterior a esas correcciones.
 
