@@ -223,6 +223,6 @@ test('el autodiagnóstico aplaza la revisión de cachés mientras hay instalaci�
 test('la protección del aprendizaje conserva el contrato con learning-ui.js',()=>{
   assert.ok(learningSource.includes("el('form','learning-form')"));
   assert.ok(learningSource.includes("suggestBtn.textContent='Analizando…'"));
-  assert.ok(appSource.includes("#learningPanel .learning-form button[type=\\"submit\\"]"));
+  assert.ok(appSource.includes('#learningPanel .learning-form button[type="submit"]'));
   assert.ok(appSource.includes("button.textContent.trim()==='Analizando…'"));
 });
