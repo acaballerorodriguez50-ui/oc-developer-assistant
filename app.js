@@ -198,9 +198,14 @@ if('serviceWorker'in navigator){
   const watchInstalling=()=>{
    const w=reg.installing;if(!w||w===watchedWorker)return;
    watchedWorker=w;
+   let reachedInstalled=false;
    const updateState=()=>{
-    if(w.state==='installed'&&navigator.serviceWorker.controller)showWaiting(w);
-    if(w.state==='redundant'){
+    if(w.state==='installed'){
+     reachedInstalled=true;
+     if(navigator.serviceWorker.controller)showWaiting(w)
+    }
+    if(w.state==='redundant'&&!reachedInstalled){
+     if(reg.waiting&&hasController){showWaiting(reg.waiting);return}
      const box=$('up');box.className='warn';
      box.textContent=hasController
       ?'La actualización falló al instalarse; sigue activa la versión anterior.'
