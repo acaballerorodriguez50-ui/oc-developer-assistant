@@ -10,7 +10,9 @@ El mensaje de la interfaz describe esa acción manual y no promete una repetici�
 
 ## Regla de versión de caché
 
-El Service Worker precarga `selftest.js`. Por tanto, cualquier cambio en un recurso de la lista precargada requiere un nuevo identificador de caché. Como r51 ya se instaló en el Samsung Galaxy A05, esta corrección utiliza `oc-dev-0.3.0-r52`. No se debe reutilizar un mismo identificador de caché para contenidos distintos.
+El Service Worker precarga `selftest.js`. Por tanto, cualquier cambio en un recurso de la lista precargada requiere un nuevo identificador de caché. Como r51 ya se instaló en el Samsung Galaxy A05, la corrección C.2 utilizó `oc-dev-0.3.0-r52`. El cambio posterior de `selftest.js` en `a2eb247` requiere `oc-dev-0.3.0-r53`, porque el archivo forma parte de la precarga. No se debe reutilizar un mismo identificador de caché para contenidos distintos.
+
+La activación de r53 conserva la política existente: elimina cachés anteriores de esta aplicación y ámbito, incluida r52, y respeta cachés ajenas. La instalación precarga la lista completa; si falla una instalación nueva, elimina la caché incompleta. No se introduce activación forzada automática: `skipWaiting()` sigue dependiendo del mensaje explícito `SKIP_WAITING`.
 
 ## H-06 — Pestaña sin controlador inicial
 
