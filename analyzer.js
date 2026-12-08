@@ -27,7 +27,7 @@ function inspectText(path,text,ext){
  lines.forEach((line,i)=>{
   if(/\b(TODO|FIXME|HACK|XXX)\b/i.test(line))add("note","Pendiente","Hay una anotación pendiente en el código",i+1);
   if(ext==="js"||ext==="mjs"||ext==="cjs"||ext==="jsx"||ext==="ts"||ext==="tsx"){
-   if(/\bdebugger\s*;?/.test(line))add("review","Depuración","Se encontró una instrucción debugger",i+1);
+   if(/\bdebugger\b\s*;?/.test(line))add("review","Depuración","Se encontró una instrucción debugger",i+1);
    if(/\beval\s*\(/.test(line))add("review","Eval","eval() ejecuta texto como código; conviene revisar si es imprescindible",i+1);
    if(/\bconsole\.(log|debug)\s*\(/.test(line))add("note","Consola","Mensaje de consola que quizá convenga retirar en una versión final",i+1);
    if(/https?:\/\//.test(line)&&/fetch\s*\(|XMLHttpRequest|WebSocket/.test(line))add("review","Conexión externa","El código parece contactar un servicio externo; comprueba que sea intencional",i+1);
