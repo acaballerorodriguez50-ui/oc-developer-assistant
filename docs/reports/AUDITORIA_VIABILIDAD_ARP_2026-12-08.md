@@ -153,3 +153,15 @@ La revisión independiente señaló correctamente que la auditoría inicial no c
 Se creó `docs/ARP1_CONTRATO_Y_PLAN_DE_PRUEBA.md` con fixture pública, commit fijo, tres archivos candidatos, verificación de Git blob SHA, contrato de cobertura, límites de solo lectura y comparación de cuerpos HTTP. El objetivo del 80 % es una hipótesis de aceptación que deberá medirse; no se presenta como ahorro logrado.
 
 La primera prueba no utilizará VCS/CAS, ZIP como intermediario, tokens, repositorios privados, HTTP Range, monitor de cambios ni ejecución remota. Si CORS impide medir o leer desde el navegador, el resultado se declarará no demostrado; no se hará fallback silencioso a descarga completa.
+
+
+## 11. Estado posterior — prototipo ARP-1
+
+Después de la auditoría se creó un prototipo aislado de lectura pública GitHub:
+- `arp-github.js`: resolución de commit, árbol, blobs, verificación Git blob SHA, límites y cobertura.
+- `arp-poc.html` y `arp-poc.js`: interfaz de prueba separada de la aplicación principal.
+- `tests/arp-github.test.js`: pruebas con fetch simulado.
+
+La primera CI que incluyó el prototipo ejecutó comprobación de sintaxis correctamente, pero la suite quedó en 100/101 por un fixture que usaba `sha` en vez de `blobSha`. El fixture se corrigió y se añadieron pruebas de estados no seleccionados; todavía no se ha confirmado una ejecución CI integral verde posterior. No se ha ejecutado la página desde el navegador Android. Por tanto, no se puede afirmar que CORS, medición ZIP, ahorro, memoria o rendimiento funcionen en el dispositivo objetivo.
+
+El prototipo no usa VCS/CAS, no descarga ZIP, no guarda contenido, no usa tokens, no escribe ni ejecuta código remoto. Se mantiene experimental y fuera de la navegación principal.
