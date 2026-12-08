@@ -1,6 +1,6 @@
 # ARP-1 — Contrato y plan de prueba
 
-**Estado:** contrato de diseño y prototipo experimental implementado; suite integral y prueba Android pendientes. El ahorro real todavía no está demostrado.  
+**Estado:** contrato y prototipo experimental implementados; inventario y lectura selectiva superados en prueba física Android. El ahorro real todavía no está demostrado; la CI de una corrección posterior de Content-Length está pendiente de confirmación.  
 **Rama:** `work/evolution-profile-methodology`.  
 **Modo:** solo lectura, repositorios públicos de GitHub, sin tokens.
 
@@ -95,7 +95,7 @@ Un resultado positivo en CI no demuestra CORS, rendimiento, memoria ni conectivi
 
 ## 8. Estado del prototipo
 
-La implementación aislada se encuentra en `arp-github.js`, la página de prueba en `arp-poc.html` y `arp-poc.js`, y los fixtures en `tests/arp-github.test.js`. No se añadió a la navegación principal ni al Service Worker. Las primeras ejecuciones detectaron dos fixtures incoherentes (campo `blobSha` ausente); ambos se corrigieron. GitHub Actions #459 pasó **101/101 pruebas**, incluida la comprobación de sintaxis de la página y siete pruebas ARP. Las pruebas usan respuestas simuladas. Hasta completar una prueba real desde Android, el prototipo permanece experimental y no debe considerarse una función disponible para uso real.
+La implementación aislada se encuentra en `arp-github.js`, la página de prueba en `arp-poc.html` y `arp-poc.js`, y los fixtures en `tests/arp-github.test.js`. No se añadió a la navegación principal ni al Service Worker. Las primeras ejecuciones detectaron dos fixtures incoherentes (campo `blobSha` ausente); ambos se corrigieron. GitHub Actions #459 pasó **101/101 pruebas**, incluida la comprobación de sintaxis de la página y siete pruebas ARP. Las pruebas automatizadas usan respuestas simuladas. Posteriormente, la prueba física en Firefox Android confirmó inventario completo de 15 entradas y lectura/verificación/análisis de tres archivos. El prototipo permanece experimental y no debe considerarse una función integrada en RE.
 
 ## 9. Fuera de alcance
 
@@ -115,3 +115,27 @@ No construir todavía:
 - GitHub REST — Get a blob: https://docs.github.com/en/rest/git/blobs
 
 La documentación de GitHub indica que un árbol recursivo puede devolver `truncated: true`; para el endpoint recursivo se documenta un límite de 100.000 entradas o 7 MB. Los repositorios públicos pueden consultarse sin autenticación, pero las peticiones no autenticadas tienen un límite primario general de 60 solicitudes por hora por IP. Estos límites deben tratarse como condiciones del proveedor, no como garantías de disponibilidad.
+
+
+## 11. Resultado físico posterior — 8 de diciembre de 2026
+
+La prueba se ejecutó desde Firefox Android contra el repositorio público y el commit fijo de la sección 2.
+
+- Commit: `714d7e86cd3649cd16c2cab37e5fe1254dfa934f`.
+- Árbol: `4069212be6ce9ee421ad169083ced3643b18eb96`.
+- 15 entradas devueltas; árbol no truncado; inventario completo; 15 archivos aptos para la prueba.
+- Metadatos decodificados: 107,4 KB.
+- Se seleccionaron `app.js`, `vcs.js` y `zip.js`: 3 leídos, 3 verificados por Git blob SHA, 3 analizados, 0 omitidos y 0 inaccesibles.
+- Cuerpos de blobs decodificados: 36,1 KB.
+- Se generaron dos notas heurísticas de tipo pendiente, que no prueban errores.
+- HEAD del ZIP terminó con `cors-or-network`; el cuerpo no se descargó y el ahorro no se midió.
+
+### Corrección adicional de la medición de metadatos
+
+La auditoría del código detectó que el manifiesto no conservaba los Content-Length de commit y árbol. Se corrigió para sumar esos encabezados solo cuando ambos están disponibles y se añadió una prueba automatizada con valores simulados conocidos.
+
+- Código: `e12dc5064ed20aa1a3dd452966c242d81206b110`.
+- Prueba: `fcba3275dc86ba7ea90af0ce9684d8baa0ca93b4`.
+- La CI de esta corrección debe verificarse antes de declararla validada.
+
+La prueba física demuestra el flujo básico de inventario y lectura selectiva en ese entorno. No demuestra ahorro, rendimiento general, lectura por rangos, reanudación ni análisis completo.
