@@ -53,7 +53,7 @@ button.addEventListener('click',async()=>{
  status.textContent='Preparando base temporal aislada…';
  output.textContent='Ejecutando. No cierres esta página.';
  const results=[];
- let cleanupError=null;
+ let cleanupError=null,failed=false;
  try{
   await db.close();
   await db.dropTemp(TEMP_DB);
@@ -128,6 +128,7 @@ button.addEventListener('click',async()=>{
   },null,2);
   status.textContent='Medición terminada. Limpiando la base temporal…';
  }catch(error){
+  failed=true;
   output.textContent=JSON.stringify({error:String(error),results},null,2);
   status.textContent='La prueba se detuvo; se intentará limpiar la base temporal.';
  }finally{
@@ -142,8 +143,8 @@ button.addEventListener('click',async()=>{
   if(cleanupError){
    status.textContent='Atención: no se pudo confirmar la limpieza. Cierra otras copias de esta prueba y vuelve a ejecutarla para que elimine la base temporal anterior.';
    output.textContent+='\n\nLIMPIEZA PENDIENTE: '+cleanupError;
-  }else if(status.textContent.includes('limpiando')||status.textContent.includes('limpiar')){
-   status.textContent='Prueba terminada y base temporal eliminada.';
+  }else{
+   status.textContent=failed?'Prueba detenida; base temporal eliminada.':'Prueba terminada y base temporal eliminada.';
   }
   button.disabled=false;
  }
