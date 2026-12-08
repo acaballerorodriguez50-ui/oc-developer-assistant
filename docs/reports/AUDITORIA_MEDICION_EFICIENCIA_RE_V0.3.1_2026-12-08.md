@@ -197,3 +197,27 @@ Primera medición separada:
 Esta primera ejecución sugiere que la lectura verificada puede costar más que la escritura cuando los blobs ya existen, pero aún es una observación de CI y no un resultado estable. La medida combinada contiene comprobaciones adicionales y tuvo dispersión alta; no se debe esperar que sea exactamente la suma de las dos mediciones aisladas.
 
 La ejecución #490 se repetirá sin cambios para comprobar variabilidad. No se cambiará `vcs.js` hasta tener varias observaciones y revisar el impacto real de cada fase.
+
+
+### Repetición de EFF-02A/B
+
+Se repitió el job #490 sin cambios. La segunda ejecución también pasó **109/109 pruebas**.
+
+| ID | Primera mediana | Repetición | Rango observado |
+|---|---:|---:|---:|
+| EFF-02A commit aislado | 3,525 ms | 2,253 ms | 2,253–3,525 ms |
+| EFF-02B read aislado | 4,745 ms | 3,554 ms | 3,554–4,745 ms |
+| EFF-02 combinado | 14,193 ms | 10,282 ms | 10,282–14,193 ms |
+
+En una tercera ejecución del mismo commit:
+- EFF-02A: 2,005 ms.
+- EFF-02B: 2,897 ms.
+- EFF-02 combinado: 10,412 ms.
+- Suite: 109/109, 0 fallos y 0 omitidas.
+
+Las tres muestras aisladas sugieren que `read()` puede costar más que `commit()` cuando los blobs ya existen. Sin embargo, las medianas cambian entre ejecuciones y el commit aislado reutiliza los mismos contenidos después de la primera iteración. Por ello, no representa el coste de escribir blobs nuevos. La siguiente mejora del benchmark debe distinguir explícitamente:
+1. commit que reutiliza blobs existentes;
+2. commit que introduce contenidos nuevos;
+3. lectura verificada de una instantánea fija.
+
+No se modificará `vcs.js` hasta comparar esos escenarios y auditar la memoria y las transacciones que utilizan.
