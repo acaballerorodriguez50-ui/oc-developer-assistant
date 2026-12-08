@@ -137,7 +137,7 @@ export function guidanceForIssue(issue){
  return {...g,confidence:GUIDANCE[issue?.code]?'moderate':'low'};
 }
 const CONTEXT_STOP_WORDS=new Set(['para','como','pero','porque','desde','hasta','sobre','entre','cuando','donde','este','esta','estos','estas','tambien','solo','sido','ser','estar','hacer','puede','debe','deben','conviene','revisar','ejecuta','codigo','texto','archivo','archivos','problema','solucion','prueba','pruebas','proyecto','version','caso','general','funcion','funciones','datos','forma','parte','usar','uso','tener','tiene','tienen','del','las','los','una','uno','unos','unas','con','sin','por','que','the','and','for','from','with','this','that','into','when','where','should','could','would','file','files','code','issue','test','tests','project','solution','problem']);
-const contextTokens=value=>String(value||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().match(/[a-z0-9]{4,}/g)||[];
+const contextTokens=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().match(/[a-z0-9]{4,}/g)||[];
 const statusRank=status=>status==='verified'?2:status==='experimental'?1:0;
 const confidenceRank=confidence=>confidence==='high'?2:confidence==='moderate'?1:0;
 const rankLessons=async(projectId,issue={})=>{
