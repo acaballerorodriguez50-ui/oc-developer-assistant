@@ -68,7 +68,7 @@ test('ARP-1 lee solo el blob seleccionado y comprueba el Git blob SHA antes del 
 
 test('ARP-1 no solicita archivos mayores de 1 MiB y explica la omisión',async()=>{
  const large={path:'large.txt',type:'blob',mode:'100644',size:1024*1024+1,sha:'3'.repeat(40),status:'inventoried',reason:null};
- const manifest={format:'arp-github-manifest-v1',owner,repo,commitSha,treeSha,files:[large]};
+ const manifest={format:'arp-github-manifest-v1',provider:'github',owner,repo,commitSha,treeSha,files:[large]};
  let calls=0;
  const result=await readGitHubSelection(manifest,['large.txt'],{fetchImpl:async()=>{calls++;throw Error('No debía solicitarse')}});
  assert.equal(calls,0);
@@ -78,7 +78,7 @@ test('ARP-1 no solicita archivos mayores de 1 MiB y explica la omisión',async()
 
 test('ARP-1 registra un hash incorrecto como inaccesible y no entrega el contenido',async()=>{
  const entry=file('src/app.js','const safe=true;');
- const manifest={format:'arp-github-manifest-v1',owner,repo,commitSha,treeSha,files:[{...entry,blobSha:'4'.repeat(40),status:'inventoried',reason:null}]};
+ const manifest={format:'arp-github-manifest-v1',provider:'github',owner,repo,commitSha,treeSha,files:[{...entry,blobSha:'4'.repeat(40),status:'inventoried',reason:null}]};
  const result=await readGitHubSelection(manifest,['src/app.js'],{fetchImpl:async()=>response(blobBody('const safe=true;'))});
  assert.equal(result.files['src/app.js'],undefined);
  assert.equal(result.manifest.files[0].status,'inaccessible');
@@ -95,13 +95,13 @@ test('ARP-1 conserva el aviso de árbol truncado y no declara inventario complet
 });
 
 test('ARP-1 limita selección a tres archivos y rechaza manifiestos ajenos',async()=>{
- const manifest={format:'arp-github-manifest-v1',owner,repo,commitSha,treeSha,files:[]};
+ const manifest={format:'arp-github-manifest-v1',provider:'github',owner,repo,commitSha,treeSha,files:[]};
  await assert.rejects(readGitHubSelection(manifest,['a','b','c','d']),/entre 1 y 3 archivos/);
  await assert.rejects(readGitHubSelection({...manifest,format:'otro'},['a']),/manifiesto remoto no es válido/);
 });
 
 test('la medición ZIP usa HEAD y no descarga el cuerpo del archivo',async()=>{
- const manifest={format:'arp-github-manifest-v1',owner,repo,commitSha,treeSha,files:[]};
+ const manifest={format:'arp-github-manifest-v1',provider:'github',owner,repo,commitSha,treeSha,files:[]};
  let method='';
  const result=await measureGitHubZipHead(manifest,{fetchImpl:async(url,options)=>{
   method=options.method;
