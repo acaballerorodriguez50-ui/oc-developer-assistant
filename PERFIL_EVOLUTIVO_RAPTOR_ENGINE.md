@@ -1,7 +1,9 @@
 # Perfil evolutivo — Raptor Engine (RE)
 
-**Fecha de consolidación:** 8 de diciembre de 2026  
-**Base de referencia de esta ficha:** rama `work/v0.3.0-raptor-sw-hardening`, commit `5f123289933d9f699d4a14910e6b38a272187c92`.  
+**Fecha de actualización:** 8 de diciembre de 2026  
+**Rama documental:** `work/evolution-profile-methodology`  
+**Commit de referencia inspeccionado:** `d6e46d5e1672b0dffe93770186ac78faf7023fdb`.  
+**Auditoría de capacidades:** [AUDITORIA_PERFIL_CAPACIDADES_2026-12-08.md](docs/reports/AUDITORIA_PERFIL_CAPACIDADES_2026-12-08.md).  
 **Estado:** perfil de trabajo; no declara una versión estable ni autoriza publicación o fusión.  
 **Metodología:** `METODOLOGIA_PERFIL_EVOLUTIVO.md`.
 
@@ -17,23 +19,25 @@ RE no debe limitarse al desarrollo de videojuegos. Su núcleo debe poder trabaja
 
 ## 2. Atributos fundamentales
 
-Los atributos son capacidades generales; no son puntuaciones medidas. Los niveles siguientes son estimaciones cualitativas de trabajo basadas en inspecciones previas del código y no constituyen un benchmark.
+Los siete atributos son parte de la identidad conceptual y de la futura representación visual de RE. **No son puntuaciones medidas ni niveles técnicos certificados.**
 
-| Atributo | Significado | Evaluación provisional |
+| Atributo | Significado | Situación de medición |
 |---|---|---|
-| INT — Inteligencia | Análisis, relaciones, razonamiento y resolución de problemas | Básica |
-| PER — Percepción | Observación, detección de anomalías y patrones | Funcional |
-| MEM — Memoria | Conservar, organizar, recuperar y relacionar conocimiento | Funcional |
-| ING — Ingeniería | Diseñar soluciones y construir o modificar sistemas | Funcional |
-| ADA — Adaptabilidad | Reconocer capacidades y límites del entorno y ajustar estrategias | Básica |
-| INTG — Integridad | Proteger datos, consistencia, trazabilidad y fiabilidad | Desarrollada |
-| AUT — Autonomía | Organizar tareas y decidir dentro de permisos y límites | Inicial |
+| INT — Inteligencia | Análisis, relaciones, razonamiento y resolución de problemas | Sin métrica válida definida |
+| PER — Percepción | Observación, detección de anomalías y patrones | Analizador inicial; falta benchmark |
+| MEM — Memoria | Conservar, organizar, recuperar y relacionar conocimiento | Registro existente; recuperación contextual sin benchmark |
+| ING — Ingeniería | Diseñar soluciones y construir o modificar sistemas | Preparación Patch e integridad; falta verificación funcional general |
+| ADA — Adaptabilidad | Reconocer capacidades y límites del entorno y ajustar estrategias | Sin medición central y comparativa |
+| INTG — Integridad | Proteger datos, consistencia, trazabilidad y fiabilidad | Algunas pruebas automatizadas disponibles; falta cobertura física completa |
+| AUT — Autonomía | Organizar tareas y decidir dentro de permisos y límites | No existe un agente autónomo general |
 
-No convertir estas etiquetas en niveles numéricos sin pruebas específicas. Un atributo alto no concede por sí mismo una habilidad: también hacen falta herramientas, conocimientos, contexto y verificación.
+No asignar valores numéricos ni declarar que un atributo ha subido por cantidad de tareas, código, archivos, tiempo o lecciones. Cuando una capacidad no tenga una prueba adecuada, mostrar «sin medición». Si hay regresión, la evaluación debe poder empeorar.
+
+Los atributos pueden utilizarse como categorías de presentación, pero cada afirmación técnica debe enlazarse a una capacidad, una prueba, una versión y un contexto concretos.
 
 ## 3. Habilidades actuales y límites
 
-Las siguientes capacidades se han identificado en el código y en auditorías previas. Su alcance no debe exagerarse:
+Las siguientes capacidades se han identificado en el código y en auditorías. Su alcance no debe exagerarse:
 
 1. **Inventario y exploración:** inspección de archivos y estructura de proyectos.
 2. **Diagnóstico heurístico:** detección de patrones y señales; no equivale a demostrar causas complejas.
@@ -45,9 +49,60 @@ Las siguientes capacidades se han identificado en el código y en auditorías pr
 
 **Hallazgo de dirección:** la protección y conservación del trabajo están más desarrolladas que la comprensión profunda, la evaluación contextual y la transformación autónoma de proyectos.
 
-## 4. Capacidades que debe desarrollar
+## 4. Dos dimensiones de progreso
 
-Prioridad de evolución, sujeta a auditoría del código antes de cada cambio:
+RE debe mantener separadas estas dimensiones:
+
+### 4.1 Perfil técnico de capacidades
+
+Describe lo que una versión concreta de RE puede hacer y qué está demostrado.
+
+Cada capacidad debe mostrar, cuando exista:
+- identificador y descripción;
+- versión de RE evaluada;
+- pruebas y referencias;
+- resultado y fecha;
+- entorno de ejecución;
+- cobertura o métrica, si está definida;
+- limitaciones y casos no comprobados;
+- regresiones o resultados anteriores comparables.
+
+Estados de presentación recomendados:
+- **Comprobada en el contexto indicado:** pruebas pertinentes superadas y evidencia identificable.
+- **Parcial:** existe evidencia, pero cubre solo una parte de la capacidad.
+- **Experimental:** hipótesis o prueba preliminar.
+- **No medida:** no existe prueba adecuada.
+- **Regresión detectada:** una comparación muestra un resultado peor.
+
+Estos estados no son una escala universal de calidad. La prueba y su alcance deben permanecer visibles.
+
+### 4.2 Expediente de experiencia y conocimiento
+
+Conserva misiones, observaciones, hipótesis, lecciones, fallos, soluciones, fuentes y decisiones. La experiencia puede aumentar sin que la capacidad técnica haya mejorado.
+
+Learning Engine ya ofrece parte de esta función. No crear una segunda memoria ni confundir cantidad de registros con rendimiento.
+
+## 5. Oportunidades de mejora
+
+RE podrá identificar brechas entre las capacidades actuales y las que necesita para cumplir sus objetivos, y presentar un **informe de oportunidad**.
+
+El informe debe incluir:
+- capacidad afectada y limitación observada;
+- evidencias que respaldan el diagnóstico;
+- qué no está demostrado;
+- misión o experimento sugerido;
+- ventajas posibles;
+- desventajas, coste y riesgos;
+- pruebas de aceptación;
+- recomendación y nivel de confianza.
+
+RE puede alertar y recomendar, pero no se concede mejoras, no cambia su propia evaluación y no aprueba su propio trabajo. El usuario decide si inicia una misión importante. La mejora solo se registra después de comparar resultados y verificar pruebas pertinentes.
+
+La decisión de desarrollar una capacidad pertenece al usuario. RE debe explicar oportunidades sin presionar ni convertir cada limitación en una nueva función.
+
+## 6. Habilidades que debe desarrollar
+
+Prioridad sujeta a auditoría antes de cada cambio:
 
 - comprensión de relaciones entre archivos, componentes y responsabilidades;
 - recuperación contextual de experiencias del Learning Engine y evaluación de su aplicabilidad;
@@ -59,7 +114,7 @@ Prioridad de evolución, sujeta a auditoría del código antes de cada cambio:
 
 No crear motores paralelos para aprendizaje, adaptación, verificación o supervisión. Evolucionar los componentes existentes cuando sea técnicamente adecuado.
 
-## 5. Autonomía aprobada
+## 7. Autonomía aprobada
 
 El usuario autoriza a RE a realizar tareas pequeñas y medianas, y tareas medianas-grandes acotadas, siempre que:
 - la tarea facilite una capacidad o necesidad real;
@@ -72,34 +127,32 @@ Para tareas grandes, RE debe investigar y presentar alternativas, riesgos y reco
 
 Esta autorización no permite modificar `main`, fusionar ramas, desplegar, publicar, alterar versiones protegidas, eliminar datos irreversiblemente ni cambiar sus propios controles de seguridad o permisos.
 
-## 6. Sistema de progresión
+## 8. Hoja de personaje futura
 
-Cada misión debe registrar:
-- atributos y habilidades que pretende ejercitar;
-- situación inicial y evidencia;
-- experimento o cambio realizado;
-- pruebas y entorno;
-- resultado y limitaciones;
-- evaluación: experiencia adquirida, mejora demostrada o mejora incorporada;
-- autorización y referencia de versión.
+La aplicación RE podrá mostrar una hoja de personaje comprensible para el usuario y una vista interna que RE pueda consultar al planificar misiones.
 
-RE no sube de nivel por escribir código. Solo se reconoce una mejora cuando existen resultados comparables y reproducibles.
+Ambas vistas deben derivarse de una única fuente de información para evitar contradicciones. La representación incluirá identidad, atributos, habilidades, experiencia, progresión y expediente técnico.
 
-## 7. Primera línea de trabajo
+Los atributos se mostrarán como categorías conceptuales vinculadas a capacidades y evidencias. No usar barras ni números que parezcan mediciones certificadas cuando no exista una métrica válida. La experiencia y el conocimiento se mostrarán por separado de las capacidades demostradas.
 
-**Misión inicial propuesta:** mejorar la comprensión técnica de RE (PER + INT + MEM) mediante evolución de los componentes existentes.
+La interfaz visual se implementará después de consolidar un perfil de capacidades fiable; no debe adelantarse al modelo de evidencia ni crear mantenimiento innecesario.
+
+## 9. Primera línea de trabajo
+
+**Misión en curso:** inventariar las evidencias de capacidad que ya existen y determinar qué permiten afirmar.
 
 Orden:
-1. completar auditoría de inventario, analizador y Learning Engine;
-2. confirmar cómo se conectan las propuestas, los patches, las pruebas y las lecciones;
-3. identificar una mejora pequeña con impacto útil y riesgo bajo;
-4. implementar en rama aislada;
-5. ejecutar pruebas automatizadas y, cuando corresponda, pruebas reales en navegador/dispositivo;
-6. registrar evidencia y evaluar si hubo mejora demostrada.
+1. auditar Learning Engine, analizador, Patch y pruebas;
+2. relacionar cada prueba con la capacidad que realmente respalda;
+3. separar CI automatizada de pruebas físicas;
+4. identificar capacidades parciales, no medidas y limitaciones;
+5. elegir una mejora pequeña que aporte valor y pueda verificarse;
+6. implementar en rama aislada solo cuando el diseño esté justificado;
+7. registrar resultados y evaluar si hubo mejora demostrada.
 
-No comenzar con un módulo nuevo por defecto. La primera misión debe revelar qué puede evolucionarse con el menor coste y riesgo.
+La auditoría inicial está documentada en `docs/reports/AUDITORIA_PERFIL_CAPACIDADES_2026-12-08.md`. No creó módulos, tablas ni campos nuevos.
 
-## 8. Límites técnicos presentes
+## 10. Límites técnicos presentes
 
 - El analizador heurístico no demuestra por sí solo causa raíz ni corrección semántica.
 - El entorno PWA/navegador no ejecuta de forma general proyectos externos de cualquier lenguaje.
@@ -108,11 +161,13 @@ No comenzar con un módulo nuevo por defecto. La primera misión debe revelar qu
 - La autonomía determinista puede avanzar sin un LLM, pero no debe confundirse con razonamiento generativo avanzado.
 - La ejecución de código externo requeriría aislamiento real, permisos y controles específicos.
 - La conectividad y recursos del teléfono del usuario son restricciones reales de diseño.
+- La suite automatizada de la referencia auditada superó 82/82 pruebas en GitHub Actions; esto no certifica el comportamiento físico en Android ni la capacidad general de RE.
 
-## 9. Estado de seguridad y trabajo
+## 11. Estado de seguridad y trabajo
 
 - `main` permanece en `714d7e86cd3649cd16c2cab37e5fe1254dfa934f` y no se modifica.
-- La rama de referencia de esta ficha es `work/v0.3.0-raptor-sw-hardening` en `5f123289933d9f699d4a14910e6b38a272187c92`.
-- Esta ficha se conserva en una rama documental separada: `work/evolution-profile-methodology`.
-- Esta incorporación documental no modifica código de la aplicación, no ejecuta pruebas y no cambia la versión instalada o publicada.
+- La rama de trabajo documental es `work/evolution-profile-methodology`.
+- La referencia de código inspeccionada fue `d6e46d5e1672b0dffe93770186ac78faf7023fdb`.
+- La auditoría de capacidades y esta ficha son cambios documentales; no modifican código de la aplicación ni la versión instalada.
+- No se ha fusionado, desplegado ni publicado esta rama.
 - Cualquier implementación posterior debe usar una rama de trabajo aislada y pruebas adecuadas. No fusionar ni desplegar sin autorización expresa.
