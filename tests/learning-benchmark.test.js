@@ -1,3 +1,4 @@
+import 'fake-indexeddb/auto';
 import { beforeEach, afterEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as db from '../db.js';
