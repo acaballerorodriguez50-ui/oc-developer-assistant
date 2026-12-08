@@ -245,3 +245,19 @@ Primera muestra:
 En esta ejecución, introducir blobs nuevos fue aproximadamente 9 % más lento que reutilizar los ya existentes; es una sola muestra y no permite una conclusión general. La lectura verificada aislada fue más costosa que el commit aislado en esta ejecución. El tiempo combinado incluye comprobaciones adicionales y no debe compararse como suma exacta.
 
 Se repetirá el job para comprobar si el orden relativo se mantiene. No se ha modificado código de producción ni se ha añadido caché, paralelismo o planificación.
+
+
+### Repetición de EFF-02A/B/C
+
+Se repitió el job #494 sin cambios. La repetición también pasó **110/110 pruebas**.
+
+| ID | Primera mediana | Repetición | Rango observado |
+|---|---:|---:|---:|
+| EFF-02A commit con blobs existentes | 3,132 ms | 3,288 ms | 3,132–3,288 ms |
+| EFF-02C commit con blobs nuevos | 3,417 ms | 3,520 ms | 3,417–3,520 ms |
+| EFF-02B lectura verificada | 4,057 ms | 4,687 ms | 4,057–4,687 ms |
+| EFF-02 combinado | 11,565 ms | 10,006 ms | 10,006–11,565 ms |
+
+Las dos ejecuciones mantienen el mismo orden relativo: la lectura verificada es más costosa que los commits aislados; el commit con blobs nuevos es algo más costoso que reutilizar blobs existentes. Las diferencias observadas son pequeñas en relación con la duración total de cada operación y no prueban que el mismo orden se mantenga en navegador Android o con proyectos mayores.
+
+**Dictamen provisional de VCS:** no hay justificación todavía para optimizar. La medición ya separa las fases principales y permite formular preguntas concretas para una auditoría de implementación. El siguiente paso es revisar el coste de hashing, transacciones IndexedDB y verificaciones de bytes, sin alterar el comportamiento ni eliminar garantías de integridad.
