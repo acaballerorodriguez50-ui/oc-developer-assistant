@@ -89,3 +89,66 @@ test('benchmark MEM Misión 1: conserva aislamiento de proyecto y permite leccio
  assert.ok(!ids.includes(foreign.id),'No debe recuperar lecciones privadas de otro proyecto');
  for(const item of found)assert.ok(item.matchReasons.length>0,'Cada resultado debe explicar sus coincidencias');
 });
+
+
+test('benchmark MEM Misión 2: el contexto ordena candidatos sin sustituir la coincidencia de código',async()=>{
+ const projectId='benchmark-mem-context-ranking';
+ const contextual=await saveLesson({
+  scope:'project',projectId,status:'experimental',confidence:'low',
+  title:'Validar texto dinámico recibido de entrada externa',
+  problem:'Evitar texto dinámico recibido desde entrada externa sin validación previa',
+  observations:'La entrada externa puede controlar la expresión ejecutada',
+  tags:['eval','js']
+ });
+ const unrelated=await saveLesson({
+  scope:'project',projectId,status:'verified',confidence:'high',
+  title:'Optimizar carga de imágenes grandes',
+  problem:'Reducir consumo de memoria al procesar imágenes grandes durante la carga inicial',
+  observations:'Medición de memoria y rendimiento',
+  tests:'Pruebas de carga ejecutadas',
+  testRun:{executed:true,result:'passed',date:'2026-12-08',environment:'CI Node',evidence:'Evidencia sintética controlada'},
+  tags:['eval','js']
+ });
+ const found=await findRelevantLessons(projectId,{
+  code:'Eval',path:'src/app.js',
+  detail:'eval ejecuta texto dinámico recibido desde entrada externa sin validación previa'
+ });
+ assert.equal(found[0].id,contextual.id,'El solapamiento contextual debe superar el desempate por estado y confianza');
+ assert.ok(found[0].matchReasons.some(x=>x.startsWith('context:')),'Debe explicar los términos contextuales coincidentes');
+ assert.ok(found.some(x=>x.id===unrelated.id),'Un candidato con código coincidente sigue siendo candidato, aunque quede por debajo');
+});
+
+test('benchmark MEM Misión 2: estado y confianza solo desempatan candidatos ya relacionados',async()=>{
+ const projectId='benchmark-mem-quality-tiebreak';
+ const experimental=await saveLesson({
+  scope:'project',projectId,status:'experimental',confidence:'low',
+  title:'Eval experimental',tags:['eval','js'],observations:'Registro experimental'
+ });
+ const verified=await saveLesson({
+  scope:'project',projectId,status:'verified',confidence:'high',
+  title:'Eval verificada',tags:['eval','js'],observations:'Verificación documentada',
+  tests:'Pruebas ejecutadas',
+  testRun:{executed:true,result:'passed',date:'2026-12-08',environment:'CI Node',evidence:'Evidencia sintética controlada'}
+ });
+ const found=await findRelevantLessons(projectId,{code:'Eval',path:'src/app.js'});
+ assert.equal(found[0].id,verified.id,'La verificación puede desempatar candidatos con relevancia equivalente');
+ assert.ok(found.some(x=>x.id===experimental.id),'La lección experimental no debe desaparecer solo por su estado');
+});
+
+test('benchmark MEM Misión 2: la coincidencia textual no sustituye la etiqueta de código',async()=>{
+ const projectId='benchmark-mem-context-without-code';
+ const semantic=await saveLesson({
+  scope:'project',projectId,status:'verified',confidence:'high',
+  title:'Validar texto dinámico externo',
+  problem:'Evitar texto dinámico recibido desde entrada externa sin validación previa',
+  observations:'No ejecutar entradas externas sin validación',
+  tests:'Pruebas ejecutadas',
+  testRun:{executed:true,result:'passed',date:'2026-12-08',environment:'CI Node',evidence:'Evidencia sintética controlada'},
+  tags:['dynamic-code-execution','javascript']
+ });
+ const found=await findRelevantLessons(projectId,{
+  code:'Eval',path:'src/app.js',
+  detail:'eval ejecuta texto dinámico recibido desde entrada externa sin validación previa'
+ });
+ assert.ok(!found.some(x=>x.id===semantic.id),'El texto parecido no debe saltarse el requisito de coincidencia por código');
+});
