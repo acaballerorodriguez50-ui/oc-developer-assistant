@@ -121,3 +121,25 @@ EFF-01 a EFF-04 y EFF-06 usaron cinco muestras después del calentamiento; EFF-0
 - No se modificó lógica de producción para acelerar estas operaciones.
 
 Se inició una repetición de la misma ejecución #478 para observar variabilidad con el mismo commit y fixtures. Antes de escoger una optimización se requieren varias ejecuciones comparables y, si el cambio afecta al navegador, una comprobación física separada.
+
+
+## 9. Repetición del mismo commit: variabilidad detectada
+
+Se repitió el mismo job de CI #478 sin cambiar el código ni las fixtures. La segunda ejecución también pasó 107/107 pruebas, pero los tiempos cambiaron:
+
+| ID | Mediana primera ejecución | Mediana repetición |
+|---|---:|---:|
+| EFF-01 | 1,176 ms | 1,789 ms |
+| EFF-02 | 10,745 ms | 19,062 ms |
+| EFF-03 | 2,715 ms | 3,828 ms |
+| EFF-04 | 0,136 ms | 1,082 ms |
+| EFF-05 | 0,766 ms | 1,029 ms |
+| EFF-06 | 0,947 ms | 1,649 ms |
+
+Duración total de suite: 518,11 ms en la primera ejecución y 680,57 ms en la repetición. Ambas usaron Node v22.23.5 en Linux x64 y 107 pruebas superadas.
+
+La diferencia demuestra que las muestras actuales son demasiado cortas para tratar sus medianas como baseline estable, especialmente en operaciones submilisegundo. No se interpreta como regresión: el commit, las fixtures y la lógica eran los mismos; el entorno compartido introduce variación.
+
+### Ajuste decidido para el benchmark
+
+Antes de utilizar los números para escoger una optimización, el arnés se ampliará para ejecutar varias operaciones dentro de cada muestra cronometrada y reportar el tiempo medio por operación, manteniendo los mismos datos y aserciones. Se conservarán los valores anteriores como primera observación histórica, pero no se usarán para afirmar velocidad relativa ni para elegir un cuello de botella.
