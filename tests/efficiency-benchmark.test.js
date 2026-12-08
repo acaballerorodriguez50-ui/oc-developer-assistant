@@ -90,9 +90,11 @@ test('EFF-03 benchmark informativo: ZIP sin compresión y validación de ida y v
 
 test('EFF-04 benchmark informativo: preparación de patch controlado',async()=>{
  const files=makeFiles('src',24,2048);
- const target='src/000.js',original=files[target];
+ const target='src/000.js';
+ files[target]=encoder.encode('const title = "Old";\\n// stable patch fixture\\n');
+ const original=files[target];
  const text=new TextDecoder().decode(original);
- const find='const value = 0;',replace='const value = 999;';
+ const find='Old',replace='New';
  assert.ok(text.includes(find));
  const snapshot={id:'efficiency-fixture:1',n:1};
  const proposal={baseVersionId:snapshot.id,changes:[{path:target,expectedHash:await sha(original),operations:[{find,replace}]}]};
