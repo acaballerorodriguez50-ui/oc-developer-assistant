@@ -56,7 +56,7 @@ async function gitBlobSha(bytes){
 }
 
 function validateManifest(manifest){
- if(!manifest||manifest.format!=='arp-github-manifest-v1'||!validOwner(manifest.owner)||!validRepo(manifest.repo)||!SHA1.test(manifest.commitSha)||!SHA1.test(manifest.treeSha)||!Array.isArray(manifest.files)){
+ if(!manifest||manifest.format!=='arp-github-manifest-v1'||manifest.provider!=='github'||!validOwner(manifest.owner)||!validRepo(manifest.repo)||!SHA1.test(manifest.commitSha)||!SHA1.test(manifest.treeSha)||!Array.isArray(manifest.files)){
   throw new Error('El manifiesto remoto no es válido o no pertenece a ARP-1.');
  }
 }
@@ -119,6 +119,7 @@ export async function readGitHubSelection(manifest,selectedPaths,{fetchImpl=glob
   const entry=entries.find(x=>x.path===path);
   if(!entry)throw new Error('El archivo seleccionado no aparece en el manifiesto: '+path);
   if(entry.status==='skipped')continue;
+  if(!SHA1.test(entry.blobSha||'')){entry.status='skipped';entry.reason='invalid-blob-reference';continue}
   if(!Number.isSafeInteger(entry.size)){entry.status='skipped';entry.reason='size-unknown';continue}
   if(entry.size>maxFileBytes){entry.status='skipped';entry.reason='over-analysis-limit';continue}
   let result;
@@ -137,6 +138,7 @@ export async function readGitHubSelection(manifest,selectedPaths,{fetchImpl=glob
   if(actualSha!==entry.blobSha){entry.status='inaccessible';entry.reason='hash-mismatch';continue}
   entry.status='read';entry.reason=null;files[path]=bytes;
  }
+ for(const entry of entries)if(entry.status==='inventoried'&&!selectedPaths.includes(entry.path))entry.reason='not-selected';
  return{manifest:{...manifest,files:entries},files,blobBytes};
 }
 
