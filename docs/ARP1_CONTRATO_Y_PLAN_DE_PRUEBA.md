@@ -1,6 +1,6 @@
 # ARP-1 — Contrato y plan de prueba
 
-**Estado:** contrato y prototipo experimental implementados; inventario y lectura selectiva superados en prueba física Android. El ahorro real todavía no está demostrado; la CI de una corrección posterior de Content-Length está pendiente de confirmación.  
+**Estado:** contrato y prototipo experimental implementados; inventario y lectura selectiva superados en prueba física Android. La corrección de Content-Length pasó CI #469 (101/101). El ahorro real todavía no está demostrado.  
 **Rama:** `work/evolution-profile-methodology`.  
 **Modo:** solo lectura, repositorios públicos de GitHub, sin tokens.
 
