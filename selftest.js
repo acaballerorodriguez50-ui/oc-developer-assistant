@@ -2,7 +2,8 @@
 // Cada fila es [nombre, estado, detalle]. Estados: ok (superada) · fail (fallida) · warn (aviso: no es un fallo del código) · skip (NO comprobada).
 import*as db from './db.js';import*as V from './vcs.js';import{zip,unzip,crc,checkPath,LIM}from './zip.js';import{analyzeSnapshot,classifyFile}from'./analyzer.js';import{preparePatch}from'./patch.js';import{saveLesson,listLessons,updateLessonState,createProposal,updateProposalStatus,proposeFromIssue,listProposals,findRelevantLessons,findHistoricalLessons,ensureInitialLessons}from'./learning.js';
 const e=new TextEncoder(),D=new TextDecoder(),F=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,e.encode(v)]));
-const BOOT=crypto.randomUUID(); // identifica esta carga de la app: una marca de persistencia solo vale si es de OTRA carga
+const BOOT=crypto.randomUUID();
+export const shouldCheckLegacyCaches=registration=>!registration?.waiting&&!registration?.installing; // identifica esta carga de la app: una marca de persistencia solo vale si es de OTRA carga
 export const NOT_CHECKED=['Escrituras simultáneas desde DOS pestañas (solo se probó dentro de una)','Almacenamiento lleno real (se simula un fallo de escritura)','Apagado del teléfono en mitad de una escritura (se prueba la lógica de recuperación)','Que el archivo ZIP descargado quedó realmente guardado: solo lo confirma "Verificar copia guardada"','Que los archivos en caché coincidan con los publicados en GitHub Pages (el autodiagnóstico solo comprueba que la caché está completa y es de esta versión)','Funcionamiento sin conexión real (activa el modo avión y reabre la app)','Sincronización remota y Git: no implementados'];
 export async function run(opts={}){const r=[],add=(n,s,d='')=>r.push([n,s,d]);
  // T: la función devuelve false/lanza → fallida; string → superada con detalle; {skip:motivo} → no comprobada.
@@ -67,6 +68,7 @@ export async function run(opts={}){const r=[],add=(n,s,d='')=>r.push([n,s,d]);
   const info=await new Promise((res,rej)=>{const ch=new MessageChannel(),to=setTimeout(()=>rej(Error('El service worker no respondió')),3000);ch.port1.onmessage=m=>{clearTimeout(to);res(m.data)};ctl.postMessage({type:'INFO'},[ch.port2])});
   if(typeof nav.serviceWorker.getRegistration!=='function')return{skip:'El navegador no permite consultar el ámbito del registro'};
   const registration=await nav.serviceWorker.getRegistration();if(!registration)return{skip:'No se encontró el registro del service worker'};
+  if(!shouldCheckLegacyCaches(registration))return{skip:'Hay una instalación o actualización pendiente; la comprobación de cachés antiguas se repetirá cuando termine'};
   const scope=new URL(registration.scope),old=[];
   for(const name of await caches.keys()){
    if(name===info.cache||!(name.startsWith('oc-dev-')||name==='oc-v1'||name==='oc-v2'))continue;
