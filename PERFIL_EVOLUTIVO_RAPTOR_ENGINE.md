@@ -194,7 +194,7 @@ Etapas previstas:
 
 Documento de alcance: docs/ANALISIS_REMOTO_PROYECTOS.md.
 
-**Estado:** dirección aprobada; auditoría estática ARP-0 completada, cierre integral pendiente; contrato ARP-1 documentado; existe un prototipo aislado de lectura pública GitHub en la rama experimental, con 101/101 pruebas automatizadas superadas en GitHub Actions #459. La prueba usa respuestas simuladas; no se ha verificado CORS, transferencia, memoria ni rendimiento en Android. No modifica main, no autoriza merge ni despliegue.
+**Estado:** dirección aprobada; ARP-1 demostró inventario y lectura selectiva en Firefox Android: 15 entradas inventariadas, tres archivos leídos/verificados y analizados. HEAD del ZIP falló por CORS/red; ahorro no medido. La suite #459 pasó 101/101 con respuestas simuladas. Una corrección posterior para conservar Content-Length de metadatos pasó CI #469 con 101/101. ARP sigue experimental, fuera de navegación principal y sin merge/despliegue.
 
 
 ## 13. Evaluación transversal de eficiencia
@@ -227,4 +227,4 @@ RE no gana una mejora de eficiencia por reducir líneas de código, cantidad de 
 
 La siguiente misión podrá incorporar datos pertinentes en su informe existente. No se crea un módulo de telemetría, una base de datos de rendimiento ni una nueva habilidad por el solo hecho de aprobar esta directriz.
 
-**Estado actual de medición:** sin baseline general de rendimiento. La futura evaluación deberá empezar con tareas y condiciones identificables, y declarar explícitamente los datos no disponibles.
+**Estado actual de medición:** sin baseline general de rendimiento de RE. La auditoría inicial está documentada en [AUDITORIA_MEDICION_EFICIENCIA_RE_V0.3.1_2026-12-08.md](docs/reports/AUDITORIA_MEDICION_EFICIENCIA_RE_V0.3.1_2026-12-08.md). Se identificaron seis tareas candidatas de referencia; aún no se ha implementado un benchmark específico ni se ha medido el rendimiento en Galaxy A05. Las duraciones de CI disponibles (101 pruebas, 489,34 ms en #467 y 548,63 ms en #469) describen solo la suite de Node en GitHub Actions y no son comparables como mejora de producto. La siguiente etapa es preparar fixtures y mediciones por tarea, sin optimizar todavía.
