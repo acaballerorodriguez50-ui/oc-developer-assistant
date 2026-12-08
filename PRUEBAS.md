@@ -1,3 +1,7 @@
+> **ARCHIVO HISTÓRICO — O&C DEVELOPER ASSISTANT.** Este documento pertenece al expediente anterior de O&C Developer Assistant y describe su versión/candidata v0.3.0, no el estado actual de Raptor Engine. Se conserva sin reescribir sus resultados. No usar sus pruebas como evidencia de capacidades de RE. Para el estado de RE consultar `docs/reports/CONSOLIDACION_RE_V0.3.0_2026-12-08.md`, `docs/reports/ACTUALIZACION_EVIDENCIAS_PERFIL_RE_2026-12-08.md` y `docs/REGISTRO_EVALUATIVO_MISIONES_RE.md`.
+
+---
+
 # Informe de pruebas · O&C Developer Assistant v0.2.1 y v0.3.0
 
 ## Quién hizo qué (estado vigente)
