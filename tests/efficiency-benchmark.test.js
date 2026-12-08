@@ -125,6 +125,19 @@ test('EFF-02B benchmark informativo: lectura verificada aislada',async()=>{
  record('EFF-02B','24 archivos JS × 4 KiB; read aislado',{files:24,totalBytes:Object.values(files).reduce((n,b)=>n+b.length,0),rounds:5},result);
 });
 
+
+test('EFF-02D benchmark informativo: SHA-256 secuencial de 24 archivos',async()=>{
+ const files=makeFiles('src',24,4096);
+ const result=await measure(async()=>{
+  const hashes=[];
+  for(const path of Object.keys(files))hashes.push(await sha(files[path]));
+  assert.equal(hashes.length,24);
+  assert.ok(hashes.every(x=>/^[a-f0-9]{64}$/.test(x)));
+  return hashes;
+ });
+ record('EFF-02D','24 hashes SHA-256 secuenciales × 4 KiB',{files:24,totalBytes:24*4096,rounds:5},result);
+});
+
 test('EFF-03 benchmark informativo: ZIP sin compresión y validación de ida y vuelta',async()=>{
  const files=makeFiles('files',24,4096);
  const result=await measure(async()=>{
