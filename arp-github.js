@@ -96,13 +96,15 @@ export async function inventoryGitHubRepository({owner,repo,ref,fetchImpl=global
  });
 
  const treeTruncated=treeResult.data.truncated===true;
+ const metadataContentLength=commitResult.contentLength!==null&&treeResult.contentLength!==null
+  ?commitResult.contentLength+treeResult.contentLength:null;
  return{
   format:'arp-github-manifest-v1',provider:'github',owner,repo,requestedRef:ref,
   commitSha,treeSha,treeTruncated,clientLimited,
   inventoryComplete:!treeTruncated&&!clientLimited,
   returnedEntryCount:treeResult.data.tree.length,
   fileEntryCount:all.length,
-  files,metadataBytes:commitResult.bytes+treeResult.bytes,
+  files,metadataBytes:commitResult.bytes+treeResult.bytes,metadataContentLength,
   createdAt:new Date().toISOString()
  };
 }
