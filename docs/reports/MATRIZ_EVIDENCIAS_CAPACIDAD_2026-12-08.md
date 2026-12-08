@@ -338,3 +338,6 @@ Se creó un prototipo aislado, no integrado en la navegación principal de Rapto
 
 
 **Actualización posterior a #439:** se simplificó el tokenizador para preservar `ñ`, `ü` y `ç` sustituyendo las secuencias descompuestas por sus letras precompuestas antes de retirar las demás marcas combinantes; así se evitan colisiones con caracteres de uso privado. También se amplió ARP para distinguir tamaño de cuerpo decodificado y Content-Length comparable. Estos cambios posteriores no están cubiertos por la ejecución #439. La evidencia CI final sigue pendiente.
+
+
+**CI #458:** la comprobación de sintaxis superó todos los archivos y el benchmark Unicode de MEM pasó. La suite quedó en **100/101** por otro fixture ARP: el caso de archivo grande no declaraba `blobSha`, por lo que el adaptador lo clasificó correctamente como referencia inválida antes de evaluar su tamaño. El fixture se corrigió en el commit `6d7e0c4bc7f25069a3659139bfd4120d92b8fd40`. Se requiere una nueva ejecución integral; no se presenta la suite como verde.
