@@ -30,14 +30,15 @@ test('ARP-1 resuelve una referencia una vez y fija el árbol por SHA',async()=>{
  const calls=[];
  const fetchImpl=async url=>{
   calls.push(url);
-  if(url===baseUrl+'/commits/main')return response(commitBody);
-  if(url===baseUrl+'/git/trees/'+treeSha+'?recursive=1')return response(makeTree([file('app.js','const ready=true;')]));
+  if(url===baseUrl+'/commits/main')return response(commitBody,{contentLength:100});
+  if(url===baseUrl+'/git/trees/'+treeSha+'?recursive=1')return response(makeTree([file('app.js','const ready=true;')]),{contentLength:200});
   throw new Error('Solicitud inesperada: '+url);
  };
  const manifest=await inventoryGitHubRepository({owner,repo,ref:'main',fetchImpl});
  assert.equal(manifest.commitSha,commitSha);
  assert.equal(manifest.treeSha,treeSha);
  assert.equal(manifest.inventoryComplete,true);
+ assert.equal(manifest.metadataContentLength,300);
  assert.equal(manifest.files[0].status,'inventoried');
  assert.deepEqual(calls,[baseUrl+'/commits/main',baseUrl+'/git/trees/'+treeSha+'?recursive=1']);
 });
