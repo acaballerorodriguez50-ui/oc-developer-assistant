@@ -1,10 +1,10 @@
 # Perfil evolutivo — Raptor Engine (RE)
 
 **Fecha de actualización:** 8 de diciembre de 2026  
-**Rama documental:** `work/evolution-profile-methodology`  
-**Commit de referencia inspeccionado:** `d6e46d5e1672b0dffe93770186ac78faf7023fdb`.  
+**Rama documental de evaluación:** `work/re-v0.3.0-evaluation-baseline`  
+**Referencia de evaluación RE v0.3.0:** `84b5d8f9f4d4120380161ec98c897fca1fbc56d3` (árbol de trabajo; CI #519, 111/111).  
 **Auditoría de capacidades:** [AUDITORIA_PERFIL_CAPACIDADES_2026-12-08.md](docs/reports/AUDITORIA_PERFIL_CAPACIDADES_2026-12-08.md).  
-**Estado:** perfil de trabajo; no declara una versión estable ni autoriza publicación o fusión.  
+**Estado:** perfil de trabajo para evaluación; no declara una versión estable ni autoriza publicación o fusión. Informe de consolidación: `docs/reports/CONSOLIDACION_RE_V0.3.0_2026-12-08.md`. Registro de misiones: `docs/REGISTRO_EVALUATIVO_MISIONES_RE.md`.  
 **Metodología:** `METODOLOGIA_PERFIL_EVOLUTIVO.md`.
 
 ## 1. Identidad
