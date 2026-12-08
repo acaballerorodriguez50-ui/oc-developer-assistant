@@ -86,3 +86,38 @@ El benchmark será informativo y no debe fallar solo porque una ejecución sea m
 La siguiente tarea es preparar el benchmark reproducible de las seis operaciones anteriores, comenzando por las que tengan fixtures y contratos más simples. Se ejecutará en CI y se conservarán las mediciones por tarea. Después se decidirá si hace falta una medición física de navegador para alguna operación.
 
 **No se ha aplicado ninguna optimización.** La misión actual es establecer una referencia que permita justificar una mejora futura, no hacer RE más complejo por anticipado.
+
+
+## 8. Primera ejecución del benchmark de referencia
+
+Se añadió `tests/efficiency-benchmark.test.js` con seis pruebas informativas, sin umbrales de rendimiento que puedan hacer fallar una tarea correcta solo por variación del runner. Cada tarea realiza un calentamiento y varias mediciones con `performance.now()`; registra mediana, mínimo, máximo, muestras, fixture y entorno.
+
+GitHub Actions #478:
+- Run: `48140243178`.
+- Commit medido: `6aa406b2994501622b351f5b13e25536e32d13c3`.
+- Entorno: Node `v22.23.5`, Linux x64.
+- Suite completa: 107/107 pruebas, 0 fallidas, 0 omitidas.
+- Duración total de la suite: 518,11 ms.
+
+Resultados de la primera muestra:
+
+| ID | Fixture | Mediana | Rango observado |
+|---|---|---:|---:|
+| EFF-01 | 32 archivos JS × 2 KiB; análisis | 1,176 ms | 0,985–3,492 ms |
+| EFF-02 | 24 archivos JS × 4 KiB; commit + lectura verificada | 10,745 ms | 6,337–24,821 ms |
+| EFF-03 | 24 archivos JS × 4 KiB; ZIP + ida y vuelta | 2,715 ms | 1,859–4,295 ms |
+| EFF-04 | 24 archivos JS × 2 KiB; preparar un cambio | 0,136 ms | 0,110–0,280 ms |
+| EFF-05 | 50 lecciones; 10 relevantes y 40 distractoras | 0,766 ms | 0,731–3,977 ms |
+| EFF-06 | 20 archivos base; 5 sin cambios, 10 reemplazos y 5 añadidos | 0,947 ms | 0,874–2,290 ms |
+
+EFF-01 a EFF-04 y EFF-06 usaron cinco muestras después del calentamiento; EFF-05 usó siete. EFF-03 generó un ZIP de 100.726 bytes a partir de 98.304 bytes de contenido, coherente con el formato sin compresión y sus cabeceras.
+
+### Interpretación limitada
+
+- EFF-02 mostró la mediana más alta y la mayor dispersión de esta ejecución. Es una señal para repetir y estudiar, no una prueba de que VCS sea el cuello de botella en el teléfono.
+- Los valores son tiempos de operaciones internas en Node/Linux x64 con fixtures sintéticas. No representan el rendimiento de Firefox/Chrome Android.
+- Una sola ejecución no establece una mejora ni una regresión.
+- El tiempo agregado de 518,11 ms corresponde a toda la suite; no debe confundirse con la duración de una misión.
+- No se modificó lógica de producción para acelerar estas operaciones.
+
+Se inició una repetición de la misma ejecución #478 para observar variabilidad con el mismo commit y fixtures. Antes de escoger una optimización se requieren varias ejecuciones comparables y, si el cambio afecta al navegador, una comprobación física separada.
