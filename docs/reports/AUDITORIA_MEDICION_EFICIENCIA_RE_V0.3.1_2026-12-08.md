@@ -221,3 +221,27 @@ Las tres muestras aisladas sugieren que `read()` puede costar más que `commit()
 3. lectura verificada de una instantánea fija.
 
 No se modificará `vcs.js` hasta comparar esos escenarios y auditar la memoria y las transacciones que utilizan.
+
+
+## 12. Diferenciar commit con blobs existentes y blobs nuevos
+
+Se añadió **EFF-02C** para medir `commit()` cuando cada operación introduce contenidos distintos, en vez de reutilizar siempre los mismos hashes. Cada operación modifica cuatro bytes identificadores de los 24 archivos, manteniendo el tamaño de cada archivo.
+
+GitHub Actions #494:
+- Run: `48141592583`.
+- Commit: `2cb08b9884bef43813a0762e1f51a7e4bb67ba50`.
+- Entorno: Node `v22.23.5`, Linux x64.
+- Suite: **110/110 pruebas**, 0 fallidas, 0 omitidas.
+
+Primera muestra:
+
+| ID | Escenario | Mediana |
+|---|---|---:|
+| EFF-02A | Commit; blobs ya existentes tras la primera operación | 3,132 ms |
+| EFF-02C | Commit; contenidos nuevos en cada operación | 3,417 ms |
+| EFF-02B | Lectura verificada de snapshot fija | 4,057 ms |
+| EFF-02 | Commit + lectura + comprobaciones adicionales | 11,565 ms |
+
+En esta ejecución, introducir blobs nuevos fue aproximadamente 9 % más lento que reutilizar los ya existentes; es una sola muestra y no permite una conclusión general. La lectura verificada aislada fue más costosa que el commit aislado en esta ejecución. El tiempo combinado incluye comprobaciones adicionales y no debe compararse como suma exacta.
+
+Se repetirá el job para comprobar si el orden relativo se mantiene. No se ha modificado código de producción ni se ha añadido caché, paralelismo o planificación.
