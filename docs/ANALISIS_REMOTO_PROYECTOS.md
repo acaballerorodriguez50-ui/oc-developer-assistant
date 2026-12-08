@@ -190,6 +190,6 @@ La prueba desde Firefox Android se documenta en [ARP1_PRUEBA_FISICA_Y_AUDITORIA_
 
 - Código: `e12dc5064ed20aa1a3dd452966c242d81206b110`.
 - Prueba: `fcba3275dc86ba7ea90af0ce9684d8baa0ca93b4`.
-- CI de esos commits: pendiente de confirmación en el momento de esta actualización.
+- CI #469, run `48139138715`: completada con éxito; comprobación de sintaxis y 101/101 pruebas, 0 fallidas y 0 omitidas.
 
 No ampliar ARP a repositorios privados, Range, reanudación, escritura o ejecución antes de verificar esta corrección y revisar el siguiente alcance. `main` y la PWA instalada permanecen intactas.
