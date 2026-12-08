@@ -95,7 +95,7 @@ Un resultado positivo en CI no demuestra CORS, rendimiento, memoria ni conectivi
 
 ## 8. Estado del prototipo
 
-La implementación aislada se encuentra en `arp-github.js`, la página de prueba en `arp-poc.html` y `arp-poc.js`, y los fixtures en `tests/arp-github.test.js`. No se añadió a la navegación principal ni al Service Worker. La primera ejecución de CI detectó una incoherencia de fixture entre `sha` y `blobSha`; se corrigió. Hasta obtener una ejecución verde posterior y una prueba real en Android, el prototipo permanece experimental y no debe considerarse una función disponible para uso real.
+La implementación aislada se encuentra en `arp-github.js`, la página de prueba en `arp-poc.html` y `arp-poc.js`, y los fixtures en `tests/arp-github.test.js`. No se añadió a la navegación principal ni al Service Worker. Las primeras ejecuciones detectaron dos fixtures incoherentes (campo `blobSha` ausente); ambos se corrigieron. GitHub Actions #459 pasó **101/101 pruebas**, incluida la comprobación de sintaxis de la página y siete pruebas ARP. Las pruebas usan respuestas simuladas. Hasta completar una prueba real desde Android, el prototipo permanece experimental y no debe considerarse una función disponible para uso real.
 
 ## 9. Fuera de alcance
 
