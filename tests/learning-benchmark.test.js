@@ -15,7 +15,7 @@ const lesson=(projectId,title,tags)=>saveLesson({
  tags
 });
 
-test('benchmark MEM inicial: prioriza etiqueta del hallazgo y cuantifica coincidencias solo por extensión',async()=>{
+test('benchmark MEM inicial: la extensión refuerza pero no incorpora una lección por sí sola',async()=>{
  const cases=[
   {issue:{code:'Eval',path:'src/app.js'},relevant:{title:'Corrección de eval en JavaScript',tags:['eval','js']},distractor:{title:'Diseño CSS dentro de un proyecto JavaScript',tags:['js']}},
   {issue:{code:'JSON inválido',path:'config/settings.json'},relevant:{title:'Diagnóstico de JSON inválido',tags:['json inválido','json']},distractor:{title:'Convención de nombres de archivos JSON',tags:['json']}},
@@ -29,17 +29,17 @@ test('benchmark MEM inicial: prioriza etiqueta del hallazgo y cuantifica coincid
   const found=await findRelevantLessons(projectId,item.issue);
   const ids=found.map(x=>x.id);
   expectedRelevant++;
-  assert.equal(ids[0],relevant.id,'La coincidencia con el código del hallazgo debe tener prioridad');
-  assert.ok(ids.includes(distractor.id),'El benchmark registra la coincidencia por extensión como candidato');
-  assert.equal(found.length,2,'Se esperan el acierto por código y el candidato débil por extensión');
+  assert.deepEqual(ids,[relevant.id],'Solo debe entrar la lección que coincide con el código del hallazgo');
+  assert.ok(!ids.includes(distractor.id),'La extensión por sí sola no debe incorporar candidatos');
+  assert.deepEqual(found[0].matchReasons,['code:'+item.issue.code.toLowerCase(),'extension:'+item.issue.path.split('.').pop()]);
   truePositives+=ids.includes(relevant.id)?1:0;
   falsePositives+=ids.includes(distractor.id)?1:0;
  }
  const precision=truePositives/(truePositives+falsePositives);
  const recall=truePositives/expectedRelevant;
  assert.equal(truePositives,3);
- assert.equal(falsePositives,3);
- assert.equal(precision,0.5);
+ assert.equal(falsePositives,0);
+ assert.equal(precision,1);
  assert.equal(recall,1);
 });
 
@@ -69,4 +69,23 @@ test('benchmark MEM ampliado: las lecciones fallidas y sustituidas quedan fuera 
  assert.deepEqual(current.map(x=>x.id),[active.id]);
  assert.ok(historical.some(x=>x.id===failed.id));
  assert.ok(historical.some(x=>x.id===obsolete.id));
+});
+
+
+test('benchmark MEM Misión 1: consulta sin código no recomienda por extensión',async()=>{
+ const projectId='benchmark-mem-incomplete';
+ await lesson(projectId,'Lección JavaScript',['js']);
+ assert.deepEqual(await findRelevantLessons(projectId,{path:'src/app.js'}),[]);
+});
+
+test('benchmark MEM Misión 1: conserva aislamiento de proyecto y permite lecciones reutilizables',async()=>{
+ const local=await lesson('project-A','Eval privada A',['eval','js']);
+ const foreign=await lesson('project-B','Eval privada B',['eval','js']);
+ const shared=await saveLesson({scope:'reusable',status:'experimental',confidence:'moderate',title:'Eval reutilizable',tags:['eval','js'],observations:'Experiencia compartida'});
+ const found=await findRelevantLessons('project-A',{code:'Eval',path:'src/app.js'});
+ const ids=found.map(x=>x.id);
+ assert.ok(ids.includes(local.id),'Debe recuperar la lección del proyecto actual');
+ assert.ok(ids.includes(shared.id),'Debe permitir conocimiento reutilizable');
+ assert.ok(!ids.includes(foreign.id),'No debe recuperar lecciones privadas de otro proyecto');
+ for(const item of found)assert.ok(item.matchReasons.length>0,'Cada resultado debe explicar sus coincidencias');
 });
