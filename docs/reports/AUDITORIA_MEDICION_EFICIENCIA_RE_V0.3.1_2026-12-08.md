@@ -261,3 +261,26 @@ Se repitió el job #494 sin cambios. La repetición también pasó **110/110 pru
 Las dos ejecuciones mantienen el mismo orden relativo: la lectura verificada es más costosa que los commits aislados; el commit con blobs nuevos es algo más costoso que reutilizar blobs existentes. Las diferencias observadas son pequeñas en relación con la duración total de cada operación y no prueban que el mismo orden se mantenga en navegador Android o con proyectos mayores.
 
 **Dictamen provisional de VCS:** no hay justificación todavía para optimizar. La medición ya separa las fases principales y permite formular preguntas concretas para una auditoría de implementación. El siguiente paso es revisar el coste de hashing, transacciones IndexedDB y verificaciones de bytes, sin alterar el comportamiento ni eliminar garantías de integridad.
+
+
+## 13. Aislar el coste de SHA-256 y límite del entorno de pruebas
+
+Se añadió **EFF-02D**: cálculo secuencial de SHA-256 para 24 archivos de 4 KiB, sin transacciones de base de datos.
+
+GitHub Actions #499:
+- Run: `48141880575`.
+- Commit: `456851ac82d126c40bedf1b3a9bddad4450cd7fc`.
+- Entorno: Node `v22.23.5`, Linux x64.
+- Suite: **111/111 pruebas**, 0 fallidas, 0 omitidas.
+- EFF-02D: mediana 1,040 ms por lote de 24 hashes.
+
+Muestra VCS de la misma ejecución:
+- EFF-02A, commit con blobs existentes: 3,068 ms.
+- EFF-02C, commit con blobs nuevos: 3,796 ms.
+- EFF-02B, lectura verificada: 3,971 ms.
+
+El hash secuencial es una parte medible del coste, pero no se puede restar directamente del tiempo total para atribuir el resto a IndexedDB: las rutas contienen operaciones y verificaciones diferentes.
+
+**Limitación importante:** estas pruebas importan `fake-indexeddb/auto`; la base de datos es simulada en Node. Por tanto, no miden latencia real de IndexedDB de Chrome/Firefox ni rendimiento del Galaxy A05. Las cifras permiten comparar el comportamiento de las funciones y el coste criptográfico en un entorno controlado, no decidir optimizaciones del almacenamiento móvil.
+
+Antes de cambiar VCS, se necesita un benchmark de navegador real para separar el tiempo de hash, transacciones y verificación de bytes. Ese benchmark deberá ser acotado, no persistir datos del usuario y limpiar su base temporal al terminar.
