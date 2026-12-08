@@ -48,18 +48,19 @@ test('ARP-1 lee solo el blob seleccionado y comprueba el Git blob SHA antes del 
  const calls=[];
  const fetchImpl=async url=>{
   calls.push(url);
-  if(url===baseUrl+'/git/blobs/'+entry.sha)return response(blobBody(source));
+  if(url===baseUrl+'/git/blobs/'+entry.sha)return response(blobBody(source),{contentLength:180});
   throw new Error('No debía solicitarse: '+url);
  };
  const other=file('src/other.js','const other=true;');
  const manifest={
   format:'arp-github-manifest-v1',provider:'github',owner,repo,requestedRef:'main',
   commitSha,treeSha,treeTruncated:false,clientLimited:false,inventoryComplete:true,
-  metadataBytes:120,files:[{...entry,blobSha:entry.sha,status:'inventoried',reason:null},{...other,blobSha:other.sha,status:'inventoried',reason:null}]
+  metadataBytes:120,metadataContentLength:320,files:[{...entry,blobSha:entry.sha,status:'inventoried',reason:null},{...other,blobSha:other.sha,status:'inventoried',reason:null}]
  };
  const result=await analyzeGitHubSelection(manifest,['src/app.js'],{fetchImpl});
  assert.equal(calls.length,1);
  assert.equal(result.coverage.analyzed,1);
+ assert.equal(result.coverage.bytes.contentLengthTotal,500);
  assert.equal(result.coverage.inaccessible,0);
  assert.equal(result.coverage.analysisComplete,false);
  assert.ok(result.report.issues.some(x=>x.code==='Eval'));
