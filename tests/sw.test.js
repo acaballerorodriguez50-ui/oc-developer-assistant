@@ -57,11 +57,11 @@ async function dispatch(h,name,event={}) {
 test('una instalación fallida elimina una caché nueva incompleta',async()=>{
   const h=harness({failPath:'/app/manifest.json'});
   await assert.rejects(dispatch(h,'install'),/simulated cache installation failure/);
-  assert.equal(h.store.has('oc-dev-0.3.0-r52'),false);
+  assert.equal(h.store.has('oc-dev-0.3.0-r53'),false);
 });
 
 test('una instalación fallida no elimina una caché que ya existía',async()=>{
-  const name='oc-dev-0.3.0-r52';
+  const name='oc-dev-0.3.0-r53';
   const previous='https://raptor.test/app/previous-index.html';
   const h=harness({existing:{[name]:[previous]},failPath:'/app/manifest.json'});
   await assert.rejects(dispatch(h,'install'),/simulated cache installation failure/);
@@ -70,15 +70,17 @@ test('una instalación fallida no elimina una caché que ya existía',async()=>{
 });
 
 test('la activación conserva su caché, limpia cachés antiguas propias y respeta otro ámbito',async()=>{
-  const current='oc-dev-0.3.0-r52';
+  const current='oc-dev-0.3.0-r53';
   const h=harness({existing:{
     [current]:['https://raptor.test/app/index.html'],
+    'oc-dev-0.3.0-r52':['https://raptor.test/app/selftest.js'],
     'oc-dev-0.3.0-r49':['https://raptor.test/app/app.js'],
     'oc-dev-other-app':['https://raptor.test/other/index.html'],
     'unrelated-cache':['https://raptor.test/app/data.json']
   }});
   await dispatch(h,'activate');
   assert.equal(h.store.has(current),true);
+  assert.equal(h.store.has('oc-dev-0.3.0-r52'),false);
   assert.equal(h.store.has('oc-dev-0.3.0-r49'),false);
   assert.equal(h.store.has('oc-dev-other-app'),true);
   assert.equal(h.store.has('unrelated-cache'),true);
@@ -89,9 +91,10 @@ test('INFO anuncia r52 y SKIP_WAITING solicita activar la actualización',()=>{
   const h=harness();
   let info;
   h.listeners.get('message')({data:{type:'INFO'},ports:[{postMessage(value){info=value}}]});
-  assert.equal(info.cache,'oc-dev-0.3.0-r52');
+  assert.equal(info.cache,'oc-dev-0.3.0-r53');
   assert.equal(info.ver,'0.3.0');
   assert.ok(info.files.includes('index.html'));
+  assert.ok(info.files.includes('selftest.js'));
   h.listeners.get('message')({data:{type:'SKIP_WAITING'}});
   assert.equal(h.skipped,true);
 });
