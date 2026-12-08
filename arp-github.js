@@ -31,7 +31,7 @@ async function jsonRequest(url,fetchImpl){
  try{body=new Uint8Array(await response.arrayBuffer())}
  catch{throw new Error('No se pudo leer el cuerpo de la respuesta de GitHub.')}
  const rawLength=response.headers?.get?.('content-length')||'';
- const contentLength=/^\\d+$/.test(rawLength)?Number(rawLength):null;
+ const contentLength=/^\d+$/.test(rawLength)?Number(rawLength):null;
  let data;
  try{data=JSON.parse(decoder.decode(body))}
  catch{throw new Error('GitHub devolvió una respuesta que no es JSON válido.')}
