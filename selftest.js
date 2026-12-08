@@ -68,7 +68,7 @@ export async function run(opts={}){const r=[],add=(n,s,d='')=>r.push([n,s,d]);
   const info=await new Promise((res,rej)=>{const ch=new MessageChannel(),to=setTimeout(()=>rej(Error('El service worker no respondió')),3000);ch.port1.onmessage=m=>{clearTimeout(to);res(m.data)};ctl.postMessage({type:'INFO'},[ch.port2])});
   if(typeof nav.serviceWorker.getRegistration!=='function')return{skip:'El navegador no permite consultar el ámbito del registro'};
   const registration=await nav.serviceWorker.getRegistration();if(!registration)return{skip:'No se encontró el registro del service worker'};
-  if(!shouldCheckLegacyCaches(registration))return{skip:'Hay una instalación o actualización pendiente; la comprobación de cachés antiguas se repetirá cuando termine'};
+  if(!shouldCheckLegacyCaches(registration))return{skip:'Hay una instalación o actualización pendiente; esta comprobación no se hizo. Vuelve a ejecutar el autodiagnóstico cuando termine.'};
   const scope=new URL(registration.scope),old=[];
   for(const name of await caches.keys()){
    if(name===info.cache||!(name.startsWith('oc-dev-')||name==='oc-v1'||name==='oc-v2'))continue;
