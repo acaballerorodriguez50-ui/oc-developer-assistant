@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
 import test from 'node:test';
+import { shouldCheckLegacyCaches } from '../selftest.js';
 
 const swSource = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
 const appSource = await readFile(new URL('../app.js', import.meta.url), 'utf8');
@@ -94,30 +95,6 @@ test('INFO anuncia r50 y SKIP_WAITING solicita activar la actualización',()=>{
   assert.equal(h.skipped,true);
 });
 
-test('controllerchange no recarga automáticamente las pestañas',()=>{
-  const start=appSource.indexOf("navigator.serviceWorker.addEventListener('controllerchange'");
-  assert.notEqual(start,-1);
-  const end=appSource.indexOf('});',start);
-  assert.notEqual(end,-1);
-  const handler=appSource.slice(start,end+3);
-  assert.doesNotMatch(handler,/location\.reload\s*\(/);
-  assert.match(handler,/showReloadReady\s*\(/);
-});
-
-test('la recarga manual comprueba operaciones activas y borradores',()=>{
-  const start=appSource.indexOf('function requestTabReload()');
-  assert.notEqual(start,-1);
-  const end=appSource.indexOf('\n}',start);
-  assert.notEqual(end,-1);
-  const fn=appSource.slice(start,end+2);
-  assert.match(fn,/busy/);
-  assert.match(fn,/learningOperationActive/);
-  assert.match(fn,/hasUnsavedDraft/);
-  assert.match(fn,/confirm/);
-  assert.match(fn,/location\.reload/);
-  assert.match(appSource,/button\.disabled&&button\.textContent\.trim\(\)==='Analizando…'/);
-});
-
 test('la primera toma de control no se confunde con una actualización',()=>{
   assert.match(appSource,/let hasController=Boolean\(navigator\.serviceWorker\.controller\)/);
   assert.match(appSource,/if\(!hasController\)\{hasController=true;return\}/);
@@ -129,4 +106,123 @@ test('la interfaz no crea recursos de red o imagen dinámicos',()=>{
   const dynamic=/\bfetch\s*\(|new\s+Image\s*\(|createElement\s*\(\s*['"](?:img|link)['"]\s*\)/;
   assert.doesNotMatch(appSource,dynamic);
   assert.doesNotMatch(learningSource,dynamic);
+});
+
+
+// Estas pruebas ejecutan las funciones y el bloque de registro reales extraídos de app.js.
+// Los objetos de navegador son dobles controlados; no sustituyen una prueba en Chrome.
+function reloadHarness({busy=false,controls=[],submit=null,buttons=[],confirmResult=false,mutated=false}={}) {
+  const start=appSource.indexOf('function hasUnsavedDraft(){');
+  const end=appSource.indexOf('\n\nconst fmt=',start);
+  assert.ok(start>=0&&end>start,'no se encontró la lógica real de protección de recarga');
+  let logic=appSource.slice(start,end);
+  if(mutated)logic=logic.replace('if(busy||learningOperationActive())','if(false)');
+  const events={reloads:0,confirms:0,messages:[]};
+  const document={
+    querySelectorAll(selector){
+      if(selector==='input,textarea,select')return controls;
+      if(selector==='#learningPanel button')return buttons;
+      return [];
+    },
+    querySelector(selector){
+      if(selector==='#learningPanel .learning-form button[type="submit"]')return submit;
+      return null;
+    }
+  };
+  const context={
+    document,busy,pendingPatch:null,
+    confirm(){events.confirms++;return confirmResult},
+    location:{reload(){events.reloads++}},
+    out(message){events.messages.push(message)}
+  };
+  runInNewContext(logic+'\nrequestTabReload();',context);
+  return events;
+}
+
+function registrationHarness({waiting=null,installing=null,controller=true}={}) {
+  const swListeners=new Map(),regListeners=new Map();
+  const banner={className:'',textContent:'',children:[],replaceChildren(...nodes){
+    this.children=nodes;this.textContent=nodes.map(node=>node?.textContent||'').join('');
+  }};
+  const reg={waiting,installing,addEventListener(name,fn){regListeners.set(name,fn)},update(){return Promise.resolve()}};
+  const sw={controller:controller?{}:null,addEventListener(name,fn){swListeners.set(name,fn)},register(){return Promise.resolve(reg)}};
+  const context={
+    navigator:{serviceWorker:sw},
+    document:{hidden:false,addEventListener(){},createTextNode(text){return{textContent:text}}},
+    addEventListener(){},
+    D:(tag,cls,text)=>({textContent:text,onclick:null}),
+    $:()=>banner,requestTabReload(){},
+    V:{log(){}}
+  };
+  const start=appSource.indexOf("if('serviceWorker'in navigator){");
+  const end=appSource.indexOf('\nV.recover()',start);
+  assert.ok(start>=0&&end>start,'no se encontró el bloque real de registro del Service Worker');
+  runInNewContext(appSource.slice(start,end),context);
+  return {
+    swListeners,regListeners,reg,banner,
+    ready:()=>new Promise(resolve=>setImmediate(resolve))
+  };
+}
+
+test('controllerchange ejecuta el flujo real y muestra aviso sin recargar automáticamente',async()=>{
+  const h=registrationHarness();
+  await h.ready();
+  h.swListeners.get('controllerchange')();
+  assert.match(h.banner.textContent,/Raptor se ha actualizado/);
+});
+
+test('la función real impide recargar mientras hay una operación ocupada',()=>{
+  const result=reloadHarness({busy:true});
+  assert.equal(result.reloads,0);
+  assert.equal(result.confirms,0);
+});
+
+test('la función real protege borradores y respeta la decisión de confirmación',()=>{
+  const controls=[{type:'text',tagName:'INPUT',value:'editado',defaultValue:'original'}];
+  const cancel=reloadHarness({controls,confirmResult:false});
+  assert.equal(cancel.confirms,1);
+  assert.equal(cancel.reloads,0);
+  const accept=reloadHarness({controls,confirmResult:true});
+  assert.equal(accept.confirms,1);
+  assert.equal(accept.reloads,1);
+});
+
+test('la prueba de protección detecta una mutación que elimina la guardia busy',()=>{
+  const mutated=reloadHarness({busy:true,mutated:true});
+  assert.equal(mutated.reloads,1);
+  assert.throws(()=>assert.equal(mutated.reloads,0),assert.AssertionError);
+});
+
+test('si falla una instalación nueva, se conserva el aviso del worker que ya esperaba',async()=>{
+  const waiting={postMessage(){}};
+  const failed={state:'redundant',addEventListener(name,fn){this.stateHandler=fn}};
+  const h=registrationHarness({waiting,installing:failed});
+  await h.ready();
+  h.regListeners.get('updatefound')();
+  assert.match(h.banner.textContent,/Hay una actualización lista/);
+  assert.doesNotMatch(h.banner.textContent,/falló al instalarse/);
+});
+
+test('un worker que llega a redundant después de installed no muestra un falso fallo',async()=>{
+  const worker={state:'installed',addEventListener(name,fn){this.stateHandler=fn}};
+  const h=registrationHarness({installing:worker});
+  await h.ready();
+  assert.match(h.banner.textContent,/Hay una actualización lista/);
+  worker.state='redundant';worker.stateHandler();
+  assert.match(h.banner.textContent,/Hay una actualización lista/);
+  assert.doesNotMatch(h.banner.textContent,/falló al instalarse/);
+});
+
+test('el autodiagnóstico aplaza la revisión de cachés mientras hay instalación o actualización pendiente',()=>{
+  assert.equal(shouldCheckLegacyCaches({waiting:{}}),false);
+  assert.equal(shouldCheckLegacyCaches({installing:{}}),false);
+  assert.equal(shouldCheckLegacyCaches({waiting:null,installing:null}),true);
+  assert.equal(shouldCheckLegacyCaches(null),true);
+});
+
+test('la protección del aprendizaje conserva el contrato con learning-ui.js',()=>{
+  assert.ok(learningSource.includes("el('form','learning-form')"));
+  assert.ok(learningSource.includes("suggestBtn.textContent='Analizando…'"));
+  assert.ok(appSource.includes("#learningPanel .learning-form button[type=\\"submit\\"]"));
+  assert.ok(appSource.includes("button.textContent.trim()==='Analizando…'"));
 });
