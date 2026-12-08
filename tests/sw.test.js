@@ -7,6 +7,7 @@ import { shouldCheckLegacyCaches } from '../selftest.js';
 const swSource = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
 const appSource = await readFile(new URL('../app.js', import.meta.url), 'utf8');
 const learningSource = await readFile(new URL('../learning-ui.js', import.meta.url), 'utf8');
+const selftestSource = await readFile(new URL('../selftest.js', import.meta.url), 'utf8');
 
 function harness({scope='https://raptor.test/app/',existing={},failPath=null}={}) {
   const store=new Map();
@@ -236,4 +237,10 @@ test('la protección del aprendizaje conserva el contrato con learning-ui.js',()
   assert.ok(learningSource.includes("suggestBtn.textContent='Analizando…'"));
   assert.ok(appSource.includes('#learningPanel .learning-form button[type="submit"]'));
   assert.ok(appSource.includes("button.textContent.trim()==='Analizando…'"));
+});
+
+
+test('el autodiagnóstico explica que la comprobación aplazada debe repetirse manualmente',()=>{
+  assert.match(selftestSource,/Hay una instalación o actualización pendiente; esta comprobación no se hizo\\. Vuelve a ejecutar el autodiagnóstico cuando termine\\./);
+  assert.doesNotMatch(selftestSource,/la comprobación de cachés antiguas se repetirá cuando termine/);
 });
