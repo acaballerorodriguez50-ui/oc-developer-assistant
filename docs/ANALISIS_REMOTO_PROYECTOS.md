@@ -1,6 +1,6 @@
 # Análisis Remoto de Proyectos (ARP)
 
-**Estado:** ARP-1 superó inventario y lectura selectiva en prueba física Android; ahorro frente a ZIP no demostrado por CORS. La auditoría posterior detectó y corrigió un defecto de conservación de Content-Length de metadatos; CI de esa corrección pendiente.  
+**Estado:** ARP-1 superó inventario y lectura selectiva en prueba física Android. La corrección de conservación de Content-Length de metadatos pasó CI #469 (101/101); ahorro frente a ZIP no demostrado por CORS.  
 **Proyecto:** Raptor Engine (RE).  
 **Rama de trabajo:** `work/evolution-profile-methodology`.  
 **Objetivo:** inspeccionar y analizar proyectos o paquetes desde un origen remoto sin exigir descargar el conjunto completo al dispositivo.
@@ -160,7 +160,7 @@ La revisión independiente detectó que la auditoría inicial no fijaba una refe
 - Comparación: medir cuerpos HTTP de la ruta selectiva frente al ZIP del mismo commit. El objetivo de ahorro del 80 % es experimental, no un resultado.
 - No usar VCS ni ZIP como intermediarios en ARP-1. No añadir tokens, repositorios privados, Range, ejecución ni escritura remota.
 
-**Estado:** contrato ARP-1 documentado y prototipo experimental creado en `arp-github.js`, `arp-poc.html` y `arp-poc.js`, con pruebas en `tests/arp-github.test.js`. La suite integral superó 101/101 pruebas en GitHub Actions #459 (commit 6d7e0c4); las pruebas ARP usan respuestas simuladas. CORS, API real, encabezados Content-Length, ahorro, memoria y compatibilidad Android no están demostrados. No integrar en la navegación principal ni declarar listo.
+**Estado:** contrato ARP-1 documentado y prototipo experimental creado en `arp-github.js`, `arp-poc.html` y `arp-poc.js`, con pruebas en `tests/arp-github.test.js`. La suite #459 superó 101/101 con respuestas simuladas. Después, la prueba física Android confirmó inventario y lectura selectiva; CI #469 verificó la corrección de Content-Length con 101/101. La comparación real de tráfico sigue bloqueada por CORS. No integrar en la navegación principal ni declarar listo.
 
 
 ### Resultado de la primera implementación experimental
