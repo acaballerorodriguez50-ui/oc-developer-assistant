@@ -8,8 +8,8 @@ let activeDb;
 beforeEach(async()=>{await db.close();activeDb=db.TEMP+crypto.randomUUID().replaceAll('-','');db.use(activeDb)});
 afterEach(async()=>{await db.close();await db.dropTemp(activeDb);db.use('oc-assistant')});
 
-const lesson=(title,tags)=>saveLesson({
- scope:'reusable',status:'experimental',confidence:'low',title,
+const lesson=(projectId,title,tags)=>saveLesson({
+ scope:'project',projectId,status:'experimental',confidence:'low',title,
  summary:'Fixture controlado del benchmark MEM',
  observations:'Registro sintético etiquetado para evaluar recuperación',
  tags
@@ -22,10 +22,11 @@ test('benchmark MEM inicial: prioriza etiqueta del hallazgo y cuantifica coincid
   {issue:{code:'Depuración',path:'src/main.js'},relevant:{title:'Retirar debugger residual',tags:['depuración','js']},distractor:{title:'Formato general de módulos JavaScript',tags:['js']}}
  ];
  let truePositives=0,falsePositives=0,expectedRelevant=0;
- for(const item of cases){
-  const relevant=await lesson(item.relevant.title,item.relevant.tags);
-  const distractor=await lesson(item.distractor.title,item.distractor.tags);
-  const found=await findRelevantLessons('benchmark-mem',item.issue);
+ for(let index=0;index<cases.length;index++){
+  const item=cases[index],projectId='benchmark-mem-'+index;
+  const relevant=await lesson(projectId,item.relevant.title,item.relevant.tags);
+  const distractor=await lesson(projectId,item.distractor.title,item.distractor.tags);
+  const found=await findRelevantLessons(projectId,item.issue);
   const ids=found.map(x=>x.id);
   expectedRelevant++;
   assert.equal(ids[0],relevant.id,'La coincidencia con el código del hallazgo debe tener prioridad');
