@@ -284,3 +284,40 @@ El hash secuencial es una parte medible del coste, pero no se puede restar direc
 **Limitación importante:** estas pruebas importan `fake-indexeddb/auto`; la base de datos es simulada en Node. Por tanto, no miden latencia real de IndexedDB de Chrome/Firefox ni rendimiento del Galaxy A05. Las cifras permiten comparar el comportamiento de las funciones y el coste criptográfico en un entorno controlado, no decidir optimizaciones del almacenamiento móvil.
 
 Antes de cambiar VCS, se necesita un benchmark de navegador real para separar el tiempo de hash, transacciones y verificación de bytes. Ese benchmark deberá ser acotado, no persistir datos del usuario y limpiar su base temporal al terminar.
+
+
+### Repetición del benchmark de VCS y SHA-256
+
+La ejecución #505, con el mismo código de benchmark, volvió a pasar **111/111 pruebas**. Sus mediciones aisladas fueron:
+
+| ID | Ejecución #499 | Ejecución #505 |
+|---|---:|---:|
+| EFF-02A commit con blobs existentes | 3,068 ms | 2,712 ms |
+| EFF-02C commit con blobs nuevos | 3,796 ms | 2,939 ms |
+| EFF-02B lectura verificada | 3,971 ms | 3,107 ms |
+| EFF-02D 24 hashes SHA-256 | 1,040 ms | 0,667 ms |
+
+El orden relativo se mantiene (lectura y escritura con blobs nuevos cuestan más que reutilizar blobs existentes en estas muestras), pero las duraciones cambian entre ejecuciones. La variación refuerza que CI sirve para localizar qué fases investigar, no para predecir tiempos absolutos del teléfono.
+
+## 14. Prueba de navegador real preparada
+
+Se creó una página temporal aislada:
+- `efficiency-poc.html`
+- `efficiency-poc.js`
+
+La página ejecuta en el navegador real:
+1. commit con blobs ya existentes;
+2. commit con contenidos nuevos;
+3. lectura verificada;
+4. SHA-256 secuencial.
+
+Usa 24 archivos sintéticos de 4 KiB, cinco muestras de tres operaciones cada una y una base IndexedDB temporal con prefijo permitido `oc-selftest-`. Intenta eliminar cualquier base anterior de esa misma prueba al inicio y elimina la base temporal al terminar. No consulta ni modifica proyectos existentes. Si el usuario cierra la página inesperadamente, la próxima ejecución intenta limpiar la base temporal anterior.
+
+La página no está integrada en la aplicación ni en el Service Worker. El código pasa la comprobación de sintaxis del workflow #505 y la suite completa pasa 111/111. **La prueba física en Android está pendiente.**
+
+Enlace de prueba para abrir en Firefox Android:
+`https://rawcdn.githack.com/acaballerorodriguez50-ui/oc-developer-assistant/8bb25c750bd2b67d74a7ccb1d98393cc21826bfc/efficiency-poc.html`
+
+La URL exacta corresponde al commit que incluye la página, el módulo y la comprobación de sintaxis. El acceso a GitHack desde el teléfono aún debe confirmarse; si no abre, no se considerará prueba ejecutada.
+
+**No se ha modificado lógica de producción, no se ha cambiado `main`, y no se ha integrado ni desplegado ninguna función experimental.**
