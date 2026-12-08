@@ -71,7 +71,7 @@ test('ARP-1 lee solo el blob seleccionado y comprueba el Git blob SHA antes del 
 });
 
 test('ARP-1 no solicita archivos mayores de 1 MiB y explica la omisión',async()=>{
- const large={path:'large.txt',type:'blob',mode:'100644',size:1024*1024+1,sha:'3'.repeat(40),status:'inventoried',reason:null};
+ const large={path:'large.txt',type:'blob',mode:'100644',size:1024*1024+1,blobSha:'3'.repeat(40),status:'inventoried',reason:null};
  const manifest={format:'arp-github-manifest-v1',provider:'github',owner,repo,commitSha,treeSha,files:[large]};
  let calls=0;
  const result=await readGitHubSelection(manifest,['large.txt'],{fetchImpl:async()=>{calls++;throw Error('No debía solicitarse')}});
