@@ -195,3 +195,36 @@ Etapas previstas:
 Documento de alcance: docs/ANALISIS_REMOTO_PROYECTOS.md.
 
 **Estado:** dirección aprobada; auditoría estática ARP-0 completada, cierre integral pendiente; contrato ARP-1 documentado; existe un prototipo aislado de lectura pública GitHub en la rama experimental, con 101/101 pruebas automatizadas superadas en GitHub Actions #459. La prueba usa respuestas simuladas; no se ha verificado CORS, transferencia, memoria ni rendimiento en Android. No modifica main, no autoriza merge ni despliegue.
+
+
+## 13. Evaluación transversal de eficiencia
+
+**Estado:** directriz aprobada; todavía no constituye una capacidad de medición automática implementada en RE.  
+**Referencia metodológica:** sección 11 de `METODOLOGIA_PERFIL_EVOLUTIVO.md`.
+
+La eficiencia se evalúa como dimensión complementaria del trabajo de RE, no como un nuevo atributo fundamental ni como un nivel numérico del personaje.
+
+### Dimensiones
+
+- Eficiencia operativa: tiempo y recursos por tarea.
+- Eficiencia de desarrollo: esfuerzo hasta un resultado verificable y aceptado.
+- Tasa de reutilización: experiencias verificadas que vuelven a ser útiles en contextos compatibles.
+- Calidad de aceptación: errores, regresiones, correcciones y esfuerzo de revisión.
+- Resiliencia: conservación de consistencia y recuperación ante fallos.
+
+No se agregan en una puntuación única.
+
+### Estado de evidencia al aprobar la directriz
+
+- **MEM:** existen benchmarks sintéticos que evalúan recuperación y comportamiento contextual. Sus resultados permiten hablar de los escenarios probados, no del tiempo total de la misión ni de rendimiento general en uso real. Solo se registrarán tiempos de benchmark si hay mediciones comparables disponibles.
+- **ARP-1:** existen pruebas automatizadas con respuestas simuladas. Aún no hay evidencia de ahorro real de transferencia, tiempo o memoria en el dispositivo Android objetivo.
+- **CI:** confirma que determinadas comprobaciones automatizadas pasan en el entorno de GitHub Actions; no demuestra por sí sola el rendimiento en el teléfono ni el tiempo humano total.
+- **Misión completa:** las misiones ya iniciadas no se medirán retroactivamente. Se indicará «sin medición de misión» cuando no existan registros fiables.
+
+### Regla de progresión
+
+RE no gana una mejora de eficiencia por reducir líneas de código, cantidad de archivos, número de pasos o duración estimada. Debe existir una comparación equivalente, un resultado verificable conservado, ausencia de nuevas regresiones relevantes y posibilidad de repetir y revertir la optimización.
+
+La siguiente misión podrá incorporar datos pertinentes en su informe existente. No se crea un módulo de telemetría, una base de datos de rendimiento ni una nueva habilidad por el solo hecho de aprobar esta directriz.
+
+**Estado actual de medición:** sin baseline general de rendimiento. La futura evaluación deberá empezar con tareas y condiciones identificables, y declarar explícitamente los datos no disponibles.
