@@ -50,7 +50,7 @@ $('inventory').addEventListener('click',async()=>{
  try{
   manifest=await inventoryGitHubRepository({owner:$('owner').value.trim(),repo:$('repo').value.trim(),ref:$('ref').value.trim()});
   renderFiles();
-  setStatus('Inventario recibido.\nBytes de metadatos: '+formatBytes(manifest.metadataBytes)+
+  setStatus('Inventario recibido.\nBytes de metadatos (cuerpo decodificado): '+formatBytes(manifest.metadataBytes)+
    '\nLa consulta no ha leído el contenido de ningún archivo.');
  }catch(error){manifest=null;$('inventoryInfo').textContent='No se pudo crear el inventario.';setStatus(error?.message||'Error desconocido');}
  finally{busy(false);$('analyze').disabled=!manifest||selected().length===0;$('zipHead').disabled=!manifest}
