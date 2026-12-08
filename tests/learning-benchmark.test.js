@@ -44,7 +44,7 @@ test('benchmark MEM inicial: la extensión refuerza pero no incorpora una lecci�
 });
 
 
-test('benchmark MEM ampliado: detecta ausencia de filtros por versión y de recuperación semántica',async()=>{
+test('benchmark MEM ampliado: conserva límites de versión y recuperación semántica sin admitir extensión sola',async()=>{
  const projectId='benchmark-mem-context';
  const current=await saveLesson({scope:'project',projectId,status:'experimental',confidence:'moderate',title:'Eval en versión actual',tags:['eval','js'],source:{type:'manual',context:'Aplicable a versión v2'},observations:'Caso relevante de control'});
  const stale=await saveLesson({scope:'project',projectId,status:'experimental',confidence:'moderate',title:'Eval en versión anterior',tags:['eval','js'],source:{type:'manual',context:'Solo probado en versión v1'},observations:'Caso deliberadamente incompatible'});
@@ -54,7 +54,7 @@ test('benchmark MEM ampliado: detecta ausencia de filtros por versión y de recu
  const ids=found.map(x=>x.id);
  assert.ok(ids.includes(current.id),'Debe recuperar la lección con etiqueta exacta');
  assert.ok(ids.includes(stale.id),'Línea base: el algoritmo no filtra la versión documentada en la procedencia');
- assert.ok(ids.includes(extensionOnly.id),'Línea base: la extensión por sí sola introduce candidatos');
+ assert.ok(!ids.includes(extensionOnly.id),'La extensión por sí sola no debe incorporar candidatos');
  assert.ok(!ids.includes(semanticOnly.id),'Línea base: una relación descrita con otras palabras no se recupera sin etiqueta coincidente');
 });
 
