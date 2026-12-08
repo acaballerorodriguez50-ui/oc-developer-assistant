@@ -4,7 +4,7 @@
 **Rama inspeccionada:** `work/evolution-profile-methodology`  
 **Commit inspeccionado:** `d6e46d5e1672b0dffe93770186ac78faf7023fdb`  
 **Alcance:** inspección estática de Learning Engine, interfaz de aprendizaje, analizador, flujo Patch, pruebas y documentación.  
-**Cambios de código durante esta auditoría:** ninguno.
+**Cambios de código de producción durante esta auditoría:** ninguno. Después de la inspección se añadió una prueba de referencia aislada para PER en `tests/analyzer-benchmark.test.js`; su ejecución en CI está pendiente.
 
 ## 1. Dictamen ejecutivo
 
@@ -230,3 +230,8 @@ Criterios de aceptación:
 - Los mapeos de atributos son propuestas de medición, no resultados ya obtenidos.
 
 **Conclusión:** RE ya dispone de una memoria técnica supervisada y de mecanismos de protección y preparación de cambios. El siguiente avance útil no es añadir otro motor ni subir atributos: es hacer visible, con referencias verificables, qué capacidades están demostradas, cuáles son parciales y cuáles todavía no se han medido.
+
+
+## 11. Trabajo posterior a la auditoría
+
+Se añadió `tests/analyzer-benchmark.test.js` como primera prueba de referencia de PER. Fija ocho señales conocidas, un falso positivo conocido y tres archivos limpios. El analizador no fue modificado. El benchmark queda pendiente de ejecución en CI; no se presenta como resultado superado. Su descripción y alcance están en `docs/reports/MATRIZ_EVIDENCIAS_CAPACIDAD_2026-12-08.md`.
