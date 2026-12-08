@@ -159,9 +159,10 @@ La interfaz visual se implementará después de consolidar un perfil de capacida
 ## 11. Estado de seguridad y trabajo
 
 - `main` permanece en `714d7e86cd3649cd16c2cab37e5fe1254dfa934f` y no se modifica.
-- La rama de trabajo documental es `work/evolution-profile-methodology`.
-- La referencia de código inspeccionada fue `d6e46d5e1672b0dffe93770186ac78faf7023fdb`.
-- La auditoría de capacidades y esta ficha son cambios documentales; no modifican código de la aplicación ni la versión instalada.
+- La rama de trabajo documental es `work/re-v0.3.0-evaluation-baseline`.
+- La referencia de código evaluada parte de `84b5d8f9f4d4120380161ec98c897fca1fbc56d3`; la auditoría original `d6e46d5e1672b0dffe93770186ac78faf7023fdb` se conserva como fotografía histórica.
+- La auditoría, la actualización de evidencias y esta ficha son documentos; no modifican código funcional ni la versión instalada.
+- CI #519 probó la referencia de código y CI #523 probó el estado documental posterior: ambos registraron 111/111.
 - No se ha fusionado, desplegado ni publicado esta rama.
 - Cualquier implementación posterior debe usar una rama de trabajo aislada y pruebas adecuadas. No fusionar ni desplegar sin autorización expresa.
 
