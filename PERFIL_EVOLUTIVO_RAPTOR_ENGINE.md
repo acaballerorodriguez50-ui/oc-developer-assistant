@@ -190,8 +190,8 @@ Etapas previstas:
 
 **Reutilización a investigar:** inventario/explorador, analizador, VCS/CAS, checkpoints, ZIP y Learning Engine. El ZIP actual requiere el paquete completo en memoria para la función unzip(); por tanto, no debe presentarse como lector remoto por rangos.
 
-**Misión autorizada:** ARP-0, auditoría de viabilidad y diseño de prueba. Debe identificar contratos existentes, operaciones que cargan archivos completos, límites, alternativas y criterios medibles antes de implementar un adaptador.
+**Misión ARP-0:** auditoría de viabilidad y diseño de prueba completados mediante inspección estática. Los hallazgos están registrados en docs/reports/AUDITORIA_VIABILIDAD_ARP_2026-12-08.md. La siguiente etapa propuesta es ARP-1, un prototipo de inventario remoto de solo lectura.
 
 Documento de alcance: docs/ANALISIS_REMOTO_PROYECTOS.md.
 
-**Estado:** dirección aprobada y auditoría inicial autorizada; ARP aún no está implementado ni probado. No modifica main, no autoriza merge ni despliegue.
+**Estado:** dirección aprobada; ARP-0 completada; ARP aún no está implementado ni probado en red. No modifica main, no autoriza merge ni despliegue.
