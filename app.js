@@ -1,8 +1,8 @@
 import*as V from './vcs.js';import{run}from './selftest.js';import{analyzeSnapshot,formatBytes,classifyFile}from'./analyzer.js';import{preparePatch}from'./patch.js';import{initLearningPanel}from'./learning-ui.js';import{ensureInitialLessons,saveLesson}from'./learning.js';
-const VER='0.3.0',$=i=>document.getElementById(i),out=m=>{$('out').textContent=m||'';$('msgs').hidden=!m;if(m)$('msgs').scrollIntoView({block:'nearest'})};let pid=null,busy=false,reloadWanted=false,seq=0,pendingPatch=null;
+const VER='0.3.0',$=i=>document.getElementById(i),out=m=>{$('out').textContent=m||'';$('msgs').hidden=!m;if(m)$('msgs').scrollIntoView({block:'nearest'})};let pid=null,busy=false,seq=0,pendingPatch=null;
 const dl=(blob,name)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name.replace(/[\\/:*?"<>|\x00-\x1f]/g,'_');a.hidden=true;document.body.append(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(a.href)},6e4)};
-const guard=f=>async(...a)=>{if(busy)return out('Espera un momento: hay otra operación en curso.');busy=true;if($('patchReject'))$('patchReject').disabled=true;try{await f(...a)}catch(e){const m=e?.message||'error inesperado';out(/El proyecto cambió mientras se preparaba la operación/.test(m)?'Otra pestaña guardó cambios mientras preparabas esta operación. No se sobrescribió nada. Revisa la versión más reciente y repite la operación.':'No se pudo completar: '+m);V.log('error',m)}finally{busy=false;if($('patchReject'))$('patchReject').disabled=false;if(reloadWanted)location.reload()}};
-addEventListener('raptor-db-versionchange',()=>{const box=$('up');box.className='warn';box.replaceChildren(D('strong','','Raptor se ha actualizado en otra pestaña. Recarga esta pestaña para continuar.'),document.createTextNode(' '));const b=D('button','sm','Recargar ahora');b.onclick=()=>location.reload();box.append(b)});
+const guard=f=>async(...a)=>{if(busy)return out('Espera un momento: hay otra operación en curso.');busy=true;if($('patchReject'))$('patchReject').disabled=true;try{await f(...a)}catch(e){const m=e?.message||'error inesperado';out(/El proyecto cambió mientras se preparaba la operación/.test(m)?'Otra pestaña guardó cambios mientras preparabas esta operación. No se sobrescribió nada. Revisa la versión más reciente y repite la operación.':'No se pudo completar: '+m);V.log('error',m)}finally{busy=false;if($('patchReject'))$('patchReject').disabled=false}};
+addEventListener('raptor-db-versionchange',()=>{const box=$('up');box.className='warn';box.replaceChildren(D('strong','','Raptor se ha actualizado en otra pestaña. Recarga esta pestaña para continuar.'),document.createTextNode(' '));const b=D('button','sm','Recargar ahora');b.onclick=requestTabReload;box.append(b)});
 addEventListener('error',e=>V.log('error',e.message));addEventListener('unhandledrejection',e=>V.log('error',e.reason&&e.reason.message));
 const net=()=>$('net').textContent='Versión '+VER+' · '+(navigator.onLine?'Con conexión':'Sin conexión')+' · Modo sin conexión en verificación';
 addEventListener('online',net);addEventListener('offline',net);net();
@@ -11,6 +11,34 @@ async function requestProtection(){try{if(!navigator.storage?.persist)return{sta
 const safe=fn=>async(...args)=>{try{return await fn(...args)}catch(e){out('No se pudo completar: '+(e?.message||'error inesperado'));V.log('error',e?.message||e)}};
 // ---- Fechas y textos sencillos ----
 const D=(t,c='',x='')=>Object.assign(document.createElement(t),{className:c,textContent:x});
+
+function hasUnsavedDraft(){
+ if(pendingPatch)return true;
+ return [...document.querySelectorAll('input,textarea,select')].some(control=>{
+  const type=(control.type||'').toLowerCase();
+  if(['button','submit','reset'].includes(type))return false;
+  if(type==='file')return Boolean(control.files?.length);
+  if(type==='checkbox'||type==='radio')return control.checked!==control.defaultChecked;
+  if(control.tagName==='SELECT'){
+   const current=[...control.selectedOptions].map(option=>option.value);
+   const defaults=[...control.options].filter(option=>option.defaultSelected).map(option=>option.value);
+   const initial=defaults.length?defaults:(control.options.length?[control.options[0].value]:[]);
+   return current.join('\\0')!==initial.join('\\0');
+  }
+  return control.value!==control.defaultValue;
+ });
+}
+function learningOperationActive(){
+ const save=document.querySelector('#learningPanel .learning-form button[type="submit"]');
+ if(save?.disabled)return true;
+ return [...document.querySelectorAll('#learningPanel button')].some(button=>button.disabled&&button.textContent.trim()==='Analizando…');
+}
+function requestTabReload(){
+ if(busy||learningOperationActive())return out('Espera un momento: hay una operación en curso. No se recargó esta pestaña.');
+ if(hasUnsavedDraft()&&!confirm('Esta pestaña contiene cambios, una propuesta pendiente o un borrador sin guardar. Si continúas, se perderán. ¿Recargar de todos modos?'))return;
+ location.reload();
+}
+
 const fmt=t=>new Date(t).toLocaleString('es',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
 const when=t=>{const d=Date.now()-t;if(!(d>=0))return fmt(t);const m=Math.round(d/6e4);if(m<1)return`hace un momento (${fmt(t)})`;if(m<60)return`hace ${m} min (${fmt(t)})`;const h=Math.round(m/60);if(h<24)return`hace ${h} h (${fmt(t)})`;const n=Math.round(h/24);return n===1?`ayer (${fmt(t)})`:n<30?`hace ${n} días (${fmt(t)})`:fmt(t)};
 const nver=n=>`${n} ${n===1?'versión':'versiones'}`,narch=n=>`${n} ${n===1?'archivo':'archivos'}`;
@@ -33,7 +61,7 @@ async function renderHome(newId){const my=++seq,ss=await V.summaries(),items=[];
 async function openProject(id,fromPop){if(busy)return out('Espera un momento: hay otra operación en curso.');
  busy=true;try{pid=id;++seq;out('');clearPatchReview();$('fileBrowser').hidden=true;$('fileList').replaceChildren();$('fileContent').textContent='Selecciona un archivo para consultarlo.';$('analysis').hidden=true;$('analysisOut').textContent='';$('patchFind').value='';$('patchReplace').value='';for(const e of['wname','wsum','wsum2','bk','ls'])$(e).replaceChildren(); // nada del proyecto anterior queda a la vista
   if(!fromPop)history.pushState({v:'work',id},'');show('work');await renderWork()
- }finally{busy=false;if(reloadWanted)location.reload()}}
+ }finally{busy=false}}
 async function goHome(){if(busy)return out('Espera un momento: hay otra operación en curso.');pid=null;++seq;out('');show('home');await renderHome();await status()}
 $('back').onclick=safe(()=>{if(history.state&&history.state.v==='work')history.back();else return goHome()});
 addEventListener('popstate',e=>safe(async()=>{const s=e.state;if(busy){history.pushState({v:'work',id:pid},'');return out('Espera un momento: hay otra operación en curso.')}
@@ -147,11 +175,40 @@ $('tt').onclick=guard(async()=>{out('Ejecutando…');const r=await run({ver:VER}
   `\nResumen: ${c('ok')} superadas · ${c('fail')} FALLIDAS · ${c('warn')} avisos · ${c('skip')} NO comprobadas (de ${r.rows.length})\n(✔ superada · ✘ fallida · ⚠ aviso · ○ no comprobada)\n${r.marker?'\n'+r.marker+'\n':''}\nNO comprobado por este autodiagnóstico:\n- `+r.notChecked.join('\n- '));await refresh()});
 $('cp').onclick=guard(async()=>{await navigator.clipboard.writeText($('out').textContent);out($('out').textContent+'\n\n(Copiado: pégalo en el chat)')});
 $('lg').onclick=guard(async()=>out((await V.logs(40)).map(x=>`${new Date(x.t).toLocaleTimeString()} ${x.lv} ${x.m}`).join('\n')||'El registro está vacío'));
-if('serviceWorker'in navigator){const hadCtl=!!navigator.serviceWorker.controller; // en la primera visita no hay controlador: no se recarga
+if('serviceWorker'in navigator){
+ let hasController=Boolean(navigator.serviceWorker.controller);
+ const showWaiting=worker=>{
+  const box=$('up');box.className='info';
+  const b=D('button','sm','Actualizar ahora');b.onclick=()=>worker.postMessage({type:'SKIP_WAITING'});
+  box.replaceChildren(document.createTextNode('Hay una actualización lista. '),b)
+ };
+ const showReloadReady=()=>{
+  const box=$('up');box.className='info';
+  const b=D('button','sm','Recargar ahora');b.onclick=requestTabReload;
+  box.replaceChildren(document.createTextNode('Raptor se ha actualizado. Recarga esta pestaña cuando termines. '),b)
+ };
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{
+  if(!hasController){hasController=true;return}
+  showReloadReady()
+ });
  navigator.serviceWorker.register('sw.js').then(reg=>{
-  const ask=w=>{const u=$('up');u.className='info';u.textContent='Hay una actualización lista. ';const b=Object.assign(document.createElement('button'),{textContent:'Actualizar ahora'});b.onclick=()=>w.postMessage({type:'SKIP_WAITING'});u.append(b)};
-  if(reg.waiting&&navigator.serviceWorker.controller)ask(reg.waiting);
-  reg.onupdatefound=()=>{const w=reg.installing;w.onstatechange=()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)ask(w);if(w.state==='redundant'){$('up').className='warn';$('up').textContent=navigator.serviceWorker.controller?'La actualización falló al instalarse; sigue activa la versión anterior.':'No se pudo preparar el funcionamiento sin conexión (instalación fallida). La app funciona, pero sin modo offline; se reintentará al reabrir.'}}};
-  const chk=()=>reg.update().catch(()=>{});addEventListener('online',chk);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});chk()}).catch(e=>V.log('error','SW: '+e.message));
- let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadCtl||rl)return;rl=true;if(busy)reloadWanted=true;else location.reload()})} // recarga solo tras una actualización, y nunca en mitad de una operación
+  if(reg.waiting&&hasController)showWaiting(reg.waiting);
+  reg.onupdatefound=()=>{
+   const w=reg.installing;if(!w)return;
+   w.onstatechange=()=>{
+    if(w.state==='installed'&&navigator.serviceWorker.controller)showWaiting(w);
+    if(w.state==='redundant'){
+     const box=$('up');box.className='warn';
+     box.textContent=hasController
+      ?'La actualización falló al instalarse; sigue activa la versión anterior.'
+      :'No se pudo preparar el funcionamiento sin conexión (falló la primera instalación). La app funciona, pero sin modo offline; se reintentará al reabrir.'
+    }
+   }
+  };
+  const chk=()=>reg.update().catch(()=>{});
+  addEventListener('online',chk);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});
+  chk()
+ }).catch(e=>V.log('error','SW: '+e.message))
+}
 V.recover().then(n=>{if(n)out(`Una operación quedó interrumpida la última vez (por ejemplo, se cerró la app). Tus datos no quedaron a medias; mira «Ver registro» en «Herramientas».`)}).catch(e=>{out('No se pudo comprobar el registro de operaciones interrumpidas. No se ha realizado ninguna reparación automática. Detalle: '+(e?.message||'error desconocido'));V.log('error','revisión de operaciones interrumpidas: '+(e?.message||'error'))}).then(()=>ensureInitialLessons().catch(e=>V.log('warn','Lección inicial no guardada: '+e.message))).then(()=>renderHome()).then(status).catch(e=>out('No se pudo abrir la base de datos: '+e.message));

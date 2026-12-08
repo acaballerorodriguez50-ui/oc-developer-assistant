@@ -63,7 +63,18 @@ export async function run(opts={}){const r=[],add=(n,s,d='')=>r.push([n,s,d]);
   if(opts.ver&&info.ver!==opts.ver)throw Error(`El service worker activo es v${info.ver} y la app v${opts.ver}: pulsa "Actualizar ahora" o reabre la app`);
   const c=await caches.open(info.cache),miss=[];for(const f of info.files)if(!await c.match(f))miss.push(f);
   if(miss.length)throw Error('Faltan en la caché: '+miss.join(', '));return `caché ${info.cache}: ${info.files.length} archivos`});
- if(ctl)await T('Service worker: r48 elimina la caché Raptor r47 tras activarse',async()=>{const info=await new Promise((res,rej)=>{const ch=new MessageChannel(),to=setTimeout(()=>rej(Error('El service worker no respondió')),3000);ch.port1.onmessage=m=>{clearTimeout(to);res(m.data)};ctl.postMessage({type:'INFO'},[ch.port2])});if(info.cache!=='oc-dev-0.3.0-r48')return{skip:'La versión activa todavía no es r48'};const keys=await caches.keys();return !keys.includes('oc-dev-0.3.0-r47')?'r47 eliminada; caché activa r48':false});
+ if(ctl)await T('Service worker: no conserva cachés Raptor antiguas del mismo ámbito',async()=>{
+  const info=await new Promise((res,rej)=>{const ch=new MessageChannel(),to=setTimeout(()=>rej(Error('El service worker no respondió')),3000);ch.port1.onmessage=m=>{clearTimeout(to);res(m.data)};ctl.postMessage({type:'INFO'},[ch.port2])});
+  if(typeof nav.serviceWorker.getRegistration!=='function')return{skip:'El navegador no permite consultar el ámbito del registro'};
+  const registration=await nav.serviceWorker.getRegistration();if(!registration)return{skip:'No se encontró el registro del service worker'};
+  const scope=new URL(registration.scope),old=[];
+  for(const name of await caches.keys()){
+   if(name===info.cache||!(name.startsWith('oc-dev-')||name==='oc-v1'||name==='oc-v2'))continue;
+   const cache=await caches.open(name),requests=await cache.keys();
+   if(requests.every(request=>{const u=new URL(request.url);return u.origin===scope.origin&&u.pathname.startsWith(scope.pathname)}))old.push(name)
+  }
+  return old.length?false:`sin cachés Raptor antiguas del ámbito; activa ${info.cache}`
+ });
  try{const P=(await V.newProject('t')).id,Q=(await V.newProject('u')).id;
   const a=await V.commit(P,F({'a.txt':'uno\ndos','src/b.js':'x','doc/c.md':'#'}),'v1');
   await T('Commit verificado con carpetas',()=>a.n===1&&Object.keys(a.tree).length===3);
