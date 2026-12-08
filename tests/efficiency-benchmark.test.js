@@ -89,6 +89,27 @@ test('EFF-02A benchmark informativo: commit aislado',async()=>{
  record('EFF-02A','24 archivos JS × 4 KiB; commit aislado',{files:24,totalBytes:Object.values(files).reduce((n,b)=>n+b.length,0),rounds:5},result);
 });
 
+
+test('EFF-02C benchmark informativo: commit con blobs nuevos',async()=>{
+ const project=await newProject('EFF-02C fixture');
+ let expected=project.id+':0',sequence=0;
+ const result=await measure(async()=>{
+  sequence++;
+  const files=makeFiles('src',24,4096);
+  const tag=encoder.encode(String(sequence).padStart(4,'0'));
+  for(const path of Object.keys(files)){
+   const bytes=files[path].slice();
+   bytes.set(tag,0);
+   files[path]=bytes;
+  }
+  const saved=await commit(project.id,files,'EFF-02C new blobs','dev',expected);
+  expected=saved.id;
+  return saved;
+ });
+ assert.equal(result.result.n,51);
+ record('EFF-02C','24 archivos JS × 4 KiB; contenidos nuevos en cada commit',{files:24,totalBytes:24*4096,rounds:5},result);
+});
+
 test('EFF-02B benchmark informativo: lectura verificada aislada',async()=>{
  const files=makeFiles('src',24,4096);
  const project=await newProject('EFF-02B fixture');
