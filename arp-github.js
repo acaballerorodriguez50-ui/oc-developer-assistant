@@ -30,10 +30,12 @@ async function jsonRequest(url,fetchImpl){
  let body;
  try{body=new Uint8Array(await response.arrayBuffer())}
  catch{throw new Error('No se pudo leer el cuerpo de la respuesta de GitHub.')}
+ const rawLength=response.headers?.get?.('content-length')||'';
+ const contentLength=/^\\d+$/.test(rawLength)?Number(rawLength):null;
  let data;
  try{data=JSON.parse(decoder.decode(body))}
  catch{throw new Error('GitHub devolvió una respuesta que no es JSON válido.')}
- return{data,bytes:body.byteLength};
+ return{data,bytes:body.byteLength,contentLength};
 }
 
 function decodeBase64(value){
@@ -114,7 +116,7 @@ export async function readGitHubSelection(manifest,selectedPaths,{fetchImpl=glob
  if(!Number.isSafeInteger(maxFileBytes)||maxFileBytes<1||maxFileBytes>MAX_FILE_BYTES)throw new Error('El límite por archivo no puede superar 1 MiB en este prototipo.');
 
  const files=Object.create(null),entries=manifest.files.map(x=>({...x}));
- let blobBytes=0;
+ let blobBytes=0,blobContentLength=0,blobLengthsKnown=true;
  for(const path of selectedPaths){
   const entry=entries.find(x=>x.path===path);
   if(!entry)throw new Error('El archivo seleccionado no aparece en el manifiesto: '+path);
@@ -124,7 +126,8 @@ export async function readGitHubSelection(manifest,selectedPaths,{fetchImpl=glob
   if(entry.size>maxFileBytes){entry.status='skipped';entry.reason='over-analysis-limit';continue}
   let result;
   try{result=await jsonRequest(apiBase(manifest.owner,manifest.repo)+'/git/blobs/'+entry.blobSha,fetchImpl);blobBytes+=result.bytes}
-  catch(error){entry.status='inaccessible';entry.reason=/limitó|rechazó/.test(error.message)?'rate-limited':/red o CORS/.test(error.message)?'cors-or-network':'request-failed';entry.error=error.message;continue}
+  catch(error){blobLengthsKnown=false;entry.status='inaccessible';entry.reason=/limitó|rechazó/.test(error.message)?'rate-limited':/red o CORS/.test(error.message)?'cors-or-network':'request-failed';entry.error=error.message;continue}
+  if(result.contentLength===null)blobLengthsKnown=false;else blobContentLength+=result.contentLength;
   if(result.data?.encoding!=='base64'||typeof result.data?.content!=='string'){
    entry.status='inaccessible';entry.reason='invalid-response';continue;
   }
@@ -139,7 +142,7 @@ export async function readGitHubSelection(manifest,selectedPaths,{fetchImpl=glob
   entry.status='read';entry.reason=null;files[path]=bytes;
  }
  for(const entry of entries)if(entry.status==='inventoried'&&!selectedPaths.includes(entry.path))entry.reason='not-selected';
- return{manifest:{...manifest,files:entries},files,blobBytes};
+ return{manifest:{...manifest,files:entries},files,blobBytes,blobContentLength:blobLengthsKnown?blobContentLength:null};
 }
 
 export async function analyzeGitHubSelection(manifest,selectedPaths,options={}){
@@ -157,7 +160,7 @@ export async function analyzeGitHubSelection(manifest,selectedPaths,options={}){
   analysisScope:'selected-files-only',analysisComplete:false,
   inventoried:entries.length,selected:selectedPaths.length,read:counts('analyzed'),analyzed:counts('analyzed'),
   skipped:counts('skipped'),inaccessible:counts('inaccessible'),
-  bytes:{metadata:manifest.metadataBytes,blobs:read.blobBytes,total:manifest.metadataBytes+read.blobBytes},
+  bytes:{metadataBody:manifest.metadataBytes,blobBody:read.blobBytes,totalBody:manifest.metadataBytes+read.blobBytes,metadataContentLength:manifest.metadataContentLength??null,blobContentLength:read.blobContentLength,contentLengthTotal:manifest.metadataContentLength!==null&&manifest.metadataContentLength!==undefined&&read.blobContentLength!==null?manifest.metadataContentLength+read.blobContentLength:null},
   files:entries.map(({path,size,blobSha,status,reason,error})=>({path,size,blobSha,status,reason,...(error?{error}:{})}))
  };
  report.limitations.push('Análisis remoto parcial: solo se entregaron al analizador los archivos seleccionados y verificados; no equivale a una revisión completa del repositorio.');
