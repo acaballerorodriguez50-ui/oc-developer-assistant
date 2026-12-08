@@ -220,7 +220,7 @@ test('benchmark MEM: conserva letras distintas y normaliza formas Unicode equiva
  const vowelRows=await search('unicode-vowel','VALIDACION DINAMICA externa');
  assert.ok(hasContext(vowelRows,vowel.id),'Las vocales acentuadas y sus formas simples deben coincidir incluso con mayúsculas');
 
- const enye=await make('unicode-ene','Año fiscal interno');
+ const enye=await make('unicode-ene','Cañón fiscal interno');
  const enyeNegative=await search('unicode-ene','canon fiscal externo');
  assert.ok(!hasContext(enyeNegative,enye.id),'ñ no debe confundirse con n');
  const enyePositive=await search('unicode-ene','cañón fiscal externo');
@@ -239,7 +239,7 @@ test('benchmark MEM: conserva letras distintas y normaliza formas Unicode equiva
  assert.ok(hasContext(cedillaPositive,cedilla.id),'La misma ç debe coincidir');
 
  const decomposed=await make('unicode-nfd','Cañón técnico externo');
- const nfdRows=await search('unicode-nfd','can\\u0303on tecnico externo');
+ const nfdRows=await search('unicode-nfd','can\u0303on tecnico externo');
  assert.ok(hasContext(nfdRows,decomposed.id),'Las formas NFC y NFD equivalentes deben coincidir');
 
  const codeTag=await saveLesson({
