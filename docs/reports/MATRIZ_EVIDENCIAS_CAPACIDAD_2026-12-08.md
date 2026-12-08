@@ -196,3 +196,19 @@ En cada escenario hay:
 **Interpretación:** el algoritmo actual sí prioriza la etiqueta del hallazgo frente a la extensión, pero la extensión por sí sola introduce candidatos irrelevantes. La prueba mide exactamente este comportamiento en tres casos preparados; no representa una tasa de precisión de uso real ni mide comprensión semántica.
 
 **Límite:** el benchmark es una línea base inicial, pequeña y sintética. No evalúa todavía contexto de versión, plataforma, causa raíz, similitud semántica, aplicabilidad de soluciones ni lecciones importantes omitidas en corpus amplios. No se ha cambiado el algoritmo de recuperación; la siguiente mejora debe diseñarse a partir de más casos etiquetados y criterios claros.
+
+
+### Ampliación del benchmark MEM — contexto y estados
+
+Se añadieron dos escenarios controlados a `tests/learning-benchmark.test.js`:
+
+1. **Contexto y recuperación:** se comprueba que el recuperador actual devuelve una lección cuya procedencia dice que solo fue probada en v1 aunque la consulta indique v2; también devuelve una coincidencia débil por extensión y no encuentra una lección descrita con términos equivalentes pero sin etiquetas literales coincidentes.
+2. **Estados:** se comprueba que las lecciones `failed` y `superseded` no aparecen entre recomendaciones activas, pero sí en el historial.
+
+**Evidencia de CI:** commit `d05fc73241c19c0b99281f4704036522a7be76aa`, GitHub Actions run [48122268827](https://github.com/acaballerorodriguez50-ui/oc-developer-assistant/actions/runs/48122268827), ejecución #407: completada con éxito; **86 pruebas pasadas, 0 fallidas**. Los dos nuevos escenarios MEM y el benchmark PER aparecen aprobados en el log.
+
+**Qué demuestra:** el contrato actual conserva correctamente la separación entre recomendaciones vigentes e historial; también deja reproducibles dos límites: no filtra por contexto de versión y no recupera equivalencias semánticas cuando las etiquetas no coinciden.
+
+**Qué no demuestra:** no mide la frecuencia de esos errores en proyectos reales, no establece que dos lecciones sean realmente aplicables entre sí y no prueba que una mejora semántica concreta sea superior. Los casos son fixtures sintéticos creados para fijar el comportamiento observado.
+
+**Decisión:** no se modificó `learning.js`. Esta fase termina con una línea base ampliada. El siguiente paso técnico, si se autoriza, será diseñar una estrategia pequeña de recuperación contextual que use los campos que ya existen (problema, observaciones, hipótesis, solución, limitaciones, procedencia y etiquetas), sin crear otro motor de memoria ni añadir campos duplicados. Antes de implementarla se comparará contra estos mismos casos y se vigilarán falsos positivos y regresiones.
