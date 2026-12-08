@@ -162,6 +162,6 @@ Después de la auditoría se creó un prototipo aislado de lectura pública GitH
 - `arp-poc.html` y `arp-poc.js`: interfaz de prueba separada de la aplicación principal.
 - `tests/arp-github.test.js`: pruebas con fetch simulado.
 
-La primera CI que incluyó el prototipo ejecutó comprobación de sintaxis correctamente, pero la suite quedó en 100/101 por un fixture que usaba `sha` en vez de `blobSha`. El fixture se corrigió y se añadieron pruebas de estados no seleccionados; todavía no se ha confirmado una ejecución CI integral verde posterior. No se ha ejecutado la página desde el navegador Android. Por tanto, no se puede afirmar que CORS, medición ZIP, ahorro, memoria o rendimiento funcionen en el dispositivo objetivo.
+Las primeras CI que incluyeron el prototipo detectaron dos fixtures incompletos (`sha` en lugar de `blobSha`); se corrigieron. GitHub Actions #459, run `48134784459`, commit `6d7e0c4bc7f25069a3659139bfd4120d92b8fd40`, completó comprobación de sintaxis y **101/101 pruebas, 0 fallidas, 0 omitidas**. Las pruebas ARP usan respuestas simuladas. No se ha ejecutado la página desde el navegador Android. Por tanto, no se puede afirmar que CORS, medición ZIP real, ahorro, memoria o rendimiento funcionen en el dispositivo objetivo.
 
 El prototipo no usa VCS/CAS, no descarga ZIP, no guarda contenido, no usa tokens, no escribe ni ejecuta código remoto. Se mantiene experimental y fuera de la navegación principal.
