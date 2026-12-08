@@ -160,3 +160,19 @@ Prioridad sugerida:
 La prioridad puede cambiar si una necesidad real del usuario lo justifica.
 
 **Conclusión:** la CI de 82/82 confirma una base automatizada útil. La matriz no certifica siete atributos ni una madurez general de RE. Identifica con precisión qué comportamientos están probados y dónde faltan evidencias.
+
+
+## 7. Benchmark inicial de PER añadido después de esta matriz
+
+Se añadió `tests/analyzer-benchmark.test.js` en la rama de trabajo. Es una prueba de referencia, no un cambio del analizador.
+
+El conjunto fija:
+- 8 señales conocidas que el analizador debe detectar;
+- 1 falso positivo conocido: la palabra `debugger` dentro de una cadena de texto;
+- 3 archivos limpios que no deben producir señales.
+
+La prueba espera exactamente ese comportamiento para que futuras versiones puedan compararse sin ocultar la limitación ya conocida.
+
+**Estado:** añadido al repositorio, pero todavía no ejecutado por GitHub Actions en el commit que lo contiene. Por tanto, los resultados esperados (8 señales detectadas, 1 falso positivo y 3 casos limpios) son el contrato del benchmark, no un resultado de ejecución confirmado.
+
+No se ha cambiado `analyzer.js`. El benchmark no demuestra una mejora de PER; establece una primera línea de base medible.
