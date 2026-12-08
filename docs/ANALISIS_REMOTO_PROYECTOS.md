@@ -1,6 +1,6 @@
 # Análisis Remoto de Proyectos (ARP)
 
-**Estado:** ARP-0 tiene auditoría estática documentada, pero sus criterios de cierre reproducible siguen pendientes; existe un prototipo ARP-1 de lectura pública GitHub en la rama experimental, todavía pendiente de CI integral y prueba Android.  
+**Estado:** ARP-1 superó inventario y lectura selectiva en prueba física Android; ahorro frente a ZIP no demostrado por CORS. La auditoría posterior detectó y corrigió un defecto de conservación de Content-Length de metadatos; CI de esa corrección pendiente.  
 **Proyecto:** Raptor Engine (RE).  
 **Rama de trabajo:** `work/evolution-profile-methodology`.  
 **Objetivo:** inspeccionar y analizar proyectos o paquetes desde un origen remoto sin exigir descargar el conjunto completo al dispositivo.
@@ -168,3 +168,28 @@ La revisión independiente detectó que la auditoría inicial no fijaba una refe
 El prototipo queda aislado en una página independiente `arp-poc.html`; no modifica `index.html`, `app.js`, el Service Worker ni la navegación de la aplicación. La API resuelve un commit, obtiene su árbol, lee hasta tres blobs de máximo 1 MiB, verifica el Git blob SHA y devuelve cobertura parcial. La medición del ZIP utiliza HEAD y no descarga el cuerpo.
 
 Esta implementación todavía no está aceptada: la primera ejecución CI encontró una incoherencia en un fixture de prueba, ya corregida. No se dispone de ejecución integral verde posterior ni de prueba desde el Galaxy A05. La página experimental no debe usarse para repositorios privados ni datos sensibles.
+
+
+## 13. Resultado de la prueba física ARP-1 — 8 de diciembre de 2026
+
+La prueba desde Firefox Android se documenta en [ARP1_PRUEBA_FISICA_Y_AUDITORIA_2026-12-08.md](reports/ARP1_PRUEBA_FISICA_Y_AUDITORIA_2026-12-08.md).
+
+- Commit fijo: `714d7e86cd3649cd16c2cab37e5fe1254dfa934f`.
+- Inventario: 15 entradas, árbol no truncado, sin límite local; inventario completo según la respuesta.
+- Metadatos: 107,4 KB de cuerpo decodificado.
+- Lectura selectiva: `app.js`, `vcs.js`, `zip.js`; 3/3 leídos y verificados, 3/3 analizados, 0 omitidos, 0 inaccesibles.
+- Blobs: 36,1 KB de cuerpo decodificado.
+- El analizador produjo dos notas heurísticas; no se consideran defectos confirmados.
+- HEAD del ZIP falló con `cors-or-network`; no se descargó el ZIP y no se calculó ahorro.
+
+**Dictamen:** capacidad de inventario y lectura selectiva demostrada en el entorno probado. Eficiencia de transferencia no demostrada. No equivale a análisis completo ni a integración de producción.
+
+### Corrección de medición detectada en auditoría
+
+`inventoryGitHubRepository()` no conservaba los Content-Length de las respuestas de commit y árbol, aunque `jsonRequest()` sí los leía. Se corrigió el manifiesto para conservar la suma solo cuando ambos valores están disponibles y se añadió una prueba sintética específica.
+
+- Código: `e12dc5064ed20aa1a3dd452966c242d81206b110`.
+- Prueba: `fcba3275dc86ba7ea90af0ce9684d8baa0ca93b4`.
+- CI de esos commits: pendiente de confirmación en el momento de esta actualización.
+
+No ampliar ARP a repositorios privados, Range, reanudación, escritura o ejecución antes de verificar esta corrección y revisar el siguiente alcance. `main` y la PWA instalada permanecen intactas.
