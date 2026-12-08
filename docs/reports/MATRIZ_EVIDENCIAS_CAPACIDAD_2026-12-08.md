@@ -243,3 +243,39 @@ Se implementó una primera corrección acotada en `learning.js`:
 **Cambios de código y pruebas:** commit de código `eb7fb2614971776a9170ee11710c7f7ecc892e15`; benchmark y pruebas actualizados en `4a40476d433b5af2f83402ee0de77b2f3762841e` y `c61294981fb5ed142624429cd0eb797466382980`.
 
 **Estado:** Misión 1 superada en CI. No se modificó `main`, no se hizo merge ni despliegue. La siguiente misión debe diseñar y probar coincidencias contextuales adicionales sin debilitar el filtro que acaba de aprobarse.
+
+
+## 10. MEM — Misión 2: priorización contextual prudente
+
+Se amplió `rankLessons()` para aprovechar información que ya existía, sin cambiar el esquema de IndexedDB ni crear campos persistidos nuevos.
+
+**Comportamiento incorporado:**
+- Compara el texto del hallazgo (`detail`, y también `description`/`context` si están disponibles) con título, resumen, problema, observaciones, hipótesis, solución, pruebas y limitaciones de cada lección.
+- Normaliza mayúsculas y acentos y elimina un conjunto explícito de palabras comunes/técnicas genéricas.
+- Solo considera coincidencia contextual prioritaria cuando hay al menos dos términos significativos compartidos. Un único término no altera la prioridad ni se presenta como coincidencia contextual.
+- El contexto ordena candidatos que ya superaron el requisito de coincidencia por etiqueta de código de la Misión 1. Ni el texto ni la extensión pueden saltarse ese requisito.
+- La extensión sigue siendo una señal secundaria.
+- El estado verificado y la confianza solo desempatan cuando las señales de relevancia anteriores son equivalentes. Una lección verificada no se convierte por ello en aplicable.
+- `matchReasons` explica la etiqueta de código, la extensión y, cuando corresponde, los términos contextuales coincidentes.
+
+**Pruebas nuevas:** cuatro escenarios controlados verifican que:
+1. una lección con contexto coincidente supera a otra con el mismo código pero contenido no relacionado, incluso si esta última está verificada y tiene confianza alta;
+2. estado y confianza solo desempatan candidatos que ya coinciden por código;
+3. una coincidencia textual sin etiqueta de código no se recomienda;
+4. una sola palabra compartida no produce una coincidencia contextual ni altera la prioridad.
+
+**Evidencia de CI:** GitHub Actions run [48127396605](https://github.com/acaballerorodriguez50-ui/oc-developer-assistant/actions/runs/48127396605), ejecución #416, commit `973a02213e0b75c902a4fa2db01c41f49c8f1554`: comprobación de sintaxis superada y **92 pruebas pasadas, 0 fallidas**. Los cuatro escenarios de Misión 2 aparecen aprobados en el registro.
+
+**Interpretación:** se demuestra que, en estos fixtures sintéticos, los términos contextuales pueden mejorar el orden de candidatos que ya coinciden por código; el filtro de la Misión 1 permanece vigente y los desempates por estado/confianza no reemplazan la relevancia.
+
+**Límites conocidos:**
+- Es solapamiento léxico sencillo, no comprensión semántica ni razonamiento causal.
+- La lista de palabras comunes es manual y puede necesitar calibración con ejemplos reales.
+- No se ha añadido filtro de versión: la procedencia de versión continúa siendo texto libre y no un campo estructurado fiable.
+- No se evalúa si la solución almacenada es correcta o aplicable al proyecto actual.
+- Los resultados son sintéticos y no miden precisión/recall en proyectos reales ni el efecto sobre problemas reales.
+- La búsqueda sigue limitada a candidatos con etiqueta exacta del código del hallazgo; una lección útil con otra etiqueta puede quedar fuera.
+
+**Cambios:** `learning.js` y `tests/learning-benchmark.test.js`; sin cambios en el esquema, la interfaz, el analizador ni los datos existentes.
+
+**Estado:** implementación y benchmark automatizado superados en CI. Misión 2 tiene evidencia inicial, pero no queda certificada la comprensión contextual general ni la aplicabilidad de soluciones. No se modificó `main`, no hubo merge ni despliegue.
