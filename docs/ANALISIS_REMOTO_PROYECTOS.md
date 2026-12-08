@@ -1,6 +1,6 @@
 # Análisis Remoto de Proyectos (ARP)
 
-**Estado:** ARP-0 tiene auditoría estática documentada, pero sus criterios de cierre reproducible siguen pendientes; ARP-1 está especificada, todavía no implementada ni probada en Android.  
+**Estado:** ARP-0 tiene auditoría estática documentada, pero sus criterios de cierre reproducible siguen pendientes; existe un prototipo ARP-1 de lectura pública GitHub en la rama experimental, todavía pendiente de CI integral y prueba Android.  
 **Proyecto:** Raptor Engine (RE).  
 **Rama de trabajo:** `work/evolution-profile-methodology`.  
 **Objetivo:** inspeccionar y analizar proyectos o paquetes desde un origen remoto sin exigir descargar el conjunto completo al dispositivo.
@@ -160,4 +160,11 @@ La revisión independiente detectó que la auditoría inicial no fijaba una refe
 - Comparación: medir cuerpos HTTP de la ruta selectiva frente al ZIP del mismo commit. El objetivo de ahorro del 80 % es experimental, no un resultado.
 - No usar VCS ni ZIP como intermediarios en ARP-1. No añadir tokens, repositorios privados, Range, ejecución ni escritura remota.
 
-**Estado:** diseño de ARP-1 documentado; no se declara implementado ni probado. La aceptación requiere CI, medición comparativa reproducible y prueba física Android para afirmar compatibilidad móvil.
+**Estado:** contrato ARP-1 documentado y prototipo experimental creado en `arp-github.js`, `arp-poc.html` y `arp-poc.js`, con pruebas en `tests/arp-github.test.js`. La suite integral aún no tiene una ejecución verde posterior a la corrección de fixtures; CORS, medición real, ahorro, memoria y compatibilidad Android no están demostrados. No integrar en la navegación principal ni declarar listo.
+
+
+### Resultado de la primera implementación experimental
+
+El prototipo queda aislado en una página independiente `arp-poc.html`; no modifica `index.html`, `app.js`, el Service Worker ni la navegación de la aplicación. La API resuelve un commit, obtiene su árbol, lee hasta tres blobs de máximo 1 MiB, verifica el Git blob SHA y devuelve cobertura parcial. La medición del ZIP utiliza HEAD y no descarga el cuerpo.
+
+Esta implementación todavía no está aceptada: la primera ejecución CI encontró una incoherencia en un fixture de prueba, ya corregida. No se dispone de ejecución integral verde posterior ni de prueba desde el Galaxy A05. La página experimental no debe usarse para repositorios privados ni datos sensibles.
