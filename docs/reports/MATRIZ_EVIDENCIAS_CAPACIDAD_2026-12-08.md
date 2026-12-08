@@ -162,17 +162,19 @@ La prioridad puede cambiar si una necesidad real del usuario lo justifica.
 **Conclusión:** la CI de 82/82 confirma una base automatizada útil. La matriz no certifica siete atributos ni una madurez general de RE. Identifica con precisión qué comportamientos están probados y dónde faltan evidencias.
 
 
-## 7. Benchmark inicial de PER añadido después de esta matriz
+## 7. Benchmark inicial de PER y primera corrección
 
-Se añadió `tests/analyzer-benchmark.test.js` en la rama de trabajo. Es una prueba de referencia, no un cambio del analizador.
-
-El conjunto fija:
+Se añadió `tests/analyzer-benchmark.test.js` en la rama de trabajo. El benchmark contiene:
 - 8 señales conocidas que el analizador debe detectar;
-- 1 falso positivo conocido: la palabra `debugger` dentro de una cadena de texto;
-- 3 archivos limpios que no deben producir señales.
+- 1 falso positivo conocido inicial: la palabra `debugger` dentro de una cadena;
+- 8 casos negativos, incluidos identificadores parecidos, texto en URL/comentarios, atributo HTML similar y palabra TODO en plural.
 
-La prueba espera exactamente ese comportamiento para que futuras versiones puedan compararse sin ocultar la limitación ya conocida.
+La primera ejecución del benchmark falló. La inspección de la regla de `debugger` mostró que el patrón no exigía un límite después de la palabra, lo que permitía coincidencias parciales con identificadores como `debuggerMode`. Se corrigió la expresión para exigir el límite de palabra final. El cambio se limitó a esa regla en `analyzer.js`; no se amplió el alcance del analizador.
 
-**Estado:** añadido al repositorio, pero todavía no ejecutado por GitHub Actions en el commit que lo contiene. Por tanto, los resultados esperados (8 señales detectadas, 1 falso positivo y 3 casos limpios) son el contrato del benchmark, no un resultado de ejecución confirmado.
+**Evidencia de CI:** commit `917b7041ac9f9ba4475fdadbc5d955916eff8fc5`, GitHub Actions run [48118490069](https://github.com/acaballerorodriguez50-ui/oc-developer-assistant/actions/runs/48118490069), ejecución #401: completada con éxito. El job ejecutó comprobación de sintaxis y pruebas automatizadas; resultado: **83 pruebas pasadas, 0 fallidas**. El log confirma que el benchmark PER pasó.
 
-No se ha cambiado `analyzer.js`. El benchmark no demuestra una mejora de PER; establece una primera línea de base medible.
+**Qué demuestra:** en el entorno Node de CI, las ocho señales positivas y los ocho casos negativos del conjunto fijo se comportan según lo esperado después de la corrección.
+
+**Qué no demuestra:** comprensión general del código, detección de errores semánticos, causa raíz, precisión en proyectos reales ni funcionamiento físico en Android/Firefox. El benchmark es una primera prueba de regresión acotada, no una certificación general de PER.
+
+La corrección está incorporada en la rama de trabajo. No se modificó `main`, no se hizo merge ni despliegue.
