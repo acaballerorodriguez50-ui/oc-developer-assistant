@@ -121,6 +121,8 @@ test('la recarga manual comprueba operaciones activas y borradores',()=>{
 test('la primera toma de control no se confunde con una actualización',()=>{
   assert.match(appSource,/let hasController=Boolean\(navigator\.serviceWorker\.controller\)/);
   assert.match(appSource,/if\(!hasController\)\{hasController=true;return\}/);
+  assert.match(appSource,/reg\.addEventListener\('updatefound',watchInstalling\)/);
+  assert.match(appSource,/watchInstalling\(\)/);
 });
 
 test('la interfaz no crea recursos de red o imagen dinámicos',()=>{

@@ -192,10 +192,13 @@ if('serviceWorker'in navigator){
   showReloadReady()
  });
  navigator.serviceWorker.register('sw.js').then(reg=>{
+  if(navigator.serviceWorker.controller)hasController=true;
   if(reg.waiting&&hasController)showWaiting(reg.waiting);
-  reg.onupdatefound=()=>{
-   const w=reg.installing;if(!w)return;
-   w.onstatechange=()=>{
+  let watchedWorker=null;
+  const watchInstalling=()=>{
+   const w=reg.installing;if(!w||w===watchedWorker)return;
+   watchedWorker=w;
+   const updateState=()=>{
     if(w.state==='installed'&&navigator.serviceWorker.controller)showWaiting(w);
     if(w.state==='redundant'){
      const box=$('up');box.className='warn';
@@ -203,8 +206,12 @@ if('serviceWorker'in navigator){
       ?'La actualización falló al instalarse; sigue activa la versión anterior.'
       :'No se pudo preparar el funcionamiento sin conexión (falló la primera instalación). La app funciona, pero sin modo offline; se reintentará al reabrir.'
     }
-   }
+   };
+   w.addEventListener('statechange',updateState);
+   updateState()
   };
+  reg.addEventListener('updatefound',watchInstalling);
+  watchInstalling();
   const chk=()=>reg.update().catch(()=>{});
   addEventListener('online',chk);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});
