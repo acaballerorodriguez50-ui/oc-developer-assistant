@@ -81,11 +81,13 @@ El benchmark será informativo y no debe fallar solo porque una ejecución sea m
 - No se asignará un índice global de eficiencia.
 - No se utilizará el tiempo de CI como sustituto del rendimiento en Galaxy A05.
 
-## 7. Próxima misión acotada
+## 7. Estado de la misión de medición
 
-La siguiente tarea es preparar el benchmark reproducible de las seis operaciones anteriores, comenzando por las que tengan fixtures y contratos más simples. Se ejecutará en CI y se conservarán las mediciones por tarea. Después se decidirá si hace falta una medición física de navegador para alguna operación.
+El benchmark inicial de las seis operaciones ya está implementado en `tests/efficiency-benchmark.test.js` y ejecutado en GitHub Actions #478. La primera repetición mostró variación considerable cuando cada muestra medía una sola operación. Por eso se cambió el arnés para cronometrar diez operaciones por muestra y calcular el tiempo medio por operación. Esta modificación pasó CI #485 con 107/107 pruebas.
 
-**No se ha aplicado ninguna optimización.** La misión actual es establecer una referencia que permita justificar una mejora futura, no hacer RE más complejo por anticipado.
+La siguiente tarea es repetir varias veces el mismo commit con el arnés mejorado y registrar variabilidad. Después se decidirá si hace falta una medición física de navegador para alguna operación.
+
+**No se ha aplicado ninguna optimización.** La misión sigue siendo establecer una referencia reproducible antes de cambiar el comportamiento de RE.
 
 
 ## 8. Primera ejecución del benchmark de referencia
@@ -120,7 +122,7 @@ EFF-01 a EFF-04 y EFF-06 usaron cinco muestras después del calentamiento; EFF-0
 - El tiempo agregado de 518,11 ms corresponde a toda la suite; no debe confundirse con la duración de una misión.
 - No se modificó lógica de producción para acelerar estas operaciones.
 
-Se inició una repetición de la misma ejecución #478 para observar variabilidad con el mismo commit y fixtures. Antes de escoger una optimización se requieren varias ejecuciones comparables y, si el cambio afecta al navegador, una comprobación física separada.
+Se repitió la ejecución #478 y se observó variabilidad. Como respuesta, se amplió el tiempo cronometrado por muestra a diez operaciones. El arnés mejorado pasó CI #485; su primera ejecución y repetición adicional se documentarán por separado. Antes de escoger una optimización se requieren varias ejecuciones comparables y, si el cambio afecta al navegador, una comprobación física separada.
 
 
 ## 9. Repetición del mismo commit: variabilidad detectada
