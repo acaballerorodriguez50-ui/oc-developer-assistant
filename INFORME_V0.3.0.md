@@ -1,3 +1,7 @@
+> **ARCHIVO HISTÓRICO — O&C DEVELOPER ASSISTANT.** Este documento pertenece al expediente anterior de O&C Developer Assistant y describe su versión/candidata v0.3.0, no el estado actual de Raptor Engine. Se conserva sin reescribir sus resultados. No usar sus pruebas como evidencia de capacidades de RE. Para el estado de RE consultar `docs/reports/CONSOLIDACION_RE_V0.3.0_2026-12-08.md`, `docs/reports/ACTUALIZACION_EVIDENCIAS_PERFIL_RE_2026-12-08.md` y `docs/REGISTRO_EVALUATIVO_MISIONES_RE.md`.
+
+---
+
 > **Nota de actualización:** este informe conserva el historial de pruebas y revisiones. Las secciones históricas que describen pruebas pendientes, una rama de trabajo anterior o la ausencia de resultados Android corresponden a estados anteriores y quedan actualizadas por la sección «Consolidación final de resultados» al final de este documento. La candidata vigente es `candidate/v0.3.0-clean`; no está publicada ni fusionada. `main` y GitHub Pages siguen en v0.2.1.
 
 # Informe de entrega · O&C Developer Assistant v0.3.0 (Centro de Proyectos)
