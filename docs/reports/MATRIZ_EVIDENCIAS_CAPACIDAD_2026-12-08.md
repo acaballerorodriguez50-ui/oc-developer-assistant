@@ -1,0 +1,162 @@
+# Matriz de evidencias por capacidad — Raptor Engine
+
+**Fecha:** 8 de diciembre de 2026  
+**Referencia:** commit de código `d6e46d5e1672b0dffe93770186ac78faf7023fdb` en `work/evolution-profile-methodology`.  
+**Ejecución automatizada:** GitHub Actions run [48115261919](https://github.com/acaballerorodriguez50-ui/oc-developer-assistant/actions/runs/48115261919).  
+**Resultado:** 82 pruebas pasadas, 0 fallidas, 0 omitidas.  
+**Naturaleza de esta matriz:** inventario documental de qué respaldan las pruebas; no es una puntuación de atributos.
+
+## 1. Cómo leer esta matriz
+
+Una prueba superada demuestra únicamente el comportamiento concreto que prueba, en el entorno donde se ejecutó. No convierte automáticamente una capacidad general en «verificada».
+
+- **CI/Node:** prueba automatizada en GitHub Actions con Node y, donde aplica, IndexedDB simulado.
+- **Prueba física:** prueba ejecutada en un dispositivo/navegador real.
+- **No medida:** no existe una prueba válida para la afirmación amplia.
+- **Parcial:** existen pruebas de una parte del comportamiento, pero no de la capacidad completa.
+
+No sumar pruebas para crear niveles. No convertir el número de casos en puntos de experiencia.
+
+## 2. Matriz resumida
+
+| Atributo conceptual | Capacidad que puede investigarse | Evidencia localizada | Qué demuestra | Qué no demuestra | Estado honesto |
+|---|---|---|---|---|---|
+| INT | Análisis y resolución | No hay benchmark general identificado | No se encontró medición independiente | Inteligencia general, razonamiento o resolución autónoma | No medida |
+| PER | Detección de señales | Tests 1–7 de `analyzer.test.js` | Clasificación y detección de un conjunto pequeño de patrones conocidos | Cobertura general, precisión/recall en proyectos reales, causa raíz | Parcial |
+| MEM | Registro y recuperación de conocimiento | Tests 11–34 de `learning.test.js` y pruebas relacionadas | Separación de proyectos, estados, procedencia, evidencia mínima, límites y búsqueda inicial por etiquetas | Recuperación semántica, aplicabilidad contextual o mejora de resultados | Parcial |
+| ING | Preparación y conservación de cambios | Tests 35–45 de Patch y flujo integrado | Preparación controlada, validación de huellas, rechazo de cambios ambiguos/obsoletos y guardado íntegro | Corrección funcional de cambios en proyectos reales o reparación general | Parcial |
+| ADA | Adaptación entre entornos | Selftest detecta algunas APIs disponibles; no hay benchmark comparativo identificado | Algunas capacidades del navegador pueden detectarse durante el diagnóstico | Adaptación demostrada entre navegadores/dispositivos y equivalencia de comportamiento | No medida como capacidad |
+| INTG | Integridad y preservación | Tests 8–10, 62–82 y parte de 46–61 | Migración, CAS, concurrencia simulada, integridad de árboles, rutas y ZIP, lógica de Service Worker | Resistencia completa a fallos físicos, almacenamiento agotado, cierres reales y todos los escenarios Android | Parcial; fuerte base automatizada |
+| AUT | Misiones autónomas supervisadas | No hay agente general ni orquestador de misiones | Existen controles de aprobación y operaciones deterministas acotadas | Investigación, planificación y ejecución autónoma integral | No medida; capacidad general no implementada |
+
+## 3. Evidencias por conjunto de pruebas
+
+### 3.1 Analizador — pruebas 1 a 7
+
+Incluyen:
+- clasificación de extensiones;
+- rechazo de entradas incompletas;
+- resumen de archivos, tamaños y categorías;
+- detección de JSON inválido, `debugger`, `eval` y tareas pendientes;
+- reconocimiento de archivos binarios y textos demasiado grandes;
+- detección de llaves CSS desbalanceadas;
+- formato de tamaños.
+
+**Capacidad respaldada:** ejecución determinista de las reglas implementadas en fixtures concretos.
+
+**Límite:** no es un corpus de benchmark representativo. No mide falsos positivos ni falsos negativos en proyectos reales, y no prueba análisis semántico.
+
+### 3.2 Base de datos y Learning Engine — pruebas 8 a 34
+
+Incluyen:
+- migración y conservación de datos;
+- separación de conocimiento privado y reutilizable;
+- verificación condicionada a ejecución, fecha, entorno y evidencia;
+- conservación de fallos y sustituciones enlazadas;
+- exclusión de lecciones fallidas/sustituidas de recomendaciones activas;
+- deduplicación de propuestas;
+- transiciones de propuestas;
+- redacción de credenciales;
+- límites de memoria;
+- idempotencia y concurrencia de inicialización;
+- procedencia y autoría;
+- compatibilidad de registros históricos.
+
+**Capacidad respaldada:** memoria técnica supervisada, trazabilidad y reglas de integridad de registros.
+
+**Límite:** las pruebas de almacenamiento y flujo no miden si RE recupera la lección correcta en contextos complejos ni si esa recuperación mejora la solución de problemas.
+
+### 3.3 Patch — pruebas 35 a 45
+
+Incluyen:
+- preparar y rechazar sin modificar archivos;
+- preparar, aceptar, guardar, releer y comprobar integridad;
+- rechazar propuestas obsoletas;
+- no modificar el original durante la preparación;
+- rechazar versiones base incorrectas;
+- rechazar archivos alterados desde la preparación;
+- rechazar fragmentos ausentes o ambiguos;
+- rechazar rutas peligrosas y binarios;
+- rechazar propuestas duplicadas u operaciones vacías;
+- permitir operaciones exactas secuenciales conservando otros archivos.
+
+**Capacidad respaldada:** preparación controlada de cambios de texto y protección del historial.
+
+**Límite:** la verificación del flujo comprueba contenido e integridad. No ejecuta el proyecto editado ni prueba que el cambio corrija el problema funcional.
+
+### 3.4 Service Worker y protecciones de interfaz — pruebas 46 a 61
+
+Incluyen:
+- limpieza segura de cachés durante instalación/activación;
+- mensajes de versión y actualización;
+- primera toma de control;
+- ausencia de recursos dinámicos no previstos;
+- aviso de actualización sin recarga automática;
+- protección ante recargas mientras hay operaciones;
+- protección de borradores;
+- detección de mutaciones que eliminan guardias;
+- gestión de estados de instalación;
+- contrato entre autodiagnóstico e interfaz de aprendizaje.
+
+**Capacidad respaldada:** lógica automatizada de actualización y ciertas protecciones de interfaz.
+
+**Límite:** no sustituye pruebas físicas de instalación, actualización, almacenamiento, cierre de pestañas y uso offline en cada navegador.
+
+### 3.5 VCS y ZIP — pruebas 62 a 82
+
+Incluyen:
+- rechazo de cabeza esperada obsoleta;
+- concurrencia: solo un commit gana con la misma base;
+- aislamiento de proyecto;
+- rechazo de ZIP con base obsoleta;
+- validación de instantáneas y huellas;
+- rechazo de rutas peligrosas y colisiones;
+- compatibilidad de instantáneas antiguas;
+- CRC32, Unicode y contenido binario;
+- rechazo de ZIP truncado o alterado;
+- portabilidad de nombres.
+
+**Capacidad respaldada:** controles automatizados importantes para consistencia, integridad y portabilidad de datos.
+
+**Límite:** las pruebas usan entorno automatizado; no cubren todos los fallos físicos de almacenamiento y memoria de un teléfono.
+
+## 4. Evidencia física y alcance de versión
+
+Esta matriz está ligada al commit indicado y al resultado de CI asociado. No atribuye automáticamente a este commit resultados de pruebas físicas realizados en otras ramas, versiones, cachés u orígenes.
+
+Para incorporar una prueba física se debe registrar:
+- identificador de ejecución o referencia del informe;
+- versión/commit y caché probados;
+- dispositivo, sistema y navegador;
+- pasos reproducibles;
+- resultado observado;
+- evidencia aportada y quién la aportó;
+- limitaciones.
+
+Una declaración manual del usuario es una fuente válida de observación, pero debe etiquetarse como tal y no presentarse como ejecución independiente de RE.
+
+## 5. Qué métricas faltan
+
+Antes de afirmar mejoras, hacen falta pruebas diseñadas expresamente:
+
+- **PER:** corpus fijo de archivos con hallazgos esperados; medir verdaderos positivos, falsos positivos, falsos negativos y cobertura.
+- **MEM:** conjunto de consultas/contextos con lecciones pertinentes conocidas; medir recuperación correcta, irrelevantes recuperadas y lecciones importantes omitidas.
+- **ING:** conjunto de tareas de reparación con tests funcionales reproducibles; medir cambios aceptados que pasan pruebas, regresiones y cambios incorrectos.
+- **ADA:** matriz de navegadores/dispositivos/funciones con pruebas equivalentes; registrar capacidades detectadas y comportamiento real.
+- **INTG:** completar pruebas físicas de interrupción, almacenamiento lleno, restauración y concurrencia entre pestañas.
+- **INT:** definir primero tareas observables y criterios externos; no usar una etiqueta abstracta como métrica.
+- **AUT:** definir misiones acotadas, límites, decisiones autorizadas, intervención requerida y resultados verificados antes de medir autonomía.
+
+## 6. Próxima decisión
+
+La primera mejora de bajo riesgo no es escribir un motor de puntuación. Es conservar esta matriz como referencia, elegir una capacidad concreta y diseñar un benchmark pequeño que permita comparar el estado anterior y posterior.
+
+Prioridad sugerida:
+1. PER: benchmark pequeño del analizador, porque ya existe una función determinista y pruebas de fixtures.
+2. MEM: benchmark de recuperación contextual, antes de ampliar `findRelevantLessons`.
+3. ING: tareas funcionales solo cuando exista un entorno de ejecución seguro y reproducible.
+4. ADA e INTG: completar matriz de entornos y pruebas físicas cuando el dispositivo/tiempo lo permitan.
+
+La prioridad puede cambiar si una necesidad real del usuario lo justifica.
+
+**Conclusión:** la CI de 82/82 confirma una base automatizada útil. La matriz no certifica siete atributos ni una madurez general de RE. Identifica con precisión qué comportamientos están probados y dónde faltan evidencias.
