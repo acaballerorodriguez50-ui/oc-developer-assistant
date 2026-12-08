@@ -180,3 +180,27 @@ test('benchmark MEM Misión 2: una sola palabra común no altera la prioridad co
  assert.ok(!found[0].matchReasons.some(x=>x.startsWith('context:')),'Una palabra común no debe declararse coincidencia contextual');
  assert.ok(found.some(x=>x.id===unrelated.id));
 });
+
+test('benchmark MEM Misión 2: normaliza acentos en consultas y lecciones',async()=>{
+ const accentedQuery=await saveLesson({
+  scope:'project',projectId:'benchmark-mem-accent-query',status:'experimental',confidence:'low',
+  title:'Validacion dinamica externa',problem:'Revision tecnica de entrada',
+  tags:['eval','js']
+ });
+ const first=await findRelevantLessons('benchmark-mem-accent-query',{
+  code:'Eval',path:'src/app.js',detail:'validación dinámica externa'
+ });
+ assert.ok(first.some(x=>x.id===accentedQuery.id),'Una consulta acentuada debe coincidir con una lección sin acentos');
+ assert.ok(first.find(x=>x.id===accentedQuery.id).matchReasons.some(x=>x==='context:validacion,dinamica,externa'));
+
+ const accentedLesson=await saveLesson({
+  scope:'project',projectId:'benchmark-mem-accent-lesson',status:'experimental',confidence:'low',
+  title:'Revisión técnica',problem:'Validación dinámica externa',
+  tags:['eval','js']
+ });
+ const second=await findRelevantLessons('benchmark-mem-accent-lesson',{
+  code:'Eval',path:'src/app.js',detail:'revision tecnica'
+ });
+ assert.ok(second.some(x=>x.id===accentedLesson.id),'Una lección acentuada debe coincidir con una consulta sin acentos');
+ assert.ok(second.find(x=>x.id===accentedLesson.id).matchReasons.some(x=>x==='context:revision,tecnica'));
+});
