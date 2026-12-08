@@ -341,3 +341,8 @@ Se creó un prototipo aislado, no integrado en la navegación principal de Rapto
 
 
 **CI #458:** la comprobación de sintaxis superó todos los archivos y el benchmark Unicode de MEM pasó. La suite quedó en **100/101** por otro fixture ARP: el caso de archivo grande no declaraba `blobSha`, por lo que el adaptador lo clasificó correctamente como referencia inválida antes de evaluar su tamaño. El fixture se corrigió en el commit `6d7e0c4bc7f25069a3659139bfd4120d92b8fd40`. Se requiere una nueva ejecución integral; no se presenta la suite como verde.
+
+
+**CI integral superada:** GitHub Actions ejecución #459, run [48134784459](https://github.com/acaballerorodriguez50-ui/oc-developer-assistant/actions/runs/48134784459), commit de código `6d7e0c4bc7f25069a3659139bfd4120d92b8fd40`: comprobación de sintaxis superada y **101 pruebas pasadas, 0 fallidas, 0 omitidas**. El benchmark Unicode MEM pasó. Las pruebas ARP cubrieron resolución de referencia a commit/árbol, lectura selectiva y verificación Git blob SHA, límite de 1 MiB, hash incorrecto, árbol truncado, límite de tres archivos, cobertura de no seleccionados y medición HEAD simulada.
+
+**Alcance de la evidencia:** CI usa Node 22 y respuestas HTTP simuladas. No demuestra conexión real a GitHub desde navegador, CORS, encabezados Content-Length reales, ahorro de transferencia, consumo de memoria ni rendimiento en Android. La prueba física del prototipo en Galaxy A05 sigue pendiente.
