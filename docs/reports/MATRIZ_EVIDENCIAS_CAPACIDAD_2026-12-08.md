@@ -279,3 +279,21 @@ Se amplió `rankLessons()` para aprovechar información que ya existía, sin cam
 **Cambios:** `learning.js` y `tests/learning-benchmark.test.js`; sin cambios en el esquema, la interfaz, el analizador ni los datos existentes.
 
 **Estado:** implementación y benchmark automatizado superados en CI. Misión 2 tiene evidencia inicial, pero no queda certificada la comprensión contextual general ni la aplicabilidad de soluciones. No se modificó `main`, no hubo merge ni despliegue.
+
+## 11. MEM — corrección de normalización de acentos
+
+La revisión de Misión 2 detectó que la expresión de normalización contenía una doble barra invertida en el rango Unicode, por lo que no eliminaba correctamente los diacríticos. Esto podía fragmentar palabras acentuadas en español y reducir coincidencias contextuales.
+
+**Corrección:** se ajustó el rango a los caracteres combinantes Unicode U+0300–U+036F después de normalizar a NFD. No se modificó el ranking, el umbral de dos términos, los estados, la confianza, el contrato de coincidencia por código ni el esquema de datos.
+
+**Prueba añadida:** el benchmark verifica las dos direcciones:
+- consulta acentuada frente a lección sin acentos;
+- consulta sin acentos frente a lección acentuada.
+
+**Evidencia de CI:** commit ff3bf85dae040013d5ab7ee683c61fa650cad468, GitHub Actions run [48129733814](https://github.com/acaballerorodriguez50-ui/oc-developer-assistant/actions/runs/48129733814), ejecución #419: comprobación de sintaxis superada y **93 pruebas pasadas, 0 fallidas, 0 omitidas**.
+
+**Qué demuestra:** la normalización de los ejemplos de prueba permite recuperar coincidencias contextuales en ambas direcciones dentro del entorno Node de CI.
+
+**Qué no demuestra:** calidad semántica general, precisión en proyectos reales, rendimiento Android ni aplicabilidad de soluciones. El algoritmo sigue siendo un solapamiento léxico sencillo.
+
+**Estado:** corrección y prueba automatizada superadas en CI. Revisión independiente de Claude todavía pendiente; no se ha hecho merge ni despliegue.
