@@ -1,6 +1,6 @@
 # Análisis Remoto de Proyectos (ARP)
 
-**Estado:** capacidad propuesta y autorizada para investigación/diseño; no implementada.  
+**Estado:** ARP-0 tiene auditoría estática documentada, pero sus criterios de cierre reproducible siguen pendientes; ARP-1 está especificada, todavía no implementada ni probada en Android.  
 **Proyecto:** Raptor Engine (RE).  
 **Rama de trabajo:** `work/evolution-profile-methodology`.  
 **Objetivo:** inspeccionar y analizar proyectos o paquetes desde un origen remoto sin exigir descargar el conjunto completo al dispositivo.
@@ -146,4 +146,18 @@ La auditoría inicial está documentada en [AUDITORIA_VIABILIDAD_ARP_2026-12-08.
 
 **Dictamen:** ARP es viable por etapas, pero todavía no está implementado. Se recomienda separar la prueba de repositorio con API estructurada de la prueba de paquete HTTP Range. El primer prototipo será de solo lectura, con commit fijo y archivos selectivos; la prueba HTTP medirá si el origen permite rangos y reanudación.
 
-**Estado:** ARP-0 completada mediante inspección estática. No se realizaron pruebas de red, consumo de memoria ni rendimiento físico Android. ARP-1 no ha comenzado.
+**Estado revisado:** la inspección estática de ARP-0 está completada, pero ARP-0 no debe declararse cerrada en sentido integral: no se fijó originalmente una referencia de código reproducible, no se midió una línea base ZIP frente a lectura selectiva y no se ejecutaron pruebas de red/memoria en Android. Esos vacíos quedan registrados como tareas previas a aceptar ARP-1.
+
+
+## 12. ARP-1 — contrato de prueba acotada
+
+La revisión independiente detectó que la auditoría inicial no fijaba una referencia reproducible ni una comparación cuantitativa con el ZIP completo. Se corrige esta carencia antes de implementar el adaptador.
+
+- Contrato y plan: [ARP1_CONTRATO_Y_PLAN_DE_PRUEBA.md](ARP1_CONTRATO_Y_PLAN_DE_PRUEBA.md).
+- Fixture público: este repositorio en el commit estable de referencia `714d7e86cd3649cd16c2cab37e5fe1254dfa934f`.
+- Alcance: resolver commit una vez, obtener árbol, leer tres archivos elegidos por blob SHA, verificar cada Git blob hash y pasar solo contenido verificado al analizador.
+- Cobertura: inventariado, leído, analizado, omitido con motivo e inaccesible con motivo; registrar truncamiento del árbol.
+- Comparación: medir cuerpos HTTP de la ruta selectiva frente al ZIP del mismo commit. El objetivo de ahorro del 80 % es experimental, no un resultado.
+- No usar VCS ni ZIP como intermediarios en ARP-1. No añadir tokens, repositorios privados, Range, ejecución ni escritura remota.
+
+**Estado:** diseño de ARP-1 documentado; no se declara implementado ni probado. La aceptación requiere CI, medición comparativa reproducible y prueba física Android para afirmar compatibilidad móvil.
