@@ -150,11 +150,12 @@ const rankLessons=async(projectId,issue={})=>{
   const lessonText=[x.title,x.summary,x.problem,x.observations,x.hypotheses,x.solution,x.tests,x.limitations].filter(Boolean).join(' ');
   const availableTerms=new Set(contextTokens(lessonText));
   const contextMatches=queryTerms.filter(token=>availableTerms.has(token));
+  const acceptedContextMatches=contextMatches.length>=2?contextMatches:[];
   const matchReasons=[];
   if(codeMatch)matchReasons.push('code:'+code);
   if(extensionMatch)matchReasons.push('extension:'+ext);
-  if(contextMatches.length>=2)matchReasons.push('context:'+contextMatches.join(','));
-  return{...x,_score:(codeMatch?3:0)+(extensionMatch?2:0),_contextMatches:contextMatches,_matchReasons:matchReasons};
+  if(acceptedContextMatches.length)matchReasons.push('context:'+acceptedContextMatches.join(','));
+  return{...x,_score:(codeMatch?3:0)+(extensionMatch?2:0),_contextMatches:acceptedContextMatches,_matchReasons:matchReasons};
  })
   // La extensión solo refuerza una coincidencia por código; nunca incorpora una lección por sí sola.
   .filter(x=>x._matchReasons.some(reason=>reason.startsWith('code:')))
