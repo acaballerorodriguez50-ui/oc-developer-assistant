@@ -42,3 +42,31 @@ test('benchmark MEM inicial: prioriza etiqueta del hallazgo y cuantifica coincid
  assert.equal(precision,0.5);
  assert.equal(recall,1);
 });
+
+
+test('benchmark MEM ampliado: detecta ausencia de filtros por versión y de recuperación semántica',async()=>{
+ const projectId='benchmark-mem-context';
+ const current=await saveLesson({scope:'project',projectId,status:'experimental',confidence:'moderate',title:'Eval en versión actual',tags:['eval','js'],source:{type:'manual',context:'Aplicable a versión v2'},observations:'Caso relevante de control'});
+ const stale=await saveLesson({scope:'project',projectId,status:'experimental',confidence:'moderate',title:'Eval en versión anterior',tags:['eval','js'],source:{type:'manual',context:'Solo probado en versión v1'},observations:'Caso deliberadamente incompatible'});
+ const extensionOnly=await saveLesson({scope:'project',projectId,status:'experimental',confidence:'low',title:'Estilo de módulos JavaScript',tags:['js'],observations:'Coincidencia solo por extensión'});
+ const semanticOnly=await saveLesson({scope:'project',projectId,status:'experimental',confidence:'moderate',title:'Evitar ejecución dinámica de texto',tags:['dynamic-code-execution','javascript'],observations:'Descripción equivalente sin etiqueta literal del hallazgo'});
+ const found=await findRelevantLessons(projectId,{code:'Eval',path:'src/app.js',version:'v2'});
+ const ids=found.map(x=>x.id);
+ assert.ok(ids.includes(current.id),'Debe recuperar la lección con etiqueta exacta');
+ assert.ok(ids.includes(stale.id),'Línea base: el algoritmo no filtra la versión documentada en la procedencia');
+ assert.ok(ids.includes(extensionOnly.id),'Línea base: la extensión por sí sola introduce candidatos');
+ assert.ok(!ids.includes(semanticOnly.id),'Línea base: una relación descrita con otras palabras no se recupera sin etiqueta coincidente');
+});
+
+test('benchmark MEM ampliado: las lecciones fallidas y sustituidas quedan fuera de recomendaciones activas',async()=>{
+ const projectId='benchmark-mem-states';
+ const active=await saveLesson({scope:'project',projectId,status:'verified',confidence:'moderate',title:'Eval vigente',tags:['eval','js'],observations:'Solución vigente',tests:'Prueba ejecutada',testRun:{executed:true,result:'passed',date:'2026-12-08',environment:'CI Node',evidence:'Evidencia sintética controlada'}});
+ const failed=await saveLesson({scope:'project',projectId,status:'failed',confidence:'low',title:'Eval fallida',tags:['eval','js'],observations:'La propuesta produjo regresión'});
+ const obsolete=await saveLesson({scope:'project',projectId,status:'verified',confidence:'moderate',title:'Eval antigua',tags:['eval','js'],observations:'Solución anterior',tests:'Prueba ejecutada',testRun:{executed:true,result:'passed',date:'2026-12-08',environment:'CI Node',evidence:'Evidencia sintética controlada'}});
+ await (await import('../learning.js')).updateLessonState(obsolete.id,'superseded','',active.id);
+ const current=await findRelevantLessons(projectId,{code:'Eval',path:'src/app.js'});
+ const historical=await (await import('../learning.js')).findHistoricalLessons(projectId,{code:'Eval',path:'src/app.js'});
+ assert.deepEqual(current.map(x=>x.id),[active.id]);
+ assert.ok(historical.some(x=>x.id===failed.id));
+ assert.ok(historical.some(x=>x.id===obsolete.id));
+});
