@@ -136,19 +136,30 @@ export function guidanceForIssue(issue){
  const g=GUIDANCE[issue?.code]||{cause:'El analizador ha señalado un patrón que necesita revisión humana.',recommendation:'Inspeccionar el fragmento y su contexto antes de cambiar nada. Buscar documentación oficial y reproducir el comportamiento si es posible.',tests:'Repetir el análisis y ejecutar las pruebas relevantes del proyecto.'};
  return {...g,confidence:GUIDANCE[issue?.code]?'moderate':'low'};
 }
+const CONTEXT_STOP_WORDS=new Set(['para','como','pero','porque','desde','hasta','sobre','entre','cuando','donde','este','esta','estos','estas','tambien','solo','sido','ser','estar','hacer','puede','debe','deben','conviene','revisar','ejecuta','codigo','texto','archivo','archivos','problema','solucion','prueba','pruebas','proyecto','version','caso','general','funcion','funciones','datos','forma','parte','usar','uso','tener','tiene','tienen','del','las','los','una','uno','unos','unas','con','sin','por','que','the','and','for','from','with','this','that','into','when','where','should','could','would','file','files','code','issue','test','tests','project','solution','problem']);
+const contextTokens=value=>String(value||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().match(/[a-z0-9]{4,}/g)||[];
+const statusRank=status=>status==='verified'?2:status==='experimental'?1:0;
+const confidenceRank=confidence=>confidence==='high'?2:confidence==='moderate'?1:0;
 const rankLessons=async(projectId,issue={})=>{
  const path=String(issue.path||''),ext=(path.split('.').pop()||'').toLowerCase(),code=String(issue.code||'').trim().toLowerCase();
+ const codeTerms=new Set(contextTokens(code));
+ const queryTerms=[...new Set([issue.detail,issue.description,issue.context].flatMap(contextTokens).filter(token=>!codeTerms.has(token)&&!CONTEXT_STOP_WORDS.has(token)))];
  const rows=await listLessons(projectId);
  return rows.map(x=>{
   const tags=Array.isArray(x.tags)?x.tags:[],codeMatch=!!code&&tags.includes(code),extensionMatch=!!ext&&tags.includes(ext);
+  const lessonText=[x.title,x.summary,x.problem,x.observations,x.hypotheses,x.solution,x.tests,x.limitations].filter(Boolean).join(' ');
+  const availableTerms=new Set(contextTokens(lessonText));
+  const contextMatches=queryTerms.filter(token=>availableTerms.has(token));
   const matchReasons=[];
   if(codeMatch)matchReasons.push('code:'+code);
   if(extensionMatch)matchReasons.push('extension:'+ext);
-  return{...x,_score:(codeMatch?3:0)+(extensionMatch?2:0),_matchReasons:matchReasons};
+  if(contextMatches.length>=2)matchReasons.push('context:'+contextMatches.join(','));
+  return{...x,_score:(codeMatch?3:0)+(extensionMatch?2:0),_contextMatches:contextMatches,_matchReasons:matchReasons};
  })
   // La extensión solo refuerza una coincidencia por código; nunca incorpora una lección por sí sola.
   .filter(x=>x._matchReasons.some(reason=>reason.startsWith('code:')))
-  .sort((a,b)=>b._score-a._score||b.updatedAt-a.updatedAt);
+  // El contexto ordena primero; estado y confianza solo desempatan candidatos ya relacionados.
+  .sort((a,b)=>b._contextMatches.length-a._contextMatches.length||b._score-a._score||statusRank(b.status)-statusRank(a.status)||confidenceRank(b.confidence)-confidenceRank(a.confidence)||b.updatedAt-a.updatedAt);
 };
 const compactRelated=x=>({id:x.id,title:x.title,scope:x.scope,status:x.status,confidence:x.confidence,author:x.author||'unknown',source:x.source||{type:'unknown',ref:'',context:''},verifiedBy:x.verifiedBy||'unknown',limitations:x.limitations,tests:x.tests,solution:x.solution,matchReasons:[...(x._matchReasons||[])]});
 export async function findRelevantLessons(projectId,issue={}){
