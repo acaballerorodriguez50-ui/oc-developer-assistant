@@ -16,7 +16,13 @@ const files = {
   'known-false-positive/string.js': encode('const help = "debugger;";\n'),
   'negative/clean.js': encode('const sum = (a, b) => a + b;\n'),
   'negative/clean.css': encode('body { color: black; }\n'),
-  'negative/clean.md': encode('# Proyecto\nTexto descriptivo sin marcadores técnicos.\n')
+  'negative/clean.md': encode('# Proyecto\nTexto descriptivo sin marcadores técnicos.\n'),
+  // Casos cercanos a las reglas: deben permanecer limpios porque no son instrucciones/patrones completos.
+  'negative/near-miss-identifiers.js': encode('const debuggerMode = true;\nconst evaluation = "ok";\nconst consoleMessage = "diagnóstico";\n'),
+  'negative/near-miss-url.js': encode('const endpoint = "https://example.test/api";\n'),
+  'negative/near-miss-comment.js': encode('// debugging is enabled; evaluation is documented here\n'),
+  'negative/near-miss-html.html': encode('<button data-onclick="run()">Abrir</button>\n'),
+  'negative/near-miss-todo.js': encode('const TODOS = ["revisar", "probar"];\n')
 };
 
 const key = issue => issue.path + '|' + issue.code;
@@ -31,7 +37,7 @@ const expectedSignals = [
   'positive/console.js|Consola'
 ].sort();
 
-test('benchmark PER inicial: 8 señales conocidas, 1 falso positivo conocido y 3 casos limpios', async () => {
+test('benchmark PER inicial: 8 señales conocidas, 1 falso positivo conocido y 8 casos negativos', async () => {
   const report = await analyzeSnapshot({ id: 'per-benchmark-v1', n: 1, msg: 'Benchmark fijo del analizador' }, files);
   const actual = report.issues.map(key).sort();
   const knownFalsePositive = 'known-false-positive/string.js|Depuración';
@@ -42,13 +48,13 @@ test('benchmark PER inicial: 8 señales conocidas, 1 falso positivo conocido y 3
   const detectedExpected = expectedSignals.filter(item => actual.includes(item)).length;
   const falseNegatives = expectedSignals.length - detectedExpected;
   const falsePositives = actual.filter(item => !expectedSignals.includes(item)).length;
-  const cleanCases = ['negative/clean.js', 'negative/clean.css', 'negative/clean.md'];
+  const cleanCases = Object.keys(files).filter(path => path.startsWith('negative/'));
   const cleanCasesWithoutSignals = cleanCases.filter(path => !report.issues.some(issue => issue.path === path)).length;
 
   assert.equal(detectedExpected, 8);
   assert.equal(falseNegatives, 0);
   assert.equal(falsePositives, 1);
-  assert.equal(cleanCasesWithoutSignals, 3);
+  assert.equal(cleanCasesWithoutSignals, 8);
 
   assert.equal(report.limitations.length > 0, true);
 });
