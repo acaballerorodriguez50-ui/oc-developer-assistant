@@ -75,6 +75,35 @@ test('EFF-02 benchmark informativo: commit y lectura verificada de snapshot',asy
  record('EFF-02','24 archivos JS × 4 KiB',{files:24,totalBytes:Object.values(files).reduce((n,b)=>n+b.length,0),rounds:5},result);
 });
 
+
+test('EFF-02A benchmark informativo: commit aislado',async()=>{
+ const files=makeFiles('src',24,4096);
+ const project=await newProject('EFF-02A fixture');
+ let expected=project.id+':0';
+ const result=await measure(async()=>{
+  const saved=await commit(project.id,files,'EFF-02A commit','dev',expected);
+  expected=saved.id;
+  return saved;
+ });
+ assert.equal(result.result.n,51);
+ record('EFF-02A','24 archivos JS × 4 KiB; commit aislado',{files:24,totalBytes:Object.values(files).reduce((n,b)=>n+b.length,0),rounds:5},result);
+});
+
+test('EFF-02B benchmark informativo: lectura verificada aislada',async()=>{
+ const files=makeFiles('src',24,4096);
+ const project=await newProject('EFF-02B fixture');
+ const saved=await commit(project.id,files,'EFF-02B base','dev',project.id+':0');
+ const expected=Object.keys(files).sort();
+ const result=await measure(async()=>{
+  const actual=await read(saved.id);
+  assert.deepEqual(Object.keys(actual).sort(),expected);
+  for(const path of expected)assert.equal(await sha(actual[path]),await sha(files[path]));
+  return actual;
+ });
+ assert.equal(Object.keys(result.result).length,24);
+ record('EFF-02B','24 archivos JS × 4 KiB; read aislado',{files:24,totalBytes:Object.values(files).reduce((n,b)=>n+b.length,0),rounds:5},result);
+});
+
 test('EFF-03 benchmark informativo: ZIP sin compresión y validación de ida y vuelta',async()=>{
  const files=makeFiles('files',24,4096);
  const result=await measure(async()=>{
