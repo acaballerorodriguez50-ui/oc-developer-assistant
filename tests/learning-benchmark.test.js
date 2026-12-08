@@ -204,3 +204,50 @@ test('benchmark MEM Misión 2: normaliza acentos en consultas y lecciones',async
  assert.ok(second.some(x=>x.id===accentedLesson.id),'Una lección acentuada debe coincidir con una consulta sin acentos');
  assert.ok(second.find(x=>x.id===accentedLesson.id).matchReasons.some(x=>x==='context:revision,tecnica'));
 });
+
+
+test('benchmark MEM: conserva letras distintas y normaliza formas Unicode equivalentes',async()=>{
+ const make=async(projectId,title,problem='')=>saveLesson({
+  scope:'project',projectId,status:'experimental',confidence:'low',
+  title,problem,tags:['eval','js']
+ });
+ const search=async(projectId,detail)=>findRelevantLessons(projectId,{
+  code:'Eval',path:'src/app.js',detail
+ });
+ const hasContext=(rows,id)=>rows.find(x=>x.id===id)?.matchReasons.some(x=>x.startsWith('context:'))===true;
+
+ const vowel=await make('unicode-vowel','Validación dinámica externa');
+ const vowelRows=await search('unicode-vowel','VALIDACION DINAMICA externa');
+ assert.ok(hasContext(vowelRows,vowel.id),'Las vocales acentuadas y sus formas simples deben coincidir incluso con mayúsculas');
+
+ const enye=await make('unicode-ene','Año fiscal interno');
+ const enyeNegative=await search('unicode-ene','ano fiscal externo');
+ assert.ok(!hasContext(enyeNegative,enye.id),'ñ no debe confundirse con n');
+ const enyePositive=await search('unicode-ene','año fiscal externo');
+ assert.ok(hasContext(enyePositive,enye.id),'La misma ñ debe coincidir');
+
+ const umlaut=await make('unicode-umlaut','Pingüino polar norte');
+ const umlautNegative=await search('unicode-umlaut','pinguino polar sur');
+ assert.ok(!hasContext(umlautNegative,umlaut.id),'ü no debe confundirse con u');
+ const umlautPositive=await search('unicode-umlaut','pingüino polar sur');
+ assert.ok(hasContext(umlautPositive,umlaut.id),'La misma ü debe coincidir');
+
+ const cedilla=await make('unicode-cedilla','Façade pattern robust');
+ const cedillaNegative=await search('unicode-cedilla','facade pattern fragile');
+ assert.ok(!hasContext(cedillaNegative,cedilla.id),'ç no debe confundirse con c');
+ const cedillaPositive=await search('unicode-cedilla','façade pattern fragile');
+ assert.ok(hasContext(cedillaPositive,cedilla.id),'La misma ç debe coincidir');
+
+ const decomposed=await make('unicode-nfd','Cañón técnico externo');
+ const nfdRows=await search('unicode-nfd','can\\u0303on tecnico externo');
+ assert.ok(hasContext(nfdRows,decomposed.id),'Las formas NFC y NFD equivalentes deben coincidir');
+
+ const codeTag=await saveLesson({
+  scope:'project',projectId:'unicode-code-tag',status:'experimental',
+  title:'Etiqueta de código con eñe',tags:['señal','js']
+ });
+ const wrongCode=await findRelevantLessons('unicode-code-tag',{
+  code:'senal',path:'src/app.js',detail:'señal detectada'
+ });
+ assert.ok(!wrongCode.some(x=>x.id===codeTag.id),'Las etiquetas de código deben conservar comparación exacta');
+});
