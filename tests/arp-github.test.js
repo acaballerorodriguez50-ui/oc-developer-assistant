@@ -54,7 +54,7 @@ test('ARP-1 lee solo el blob seleccionado y comprueba el Git blob SHA antes del 
  const manifest={
   format:'arp-github-manifest-v1',provider:'github',owner,repo,requestedRef:'main',
   commitSha,treeSha,treeTruncated:false,clientLimited:false,inventoryComplete:true,
-  metadataBytes:120,files:[{...entry,status:'inventoried',reason:null}]
+  metadataBytes:120,files:[{...entry,blobSha:entry.sha,status:'inventoried',reason:null}]
  };
  const result=await analyzeGitHubSelection(manifest,['src/app.js'],{fetchImpl});
  assert.equal(calls.length,1);
@@ -78,7 +78,7 @@ test('ARP-1 no solicita archivos mayores de 1 MiB y explica la omisión',async()
 
 test('ARP-1 registra un hash incorrecto como inaccesible y no entrega el contenido',async()=>{
  const entry=file('src/app.js','const safe=true;');
- const manifest={format:'arp-github-manifest-v1',owner,repo,commitSha,treeSha,files:[{...entry,sha:'4'.repeat(40),status:'inventoried',reason:null}]};
+ const manifest={format:'arp-github-manifest-v1',owner,repo,commitSha,treeSha,files:[{...entry,blobSha:'4'.repeat(40),status:'inventoried',reason:null}]};
  const result=await readGitHubSelection(manifest,['src/app.js'],{fetchImpl:async()=>response(blobBody('const safe=true;'))});
  assert.equal(result.files['src/app.js'],undefined);
  assert.equal(result.manifest.files[0].status,'inaccessible');
