@@ -153,7 +153,7 @@ export async function analyzeGitHubSelection(manifest,selectedPaths,options={}){
   commitSha:manifest.commitSha,treeSha:manifest.treeSha,treeTruncated:manifest.treeTruncated,
   clientLimited:manifest.clientLimited,inventoryComplete:manifest.inventoryComplete,
   analysisScope:'selected-files-only',analysisComplete:false,
-  inventoried:entries.length,selected:selectedPaths.length,read:counts('read'),analyzed:counts('analyzed'),
+  inventoried:entries.length,selected:selectedPaths.length,read:counts('analyzed'),analyzed:counts('analyzed'),
   skipped:counts('skipped'),inaccessible:counts('inaccessible'),
   bytes:{metadata:manifest.metadataBytes,blobs:read.blobBytes,total:manifest.metadataBytes+read.blobBytes},
   files:entries.map(({path,size,blobSha,status,reason,error})=>({path,size,blobSha,status,reason,...(error?{error}:{})}))
