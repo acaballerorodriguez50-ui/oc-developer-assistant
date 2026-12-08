@@ -171,3 +171,29 @@ Las tres ejecuciones pasaron **107/107 pruebas**, con 0 fallos y 0 omitidas. Dur
 - No hay baseline de Android, ni memoria máxima, consumo energético, latencia de interfaz o tareas completas de usuario.
 
 **Conclusión provisional:** el benchmark ya permite comparar operaciones sintéticas con mejor resolución. Antes de optimizar VCS, el siguiente paso correcto es inspeccionar el camino medido, separar commit y read en dos pruebas distintas y comprobar que la fixture representa el coste que interesa. Si se añade esa separación, deberá mantenerse la prueba combinada como referencia de extremo a extremo.
+
+
+## 11. Separación de VCS: commit y lectura
+
+Se añadieron dos pruebas para distinguir el coste de escritura y el de lectura, manteniendo EFF-02 como medida combinada de extremo a extremo:
+
+- **EFF-02A:** solo `commit()`, sobre 24 archivos de 4 KiB. Se mide una secuencia de versiones del mismo proyecto, con hashes de contenido ya existentes después de la primera escritura.
+- **EFF-02B:** solo `read()`, sobre una instantánea fija de 24 archivos de 4 KiB. Se comprueba el conjunto de rutas y los hashes de los contenidos leídos.
+
+GitHub Actions #490:
+- Run: `48141212011`.
+- Commit: `36e032df3983f93029f22fa967d79d94432033b4`.
+- Entorno: Node `v22.23.5`, Linux x64.
+- Suite: **109/109 pruebas**, 0 fallidas, 0 omitidas.
+
+Primera medición separada:
+
+| ID | Operación | Mediana | Rango entre muestras |
+|---|---|---:|---:|
+| EFF-02A | commit aislado | 3,525 ms | 3,153–3,900 ms |
+| EFF-02B | read aislado | 4,745 ms | 4,208–5,806 ms |
+| EFF-02 | commit + read + comprobaciones adicionales | 14,193 ms | 7,935–24,235 ms |
+
+Esta primera ejecución sugiere que la lectura verificada puede costar más que la escritura cuando los blobs ya existen, pero aún es una observación de CI y no un resultado estable. La medida combinada contiene comprobaciones adicionales y tuvo dispersión alta; no se debe esperar que sea exactamente la suma de las dos mediciones aisladas.
+
+La ejecución #490 se repetirá sin cambios para comprobar variabilidad. No se cambiará `vcs.js` hasta tener varias observaciones y revisar el impacto real de cada fase.
