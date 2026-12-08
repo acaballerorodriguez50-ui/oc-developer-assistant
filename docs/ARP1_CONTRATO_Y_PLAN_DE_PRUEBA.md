@@ -1,6 +1,6 @@
 # ARP-1 — Contrato y plan de prueba
 
-**Estado:** diseño previo a implementación; prueba Android y ahorro real todavía no demostrados.  
+**Estado:** contrato de diseño y prototipo experimental implementado; suite integral y prueba Android pendientes. El ahorro real todavía no está demostrado.  
 **Rama:** `work/evolution-profile-methodology`.  
 **Modo:** solo lectura, repositorios públicos de GitHub, sin tokens.
 
@@ -95,7 +95,11 @@ ARP-1 solo supera la prueba si:
 
 Un resultado positivo en CI no demuestra CORS, rendimiento, memoria ni conectividad en el Galaxy A05.
 
-## 8. Fuera de alcance
+## 8. Estado del prototipo
+
+La implementación aislada se encuentra en `arp-github.js`, la página de prueba en `arp-poc.html` y `arp-poc.js`, y los fixtures en `tests/arp-github.test.js`. No se añadió a la navegación principal ni al Service Worker. La primera ejecución de CI detectó una incoherencia de fixture entre `sha` y `blobSha`; se corrigió. Hasta obtener una ejecución verde posterior y una prueba real en Android, el prototipo permanece experimental y no debe considerarse una función disponible para uso real.
+
+## 9. Fuera de alcance
 
 No construir todavía:
 - repositorios privados, OAuth ni gestor de credenciales;
@@ -106,7 +110,7 @@ No construir todavía:
 - escritura remota, PRs o despliegue;
 - un motor ARP genérico o módulos separados para cada responsabilidad.
 
-## 9. Referencias técnicas oficiales
+## 10. Referencias técnicas oficiales
 
 - GitHub REST — Get a tree: https://docs.github.com/en/rest/git/trees
 - GitHub REST — Rate limits: https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api
