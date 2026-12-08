@@ -111,12 +111,13 @@ test('la interfaz no crea recursos de red o imagen dinámicos',()=>{
 
 // Estas pruebas ejecutan las funciones y el bloque de registro reales extraídos de app.js.
 // Los objetos de navegador son dobles controlados; no sustituyen una prueba en Chrome.
-function reloadHarness({busy=false,controls=[],submit=null,buttons=[],confirmResult=false,mutated=false}={}) {
+function reloadHarness({busy=false,controls=[],submit=null,buttons=[],confirmResult=false,mutated=false,mutatedDraft=false}={}) {
   const start=appSource.indexOf('function hasUnsavedDraft(){');
   const end=appSource.indexOf('\n\nconst fmt=',start);
   assert.ok(start>=0&&end>start,'no se encontró la lógica real de protección de recarga');
   let logic=appSource.slice(start,end);
   if(mutated)logic=logic.replace('if(busy||learningOperationActive())','if(false)');
+  if(mutatedDraft)logic=logic.replace('if(hasUnsavedDraft()&&!confirm(','if(false&&hasUnsavedDraft()&&!confirm(');
   const events={reloads:0,confirms:0,messages:[]};
   const document={
     querySelectorAll(selector){
@@ -146,8 +147,10 @@ function registrationHarness({waiting=null,installing=null,controller=true}={}) 
   }};
   const reg={waiting,installing,addEventListener(name,fn){regListeners.set(name,fn)},update(){return Promise.resolve()}};
   const sw={controller:controller?{}:null,addEventListener(name,fn){swListeners.set(name,fn)},register(){return Promise.resolve(reg)}};
+  const reloads={count:0};
   const context={
     navigator:{serviceWorker:sw},
+    location:{reload(){reloads.count++}},
     document:{hidden:false,addEventListener(){},createTextNode(text){return{textContent:text}}},
     addEventListener(){},
     D:(tag,cls,text)=>({textContent:text,onclick:null}),
@@ -159,7 +162,7 @@ function registrationHarness({waiting=null,installing=null,controller=true}={}) 
   assert.ok(start>=0&&end>start,'no se encontró el bloque real de registro del Service Worker');
   runInNewContext(appSource.slice(start,end),context);
   return {
-    swListeners,regListeners,reg,banner,
+    swListeners,regListeners,reg,banner,reloads,
     ready:()=>new Promise(resolve=>setImmediate(resolve))
   };
 }
@@ -169,6 +172,7 @@ test('controllerchange ejecuta el flujo real y muestra aviso sin recargar autom�
   await h.ready();
   h.swListeners.get('controllerchange')();
   assert.match(h.banner.textContent,/Raptor se ha actualizado/);
+  assert.equal(h.reloads.count,0);
 });
 
 test('la función real impide recargar mientras hay una operación ocupada',()=>{
@@ -189,6 +193,13 @@ test('la función real protege borradores y respeta la decisión de confirmació
 
 test('la prueba de protección detecta una mutación que elimina la guardia busy',()=>{
   const mutated=reloadHarness({busy:true,mutated:true});
+  assert.equal(mutated.reloads,1);
+  assert.throws(()=>assert.equal(mutated.reloads,0),assert.AssertionError);
+});
+
+test('la prueba de protección detecta una mutación que elimina la confirmación de borradores',()=>{
+  const controls=[{type:'text',tagName:'INPUT',value:'editado',defaultValue:'original'}];
+  const mutated=reloadHarness({controls,confirmResult:false,mutatedDraft:true});
   assert.equal(mutated.reloads,1);
   assert.throws(()=>assert.equal(mutated.reloads,0),assert.AssertionError);
 });
