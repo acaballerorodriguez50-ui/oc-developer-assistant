@@ -87,7 +87,7 @@ test('la activación conserva su caché, limpia cachés antiguas propias y respe
   assert.equal(h.claimed,true);
 });
 
-test('INFO anuncia r52 y SKIP_WAITING solicita activar la actualización',()=>{
+test('INFO anuncia r53 y SKIP_WAITING solicita activar la actualización',()=>{
   const h=harness();
   let info;
   h.listeners.get('message')({data:{type:'INFO'},ports:[{postMessage(value){info=value}}]});
