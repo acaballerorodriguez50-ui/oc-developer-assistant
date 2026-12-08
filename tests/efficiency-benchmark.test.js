@@ -107,7 +107,7 @@ test('EFF-05 benchmark informativo: recuperación de lecciones MEM',async()=>{
  const projectId='efficiency-mem-fixture';
  for(let i=0;i<50;i++){
   await saveLesson({
-   scope:'project',projectId,title:'Lección '+i,
+   scope:'project',projectId,title:(i<10?'Lección relevante ':'Lección distractora ')+i,
    summary:'Fixture fija de recuperación',
    observations:'Caso sintético de benchmark',
    tags:i<10?['eval','js']:['json','css']
@@ -116,7 +116,7 @@ test('EFF-05 benchmark informativo: recuperación de lecciones MEM',async()=>{
  const issue={code:'Eval',path:'src/app.js',detail:'revisar eval dinámica'};
  const result=await measure(()=>findRelevantLessons(projectId,issue),7);
  assert.equal(result.result.length,5);
- assert.ok(result.result.every(x=>x.tags.includes('eval')));
+ assert.ok(result.result.every(x=>x.title.startsWith('Lección relevante ')));
  record('EFF-05','50 lecciones; 10 relevantes; 40 distractoras',{lessons:50,relevant:10,distractors:40,rounds:7},result);
 });
 
