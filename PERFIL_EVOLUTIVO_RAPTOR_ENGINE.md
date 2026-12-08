@@ -24,7 +24,7 @@ Los siete atributos son parte de la identidad conceptual y de la futura represen
 | Atributo | Significado | Situación de medición |
 |---|---|---|
 | INT — Inteligencia | Análisis, relaciones, razonamiento y resolución de problemas | Sin métrica válida definida |
-| PER — Percepción | Observación, detección de anomalías y patrones | Analizador inicial; falta benchmark |
+| PER — Percepción | Observación, detección de anomalías y patrones | Benchmark sintético inicial superado en CI #523; sin medición representativa en proyectos reales |
 | MEM — Memoria | Conservar, organizar, recuperar y relacionar conocimiento | Registro existente; ranking contextual léxico; benchmark sintético de contexto y Unicode; no equivale a comprensión semántica |
 | ING — Ingeniería | Diseñar soluciones y construir o modificar sistemas | Preparación Patch e integridad; falta verificación funcional general |
 | ADA — Adaptabilidad | Reconocer capacidades y límites del entorno y ajustar estrategias | Sin medición central y comparativa |
