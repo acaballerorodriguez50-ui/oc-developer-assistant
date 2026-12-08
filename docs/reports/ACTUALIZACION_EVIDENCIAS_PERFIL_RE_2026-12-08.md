@@ -57,3 +57,15 @@ No se inventará un proyecto de prueba ni se declarará una misión real sin dis
 - Perfil evolutivo: `PERFIL_EVOLUTIVO_RAPTOR_ENGINE.md`.
 
 **Conclusión:** la referencia de evaluación dispone de 111 pruebas automatizadas superadas y un benchmark PER inicial ejecutado. Esto mejora la trazabilidad de la evidencia, pero la evaluación de RE en proyectos externos y la validación física de esta referencia siguen pendientes.
+
+
+## 7. Reconciliación de documentación heredada
+
+Se añadieron avisos de archivo histórico, sin alterar el contenido ni los resultados originales, al inicio de:
+- `LEEME.md`
+- `INFORME_V0.3.0.md`
+- `PRUEBAS.md`
+
+Los avisos aclaran que esos documentos pertenecen a O&C Developer Assistant y no describen el estado actual de Raptor Engine. Sus resultados se conservan como historial y no deben usarse como evidencia de capacidades de RE. Para RE se remite a la consolidación, esta actualización de evidencias y el registro evaluativo.
+
+La reconciliación evita confundir el producto histórico O&C con el proyecto Raptor Engine sin borrar pruebas, resultados ni decisiones anteriores.
