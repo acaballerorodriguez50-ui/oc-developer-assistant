@@ -138,5 +138,6 @@ Estos estados describen una capacidad y un contexto concretos, no una puntuació
 | Misión | ChatGPT | Claude | DeepSeek | Síntesis |
 |---|---|---|---|---|
 | RE-00 | Revisión documental y CI realizada | No solicitada para esta consolidación | No solicitada para esta consolidación | Base identificada; auditorías independientes pendientes |
-| RE-AEGIS-01 | Pendiente | Pendiente | Pendiente | Pendiente |
+| RE-AEGIS-01 | Pausada | Pendiente | Pendiente | No iniciada |
+| RE-EXT-01 | Pendiente de proyecto externo | Pendiente | Pendiente | No iniciada |
 
