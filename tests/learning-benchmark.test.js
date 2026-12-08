@@ -152,3 +152,31 @@ test('benchmark MEM Misión 2: la coincidencia textual no sustituye la etiqueta 
  });
  assert.ok(!found.some(x=>x.id===semantic.id),'El texto parecido no debe saltarse el requisito de coincidencia por código');
 });
+
+
+test('benchmark MEM Misión 2: una sola palabra común no altera la prioridad contextual',async()=>{
+ const projectId='benchmark-mem-weak-overlap';
+ const weak=await saveLesson({
+  scope:'project',projectId,status:'verified',confidence:'high',
+  title:'Dynamic feature verified',
+  problem:'A dynamic value was inspected',
+  observations:'Only one meaningful word overlaps',
+  tests:'Pruebas ejecutadas',
+  testRun:{executed:true,result:'passed',date:'2026-12-08',environment:'CI Node',evidence:'Evidencia sintética controlada'},
+  tags:['eval','js']
+ });
+ const unrelated=await saveLesson({
+  scope:'project',projectId,status:'experimental',confidence:'low',
+  title:'Unrelated experimental record',
+  problem:'Database indexing and storage layout',
+  observations:'No contextual overlap',
+  tags:['eval','js']
+ });
+ const found=await findRelevantLessons(projectId,{
+  code:'Eval',path:'src/app.js',
+  detail:'eval tokenization issue dynamic incoming stream'
+ });
+ assert.equal(found[0].id,weak.id,'Con solapamiento débil, el estado solo puede desempatar');
+ assert.ok(!found[0].matchReasons.some(x=>x.startsWith('context:')),'Una palabra común no debe declararse coincidencia contextual');
+ assert.ok(found.some(x=>x.id===unrelated.id));
+});
