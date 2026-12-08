@@ -2,8 +2,8 @@
 
 **Fecha:** 8 de diciembre de 2026  
 **Rama:** `work/evolution-profile-methodology`  
-**Referencia de código:** rama de trabajo posterior a la corrección MEM; auditoría estática de los archivos indicados.  
-**Estado:** ARP-0 — auditoría estática inicial completada; no se implementó ARP ni se realizaron pruebas de red/rendimiento.
+**Referencia de código para reproducir la base inspeccionada:** `ff3bf85dae040013d5ab7ee683c61fa650cad468`.  
+**Estado:** inspección estática completada; cierre integral de ARP-0 pendiente porque no existía una fixture fijada, comparación ZIP cuantificada ni medición de red/memoria en Android.
 
 ## 1. Dictamen
 
@@ -88,12 +88,13 @@ Esta es una separación lógica. No ordena crear cinco módulos; antes se debe e
 
 Una prueba de concepto segura debe separar dos escenarios:
 
-**Escenario A — repositorio remoto**
-- Usar un repositorio público de prueba y fijar un commit exacto.
-- Obtener el inventario sin descargar el archivo ZIP del repositorio.
-- Descargar solo dos o tres archivos de texto elegidos.
-- Analizarlos con las reglas existentes.
-- Registrar rutas, bytes recibidos, commit y cobertura.
+**Escenario A — repositorio remoto (fixture fijada después de la auditoría)**
+- Repositorio público: `acaballerorodriguez50-ui/oc-developer-assistant`.
+- Commit fijo: `714d7e86cd3649cd16c2cab37e5fe1254dfa934f` (referencia estable de `main`).
+- Obtener el inventario sin descargar el ZIP.
+- Leer solo `app.js`, `analyzer.js` e `index.html`, si aparecen como blobs válidos en el árbol.
+- Verificar el hash Git de cada blob antes de analizarlo.
+- Registrar rutas, bytes de respuesta, commit, truncamiento y cobertura.
 
 **Escenario B — archivo grande por HTTP**
 - Usar un archivo de prueba no confidencial en un servidor que permita solicitudes Range.
@@ -104,6 +105,11 @@ Una prueba de concepto segura debe separar dos escenarios:
 No utilizar archivos de clientes, credenciales ni paquetes no confiables en esta prueba inicial.
 
 ## 6. Criterios de aceptación propuestos
+
+- Comparar los bytes de los cuerpos HTTP de resolución + árbol + tres blobs con los bytes del ZIP del mismo commit. Objetivo experimental inicial: al menos 80 % menos bytes en la ruta selectiva; no es un resultado ya medido.
+- El 100 % de los archivos leídos debe coincidir con su Git blob SHA.
+- La referencia se resuelve una vez a un commit inmutable; la lectura posterior no vuelve a consultar una rama móvil.
+- El informe registra truncamiento del árbol y motivos específicos de omisión/inaccesibilidad.
 
 - El inventario remoto no descarga automáticamente todos los contenidos.
 - Cada archivo aparece como inventariado, leído, omitido o inaccesible; los estados no se confunden.
@@ -138,3 +144,12 @@ No utilizar archivos de clientes, credenciales ni paquetes no confiables en esta
 ## 9. Próximo paso
 
 La siguiente misión técnica, si se mantiene la prioridad, será **ARP-1: prototipo de inventario remoto de solo lectura para un origen de prueba**, comenzando por repositorio con commit fijo. En paralelo, se definirá una prueba HTTP Range independiente para validar el caso de paquete grande. La implementación debe quedar en rama aislada, sin tocar `main`, sin despliegue y sin permisos de escritura remota.
+
+
+## 10. Reconciliación de ARP-0 y ARP-1
+
+La revisión independiente señaló correctamente que la auditoría inicial no cumplía por completo su propio criterio de cierre: los límites de VCS/ZIP eran los límites declarados en el código, no mediciones de rendimiento; no había fixture con commit fijado ni una línea base ZIP cuantificada. Por ello, el estado se precisa como **inspección estática completada; cierre integral pendiente**.
+
+Se creó `docs/ARP1_CONTRATO_Y_PLAN_DE_PRUEBA.md` con fixture pública, commit fijo, tres archivos candidatos, verificación de Git blob SHA, contrato de cobertura, límites de solo lectura y comparación de cuerpos HTTP. El objetivo del 80 % es una hipótesis de aceptación que deberá medirse; no se presenta como ahorro logrado.
+
+La primera prueba no utilizará VCS/CAS, ZIP como intermediario, tokens, repositorios privados, HTTP Range, monitor de cambios ni ejecución remota. Si CORS impide medir o leer desde el navegador, el resultado se declarará no demostrado; no se hará fallback silencioso a descarga completa.
