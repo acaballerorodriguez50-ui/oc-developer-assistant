@@ -31,9 +31,11 @@ export async function commit(pid,files,msg,kind='dev',expectedHeadId=null){
  // Contenido, instantánea y contador se confirman en UNA transacción.
  // Si cualquier escritura falla, IndexedDB revierte también los blobs nuevos: no deja contenido huérfano.
  try{const s=await db.tx(['blobs','projects','snaps'],async o=>{
-  for(const h in bl)if(!await o.blobs.get(h))await o.blobs.put(bl[h].slice(),h);
-  // Verificación byte a byte dentro de la misma transacción; no se espera crypto/red mientras está abierta.
-  for(const h in bl){const got=await o.blobs.get(h),src=bl[h];if(!got||got.byteLength!==src.length)throw Error('Escritura no verificada');const dst=new Uint8Array(got);for(let i=0;i<src.length;i++)if(dst[i]!==src[i])throw Error('Escritura no verificada')}
+  // Reutilizar la primera lectura de blobs existentes: se compara en memoria y no se vuelve a consultar IndexedDB.
+  // Los blobs nuevos conservan la lectura posterior a put() para verificar el contenido realmente almacenado.
+  for(const h in bl){const src=bl[h],existing=await o.blobs.get(h);
+   if(existing){if(existing.byteLength!==src.length)throw Error('Escritura no verificada');const dst=new Uint8Array(existing);for(let i=0;i<src.length;i++)if(dst[i]!==src[i])throw Error('Escritura no verificada')}
+   else{await o.blobs.put(src.slice(),h);const got=await o.blobs.get(h);if(!got||got.byteLength!==src.length)throw Error('Escritura no verificada');const dst=new Uint8Array(got);for(let i=0;i<src.length;i++)if(dst[i]!==src[i])throw Error('Escritura no verificada')}}
   const pr=await o.projects.get(pid);if(!pr||pr.id!==pid)throw Error('Proyecto inexistente o con identificador no válido');
   const existing=await o.snaps.byP(pid),maxN=existing.reduce((m,x)=>Number.isSafeInteger(x?.n)&&x.n>m?x.n:m,0);
   const currentSeq=pr.seq===undefined?maxN:pr.seq;
