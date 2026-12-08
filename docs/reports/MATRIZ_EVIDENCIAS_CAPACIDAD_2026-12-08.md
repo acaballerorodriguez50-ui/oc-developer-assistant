@@ -23,7 +23,7 @@ No sumar pruebas para crear niveles. No convertir el número de casos en puntos 
 |---|---|---|---|---|---|
 | INT | Análisis y resolución | No hay benchmark general identificado | No se encontró medición independiente | Inteligencia general, razonamiento o resolución autónoma | No medida |
 | PER | Detección de señales | Tests 1–7 de `analyzer.test.js` | Clasificación y detección de un conjunto pequeño de patrones conocidos | Cobertura general, precisión/recall en proyectos reales, causa raíz | Parcial |
-| MEM | Registro y recuperación de conocimiento | Tests 11–34 de `learning.test.js` y pruebas relacionadas | Separación de proyectos, estados, procedencia, evidencia mínima, límites y búsqueda inicial por etiquetas | Recuperación semántica, aplicabilidad contextual o mejora de resultados | Parcial |
+| MEM | Registro y recuperación de conocimiento | Tests 11–34 de `learning.test.js` y benchmark inicial `learning-benchmark.test.js` | Separación de proyectos, estados, procedencia, evidencia mínima; priorización de etiqueta del hallazgo sobre coincidencia de extensión en 3 escenarios sintéticos | Recuperación semántica, aplicabilidad contextual real o mejora de resultados; el benchmark detecta candidatos débiles por extensión | Parcial; primera línea base de recuperación |
 | ING | Preparación y conservación de cambios | Tests 35–45 de Patch y flujo integrado | Preparación controlada, validación de huellas, rechazo de cambios ambiguos/obsoletos y guardado íntegro | Corrección funcional de cambios en proyectos reales o reparación general | Parcial |
 | ADA | Adaptación entre entornos | Selftest detecta algunas APIs disponibles; no hay benchmark comparativo identificado | Algunas capacidades del navegador pueden detectarse durante el diagnóstico | Adaptación demostrada entre navegadores/dispositivos y equivalencia de comportamiento | No medida como capacidad |
 | INTG | Integridad y preservación | Tests 8–10, 62–82 y parte de 46–61 | Migración, CAS, concurrencia simulada, integridad de árboles, rutas y ZIP, lógica de Service Worker | Resistencia completa a fallos físicos, almacenamiento agotado, cierres reales y todos los escenarios Android | Parcial; fuerte base automatizada |
@@ -140,7 +140,7 @@ Una declaración manual del usuario es una fuente válida de observación, pero 
 Antes de afirmar mejoras, hacen falta pruebas diseñadas expresamente:
 
 - **PER:** corpus fijo de archivos con hallazgos esperados; medir verdaderos positivos, falsos positivos, falsos negativos y cobertura.
-- **MEM:** conjunto de consultas/contextos con lecciones pertinentes conocidas; medir recuperación correcta, irrelevantes recuperadas y lecciones importantes omitidas.
+- **MEM:** ampliar el conjunto de consultas/contextos etiquetados y medir recuperación correcta, irrelevantes recuperadas y lecciones importantes omitidas en varios tipos de proyecto; la primera línea base es pequeña y sintética.
 - **ING:** conjunto de tareas de reparación con tests funcionales reproducibles; medir cambios aceptados que pasan pruebas, regresiones y cambios incorrectos.
 - **ADA:** matriz de navegadores/dispositivos/funciones con pruebas equivalentes; registrar capacidades detectadas y comportamiento real.
 - **INTG:** completar pruebas físicas de interrupción, almacenamiento lleno, restauración y concurrencia entre pestañas.
@@ -178,3 +178,21 @@ La primera ejecución del benchmark falló. La inspección de la regla de `debug
 **Qué no demuestra:** comprensión general del código, detección de errores semánticos, causa raíz, precisión en proyectos reales ni funcionamiento físico en Android/Firefox. El benchmark es una primera prueba de regresión acotada, no una certificación general de PER.
 
 La corrección está incorporada en la rama de trabajo. No se modificó `main`, no se hizo merge ni despliegue.
+
+
+## 8. Benchmark inicial de MEM — línea base de recuperación
+
+Se añadió `tests/learning-benchmark.test.js` sin modificar `learning.js`. La prueba crea registros sintéticos aislados por proyecto y evalúa tres consultas conocidas: Eval en JavaScript, JSON inválido y Depuración en JavaScript.
+
+En cada escenario hay:
+- una lección relevante etiquetada con el código del hallazgo y la extensión;
+- una lección distractora que coincide únicamente con la extensión;
+- una consulta que debe priorizar la coincidencia específica del hallazgo.
+
+**Evidencia de CI:** commit `bf2ef875f265ca1465d82a2294ee8d905fd5f25d`, GitHub Actions run [48120282636](https://github.com/acaballerorodriguez50-ui/oc-developer-assistant/actions/runs/48120282636), ejecución #405: completada con éxito. Resultado: **84 pruebas pasadas, 0 fallidas**. El log confirma que el benchmark MEM pasó.
+
+**Resultado del conjunto sintético:** 3 lecciones relevantes recuperadas de 3 (recall 1,0) y 3 distractores recuperados por coincidencia de extensión (3 falsos positivos dentro de este conjunto). La precisión observada entre los seis resultados fue 0,5. En los tres escenarios la lección con etiqueta específica quedó por delante del distractor.
+
+**Interpretación:** el algoritmo actual sí prioriza la etiqueta del hallazgo frente a la extensión, pero la extensión por sí sola introduce candidatos irrelevantes. La prueba mide exactamente este comportamiento en tres casos preparados; no representa una tasa de precisión de uso real ni mide comprensión semántica.
+
+**Límite:** el benchmark es una línea base inicial, pequeña y sintética. No evalúa todavía contexto de versión, plataforma, causa raíz, similitud semántica, aplicabilidad de soluciones ni lecciones importantes omitidas en corpus amplios. No se ha cambiado el algoritmo de recuperación; la siguiente mejora debe diseñarse a partir de más casos etiquetados y criterios claros.
