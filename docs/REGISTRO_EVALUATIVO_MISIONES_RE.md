@@ -119,11 +119,19 @@ Estos estados describen una capacidad y un contexto concretos, no una puntuació
 
 ### RE-AEGIS-01 — Primera misión sobre Aegis
 
-- **Estado:** pendiente; no iniciada.
+- **Estado:** pausada por indicación del propietario; no iniciada.
 - **Objetivo general aprobado:** utilizar RE para establecer bases técnicas del núcleo de Aegis.
-- **Bloqueos actuales:** el repositorio Aegis no está creado y la primera tarea concreta no ha sido seleccionada.
-- **Condición de inicio:** disponer del repositorio/snapshot, seleccionar una tarea pequeña con resultado verificable y fijar criterios de aceptación.
+- **Situación:** el repositorio Aegis no está creado y la primera tarea concreta no ha sido seleccionada. Aegis queda fuera del trabajo activo de esta etapa.
+- **Condición para reanudar:** disponer del repositorio/snapshot, seleccionar una tarea pequeña con resultado verificable y fijar criterios de aceptación.
 - **Regla:** no registrar como ejecución ningún diseño, código o prueba que todavía no se haya realizado.
+
+### RE-EXT-01 — Primera misión con un proyecto externo
+
+- **Estado:** pendiente de selección del proyecto y de la tarea; no iniciada.
+- **Propósito:** evaluar el desempeño real de RE sin depender de Aegis.
+- **Condición de inicio:** contar con un proyecto/snapshot identificable y una tarea acotada, con criterios de aceptación fijados antes de la ejecución.
+- **Requisito de evaluación:** registrar la versión y commit exactos de RE, la información entregada, las acciones realizadas, la intervención humana, las pruebas y los resultados. Claude, DeepSeek y ChatGPT revisarán la misma evidencia.
+- **Límite:** no se inventará un proyecto ni se considerará misión real una auditoría documental del propio código de RE.
 
 ## Índice de revisiones de IA
 
