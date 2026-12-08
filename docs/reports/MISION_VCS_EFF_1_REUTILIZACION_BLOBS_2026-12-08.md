@@ -2,110 +2,112 @@
 
 **Fecha:** 8 de diciembre de 2026  
 **Rama experimental:** `work/vcs-eff-1-reuse-blob-read`  
-**Base:** `7641aa11668f0699604f037ff79a3b3336c0662a`  
-**Commit de código y pruebas:** `1c054b12f9f23f534228cb04fc174ea421e23bab`  
-**Estado:** experimento implementado y suite automatizada superada; pendiente repetición física en Firefox Android. No aprobado para integración.
+**Base de referencia:** `7641aa11668f0699604f037ff79a3b3336c0662a`  
+**Commit experimental:** `1c054b12f9f23f534228cb04fc174ea421e23bab`  
+**Cierre y reversión:** `2b6bb0e656faa7d2222b1548240ddb3de3ac4203`  
+**Retirada de pruebas específicas:** `65f054954fe1f5b59230bf6e08fec77eaf847cc3`  
+**Estado final:** CERRADA — sin ventaja de rendimiento demostrada; implementación de referencia restaurada en la rama experimental.
 
 ## 1. Objetivo
 
-Reducir una lectura redundante de IndexedDB por cada blob que ya existe durante `commit()`, sin retirar la verificación byte a byte ni debilitar atomicidad, CAS o recuperación.
+Reducir una lectura redundante de IndexedDB por cada blob existente durante `commit()`, conservando la verificación byte a byte y las protecciones de atomicidad y CAS.
 
-La medición física de referencia, ejecutada por el usuario en Firefox Android 161 con IndexedDB real, obtuvo:
-- blobs existentes: mediana 76 ms;
-- blobs nuevos: mediana 125 ms;
-- lectura verificada: mediana 82 ms;
-- 24 hashes SHA-256: mediana 7,667 ms.
+La hipótesis era que reutilizar la primera lectura del blob existente evitaría una consulta posterior. La utilidad debía demostrarse con mediciones físicas comparables, no asumirse por la reducción de consultas.
 
-La nueva variante debe medirse con la misma prueba, fixture y navegador. La expectativa es que el posible beneficio se concentre en commits con blobs existentes; no se presupone mejora.
+## 2. Implementación experimental evaluada
 
-## 2. Estado inicial
+La variante leyó cada blob una vez. Si existía, comparaba longitud y bytes de esa lectura con el contenido de entrada. Si no existía, escribía el blob y mantenía una lectura posterior para verificar el contenido almacenado.
 
-En el código de referencia, el commit hacía:
-1. `get(hash)` para comprobar si existía el blob;
-2. `put()` solo si no existía;
-3. un segundo `get(hash)` para verificar todos los blobs.
+El cambio no alteraba SHA-256, esquema IndexedDB, historial, transacción de blobs/proyecto/instantánea, CAS ni recuperación.
 
-En el caso de blobs existentes, la primera lectura se descartaba y se repetía la consulta.
+## 3. Verificación de integridad y transacción
 
-## 3. Cambio experimental
+Se inspeccionaron la implementación de referencia, la variante, `db.js` y las pruebas específicas.
 
-En `vcs.js`, el recorrido ahora:
-- lee cada blob una vez;
-- si existe, compara inmediatamente longitud y todos los bytes de esa lectura con el contenido de entrada;
-- si no existe, escribe una copia y mantiene la lectura posterior a `put()` para verificar lo almacenado.
+Hallazgos de inspección:
+- La secuencia de blobs, instantánea y contador permanecía dentro de una única transacción IndexedDB de lectura/escritura.
+- Los hashes SHA-256 y el hash del árbol se calculaban antes de abrir esa transacción.
+- La comparación de blobs existentes verificaba longitud y bytes; no confiaba únicamente en la clave hash.
+- Los blobs nuevos conservaban la lectura posterior a `put()` y su verificación byte a byte.
+- El control CAS seguía dentro de la misma transacción que escribe la instantánea y actualiza el contador.
+- `db.tx()` aborta la transacción si la función falla antes de completarse.
+- La prueba de fallo inyectado comprobaba que un fallo al escribir un blob nuevo no dejaba ese blob ni una instantánea parcial.
 
-No se cambió:
-- el cálculo SHA-256;
-- la estructura de datos ni el esquema IndexedDB;
-- la transacción que incluye blobs, proyecto e instantánea;
-- el control CAS dentro de la transacción;
-- la carga/verificación del historial;
-- la recuperación ni los formatos ZIP.
+**Alcance:** estos puntos describen la inspección del código y las pruebas disponibles; no equivalen a demostrar todos los posibles escenarios de fallo de IndexedDB ni sustituyen pruebas físicas exhaustivas de concurrencia y almacenamiento.
 
-El cambio no evita la lectura posterior de blobs nuevos. Tampoco modifica la carga completa del historial: esos son asuntos distintos y quedan fuera de esta misión.
+## 4. Pruebas automatizadas
 
-## 4. Pruebas añadidas
-
-Archivo: `tests/vcs-efficiency.test.js`.
-
-1. Reutilización de blob existente y conservación del contenido verificado.
-2. Rechazo de un blob cuyo contenido almacenado no coincide con el hash esperado.
-3. Fallo simulado al escribir un blob nuevo: se comprueba que la transacción no conserva ni el blob ni una instantánea parcial.
-
-Además, la ejecución completa conserva las pruebas CAS preexistentes:
-- cabeza obsoleta rechazada;
-- dos commits concurrentes con la misma cabeza: exactamente uno gana;
-- cabeza de otro proyecto rechazada;
-- importación ZIP con cabeza obsoleta rechazada.
-
-## 5. Verificación automatizada
+La variante incorporó tres pruebas específicas:
+1. reutilización de blob existente y conservación del contenido;
+2. rechazo de contenido almacenado que no coincide con el esperado;
+3. rollback ante fallo simulado al escribir un blob nuevo.
 
 GitHub Actions:
-- Ejecución: **#512**.
-- Run ID: `48144937492`.
-- Resultado: **success**.
-- Sintaxis JavaScript: superada.
-- Suite completa: **114 pruebas, 114 pasadas, 0 fallidas**.
-- Las tres nuevas pruebas aparecen en el registro de ejecución.
+- CI #512: 114/114 pruebas superadas.
+- CI #514: 114/114 pruebas superadas.
 
-Estas pruebas usan `fake-indexeddb`. Verifican lógica y regresiones en CI, pero no demuestran rendimiento ni comportamiento de IndexedDB real en Android.
+Las pruebas usaban `fake-indexeddb`. Acreditan las aserciones automatizadas ejecutadas, no una mejora de rendimiento en Android.
 
-## 6. Repetición física pendiente
+## 5. Prueba física en Firefox Android
 
-La página `efficiency-poc.html` utiliza `vcs.js` y `db.js` del mismo commit fijado por URL. No modifica proyectos existentes: usa una base temporal aislada y la elimina al finalizar.
+El usuario ejecutó la prueba en Firefox Android 161, Android 15, con IndexedDB real. Fixture: 24 archivos de 4 KiB; cinco rondas registradas; tres operaciones por muestra. La función de medición ejecutó además una operación de calentamiento antes de registrar las muestras.
 
-URL de esta variante experimental:
-`https://rawcdn.githack.com/acaballerorodriguez50-ui/oc-developer-assistant/1c054b12f9f23f534228cb04fc174ea421e23bab/efficiency-poc.html`
+Cada muestra de tiempo se calculó como el tiempo total de tres operaciones secuenciales dividido entre tres. El resultado comunicado fue la mediana de cinco muestras por operación. Por ello, valores decimales como 143,333 ms son compatibles con el procedimiento y no implican que se haya calculado una media de tres muestras.
 
-Procedimiento:
-1. Abrir la URL en Firefox Android, no en la PWA estable de Chrome.
-2. Pulsar «Iniciar prueba» una sola vez.
-3. Mantener la página abierta hasta que muestre que terminó y eliminó la base temporal.
-4. Copiar el resultado completo y compartirlo para compararlo con la línea base.
+### Línea base y variante
 
-Comparación que interesa:
-- commits con blobs existentes: referencia anterior 76 ms;
-- commits con blobs nuevos: referencia anterior 125 ms.
+| Operación | Base: mediana | Base: min–max | Variante: mediana | Variante: min–max |
+|---|---:|---:|---:|---:|
+| Commit con blobs existentes | 76 ms | 65,333–122 ms | 84 ms | 44–121 ms |
+| Commit con blobs nuevos | 125 ms | 91,333–232 ms | 143,333 ms | 108,333–194 ms |
+| Lectura verificada | 82 ms | 65–88,667 ms | 55,333 ms | 29,333–81 ms |
+| 24 hashes SHA-256 | 7,667 ms | 4,333–10,333 ms | 3,667 ms | 3–5 ms |
 
-Lectura y SHA-256 sirven como controles secundarios. No comparar una muestra aislada: usar medianas y rangos de las cinco muestras. Las variaciones del dispositivo pueden afectar ambos resultados.
+Muestras comunicadas para la variante:
+- blobs existentes: 44; 84; 95,333; 70; 121 ms.
+- blobs nuevos: 167,667; 108,333; 194; 143,333; 117 ms.
+- lectura verificada: 35; 29,333; 61; 55,333; 81 ms.
+- 24 hashes: 3,667; 4,333; 3; 5; 3,667 ms.
 
-## 7. Criterio de aceptación
+Cambios de medianas respecto a la base:
+- blobs existentes: +10,5 % de tiempo (peor).
+- blobs nuevos: +14,7 % de tiempo (peor).
+- lectura verificada: −32,5 % de tiempo.
+- hashes: −52,2 % de tiempo.
 
-La optimización solo se considerará útil si:
-- la prueba física se completa y confirma limpieza de la base temporal;
-- la mediana de commits con blobs existentes mejora de forma reproducible más allá de la variación observada;
-- los commits con blobs nuevos no presentan regresión relevante;
-- no aparecen fallos en las pruebas de integridad, rollback o CAS.
+La lectura verificada y el cálculo de hashes eran controles que la modificación de `commit()` no pretendía optimizar. Su variación considerable advierte que las condiciones de medición pudieron influir. La prueba no alternó las implementaciones A/B y no permite atribuir causalmente todas las diferencias al cambio. Los tiempos de hashes son además pequeños y sensibles a la resolución efectiva del temporizador.
 
-Si el resultado no es reproducible o la diferencia es marginal, se revertirá la variante. No se añadirá caché ni paralelismo como compensación.
+## 6. Dictamen
 
-## 8. Límites y protección
+**No adoptar la variante.** Las dos operaciones objetivo —commits con blobs existentes y con blobs nuevos— resultaron más lentas en la medición comunicada. No hay evidencia suficiente de una mejora reproducible.
 
-- No se midió aún la variante en IndexedDB real.
-- No se ha probado concurrencia física entre pestañas.
-- No se ha cambiado el camino de commits con blobs nuevos.
-- La optimización no aborda el coste de cargar el historial completo.
-- No se modificó `main`, no se fusionó, no se desplegó y no se instaló la rama experimental.
-- La versión estable instalada por el usuario permanece intacta.
+La reducción de una consulta no garantiza menor tiempo total: el coste de transacción, clonación de datos, escritura/confirmación, esperas secuenciales y variabilidad del entorno pueden dominar el resultado. En esta misión no se midieron por separado las fases internas de `commit()`; por tanto, no se atribuye el empeoramiento a una causa concreta.
 
-**Dictamen provisional:** implementación experimental correcta según la suite automatizada. La mejora de rendimiento no está demostrada hasta repetir la medición física.
+La auditoría independiente de Claude coincidió en no adoptar el cambio. Claude señaló correctamente que no podía certificar integridad, atomicidad ni CAS sin ver el código. La inspección posterior de ChatGPT contrastó esos puntos contra los archivos reales y encontró que las protecciones descritas se conservaban en la variante, dentro del alcance indicado en la sección 3.
+
+## 7. Reversión y estado del repositorio
+
+En la rama experimental se restauró `vcs.js` exactamente al contenido de la base `7641aa11668f0699604f037ff79a3b3336c0662a`. Se retiró `tests/vcs-efficiency.test.js`, que existía específicamente para la variante descartada.
+
+- Commit de restauración de `vcs.js`: `2b6bb0e656faa7d2222b1548240ddb3de3ac4203`.
+- Commit de retirada de pruebas: `65f054954fe1f5b59230bf6e08fec77eaf847cc3`.
+- La rama conserva los documentos históricos y la evidencia del experimento.
+- `main` no fue modificada.
+- No hubo merge, publicación ni despliegue.
+- La PWA estable instalada por el usuario no fue modificada.
+
+## 8. Aprendizajes reutilizables
+
+1. Menos consultas no significa automáticamente menor tiempo de extremo a extremo.
+2. Un benchmark debe mostrar muestras, mediana y dispersión; explicar exactamente cómo se calculan.
+3. Las operaciones de control ayudan a detectar variación ambiental.
+4. Cuando sea viable, alternar A/B para reducir sesgo por orden, calentamiento y deriva del dispositivo.
+5. Medir por separado las fases de una operación antes de optimizar una ruta crítica.
+6. Una optimización que no demuestra beneficio debe revertirse sin debilitar la protección existente.
+7. Los resultados de CI acreditan pruebas automatizadas concretas, no rendimiento físico.
+
+## 9. Próxima oportunidad (no autorizada ni implementada)
+
+Si en el futuro el coste de `commit()` vuelve a ser un problema medido, primero instrumentar una prueba aislada para medir apertura de transacción, lecturas, hashing, escrituras y confirmación, sin introducir instrumentación permanente en producción. Solo después evaluar una nueva misión acotada, con criterio de aceptación fijado antes de medir y reversión clara.
+
+**Conclusión final:** VCS-EFF-1 se cierra como experimento técnicamente inspeccionado, pero sin ventaja de rendimiento demostrada. La implementación de referencia queda restaurada en la rama experimental.
