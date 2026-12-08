@@ -171,3 +171,27 @@ La auditoría inicial está documentada en `docs/reports/AUDITORIA_PERFIL_CAPACI
 - La auditoría de capacidades y esta ficha son cambios documentales; no modifican código de la aplicación ni la versión instalada.
 - No se ha fusionado, desplegado ni publicado esta rama.
 - Cualquier implementación posterior debe usar una rama de trabajo aislada y pruebas adecuadas. No fusionar ni desplegar sin autorización expresa.
+
+
+## 12. Capacidad futura: Análisis Remoto de Proyectos (ARP)
+
+**Propósito:** permitir que RE inspeccione repositorios, directorios y paquetes desde un origen remoto autorizado, obtenga solo los archivos o rangos necesarios, detecte cambios y conserve el progreso sin exigir la descarga completa al dispositivo.
+
+ARP debe ser una capacidad del núcleo con adaptadores de origen. No debe convertirse en un segundo analizador, VCS, sistema de memoria o motor de proyectos.
+
+Etapas previstas:
+1. **ARP-1:** descubrimiento e inventario remoto de solo lectura.
+2. **ARP-2:** lectura selectiva, streaming, límites de memoria y reanudación cuando el servidor lo permita.
+3. **ARP-3:** detección y actualización de cambios mediante validadores o APIs del origen.
+4. **ARP-4:** análisis de paquetes grandes y lectura selectiva de formatos compatibles.
+5. **ARP-5:** ejecución en un entorno remoto aislado y operaciones de escritura expresamente autorizadas.
+
+**Límites:** CORS, autenticación, permisos, soporte de HTTP Range, conectividad, memoria del dispositivo y formato del paquete pueden impedir o limitar la operación. «Tiempo real» dependerá del origen; no se promete en cualquier web. Inspeccionar será de solo lectura por defecto. No se ejecutará código remoto ni se modificarán archivos del origen sin autorización separada.
+
+**Reutilización a investigar:** inventario/explorador, analizador, VCS/CAS, checkpoints, ZIP y Learning Engine. El ZIP actual requiere el paquete completo en memoria para la función unzip(); por tanto, no debe presentarse como lector remoto por rangos.
+
+**Misión autorizada:** ARP-0, auditoría de viabilidad y diseño de prueba. Debe identificar contratos existentes, operaciones que cargan archivos completos, límites, alternativas y criterios medibles antes de implementar un adaptador.
+
+Documento de alcance: docs/ANALISIS_REMOTO_PROYECTOS.md.
+
+**Estado:** dirección aprobada y auditoría inicial autorizada; ARP aún no está implementado ni probado. No modifica main, no autoriza merge ni despliegue.
