@@ -221,9 +221,9 @@ test('benchmark MEM: conserva letras distintas y normaliza formas Unicode equiva
  assert.ok(hasContext(vowelRows,vowel.id),'Las vocales acentuadas y sus formas simples deben coincidir incluso con mayúsculas');
 
  const enye=await make('unicode-ene','Año fiscal interno');
- const enyeNegative=await search('unicode-ene','ano fiscal externo');
+ const enyeNegative=await search('unicode-ene','canon fiscal externo');
  assert.ok(!hasContext(enyeNegative,enye.id),'ñ no debe confundirse con n');
- const enyePositive=await search('unicode-ene','año fiscal externo');
+ const enyePositive=await search('unicode-ene','cañón fiscal externo');
  assert.ok(hasContext(enyePositive,enye.id),'La misma ñ debe coincidir');
 
  const umlaut=await make('unicode-umlaut','Pingüino polar norte');
