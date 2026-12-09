@@ -45,7 +45,15 @@ const nver=n=>`${n} ${n===1?'versión':'versiones'}`,narch=n=>`${n} ${n===1?'arc
 const KIND={dev:'normal',stable:'estable',restore:'punto de restauración'};
 const same=n=>n.normalize('NFC').toLowerCase();
 // ---- Navegación: «Mis proyectos» ⇄ «Trabajo del proyecto». pid = proyecto abierto (null en «Mis proyectos») ----
-const show=v=>{$('home').hidden=v!=='home';$('work').hidden=v!=='work';scrollTo(0,0)};
+const show=v=>{
+ $('home').hidden=v!=='home';$('work').hidden=v!=='work';
+ const navHome=$('navProjects'),navWork=$('navWork'),navTools=$('navTools');
+ if(navHome){navHome.setAttribute('aria-pressed',String(v==='home'));navWork.disabled=!pid;navWork.setAttribute('aria-pressed',String(v==='work'));navTools.setAttribute('aria-pressed','false')}
+ scrollTo(0,0)
+};
+$('navProjects').onclick=()=>goHome();
+$('navWork').onclick=()=>{if(!pid)return out('Abre primero un proyecto desde «Mis proyectos».');show('work');$('wname').scrollIntoView({block:'start'})};
+$('navTools').onclick=async()=>{if(pid)await goHome();$('tools').open=true;$('tools').scrollIntoView({block:'start'})};
 const refresh=()=>pid?renderWork():renderHome();
 async function renderHome(newId){
  const my=++seq,all=await V.summaries({includeArchived:true}),ss=all.filter(s=>!s.archived),trash=all.filter(s=>s.archived),items=[];
