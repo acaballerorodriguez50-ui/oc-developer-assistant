@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import {beforeEach,afterEach,test} from 'node:test';
 import assert from 'node:assert/strict';
 import * as db from '../db.js';
-import {importExternalProject,summaries,snaps,read,beginGitHubImport,updateGitHubImport,recover} from '../vcs.js';
+import {importExternalProject,summaries,snaps,read,beginGitHubImport,updateGitHubImport,heartbeatGitHubImport,finishGitHubImport,recover} from '../vcs.js';
 
 let source;
 beforeEach(()=>{
@@ -40,13 +40,13 @@ test('si falla una escritura, no deja proyecto, versión ni blobs parciales',asy
 test('concilia una importación confirmada tras interrupción',async()=>{
  const op=await beginGitHubImport({owner:source.owner,repo:source.repo,requestedRef:source.requestedRef});
  const tracked=await updateGitHubImport(op,{commitSha:source.commitSha,treeSha:source.treeSha});
- await importExternalProject('sample project',{'README.md':new TextEncoder().encode('hello'),'src/main.js':new TextEncoder().encode('ok=true;')},source,op.projectId);
- await db.tx(['meta'],o=>o.meta.put({...tracked,boot:'previous-session',t:Date.now()-60000}));
- assert.equal(await recover(),1);assert.equal((await db.get('meta',op.k)).st,'done');
+ await importExternalProject('sample project',{'README.md':new TextEncoder().encode('hello'),'src/main.js':new TextEncoder().encode('ok=true;')},{...source,idempotencyKey:op.idempotencyKey},op.projectId);
+ await db.tx(['meta'],o=>o.meta.put({...tracked,boot:'previous-session',t:Date.now()-360000,heartbeatAt:Date.now()-360000}));
+ assert.equal(await recover(),0);assert.equal((await db.get('meta',op.k)).st,'done');
 });
 test('registra como interrumpida una importación sin proyecto confirmado',async()=>{
  const op=await beginGitHubImport({owner:source.owner,repo:source.repo,requestedRef:source.requestedRef});
- await db.tx(['meta'],o=>o.meta.put({...op,boot:'previous-session',t:Date.now()-60000}));
+ await db.tx(['meta'],o=>o.meta.put({...op,boot:'previous-session',t:Date.now()-360000,heartbeatAt:Date.now()-360000}));
  assert.equal(await recover(),1);assert.equal((await db.get('meta',op.k)).st,'interrupted');
 });
 
@@ -62,4 +62,36 @@ test('rechaza metadatos de procedencia que no sean GitHub verificable',async()=>
   'a.txt':new TextEncoder().encode('a')
  },{...source,commitSha:'not-a-sha'}),/procedencia GitHub/);
  assert.equal((await db.all('projects')).length,0);
+});
+
+test('heartbeat evita que otra pestaña declare interrumpida una importación activa',async()=>{
+ const op=await beginGitHubImport({owner:source.owner,repo:source.repo,requestedRef:source.requestedRef});
+ await db.tx(['meta'],o=>o.meta.put({...op,boot:'previous-session',t:Date.now()-360000,heartbeatAt:Date.now()-360000}));
+ await heartbeatGitHubImport(op);
+ assert.equal(await recover(),0);assert.equal((await db.get('meta',op.k)).st,'start');
+});
+test('la misma identidad impide importaciones simultáneas y permite reintentar fallos con el mismo proyecto',async()=>{
+ const first=await beginGitHubImport({owner:source.owner,repo:source.repo,requestedRef:source.requestedRef});
+ await assert.rejects(beginGitHubImport({owner:source.owner,repo:source.repo,requestedRef:source.requestedRef}),/en curso/);
+ await finishGitHubImport(first,'failed',{err:'fallo de prueba'});
+ const retry=await beginGitHubImport({owner:source.owner,repo:source.repo,requestedRef:source.requestedRef});
+ assert.equal(retry.projectId,first.projectId);assert.equal(retry.idempotencyKey,first.idempotencyKey);
+});
+test('la identidad persistente se concilia con el commit exacto y evita un segundo proyecto',async()=>{
+ const op=await beginGitHubImport({owner:source.owner,repo:source.repo,requestedRef:source.requestedRef});
+ const provenance={...source,idempotencyKey:op.idempotencyKey};
+ await importExternalProject('sample project',{'README.md':new TextEncoder().encode('hello'),'src/main.js':new TextEncoder().encode('ok=true;')},provenance,op.projectId);
+ await updateGitHubImport(op,{commitSha:source.commitSha,treeSha:source.treeSha});
+ await finishGitHubImport(op,'done');
+ const duplicate=await beginGitHubImport({owner:source.owner,repo:source.repo,requestedRef:source.requestedRef});
+ assert.equal(duplicate.alreadyDone,true);assert.equal(duplicate.projectId,op.projectId);
+ assert.equal((await db.all('projects')).length,1);
+});
+test('la recuperación no concilia como done si cambia el commit',async()=>{
+ const op=await beginGitHubImport({owner:source.owner,repo:source.repo,requestedRef:source.requestedRef});
+ const wrong={...source,commitSha:'3'.repeat(40),idempotencyKey:op.idempotencyKey};
+ await importExternalProject('sample project',{'README.md':new TextEncoder().encode('hello'),'src/main.js':new TextEncoder().encode('ok=true;')},wrong,op.projectId);
+ await updateGitHubImport(op,{commitSha:source.commitSha,treeSha:source.treeSha});
+ await db.tx(['meta'],o=>o.meta.put({...op,boot:'previous-session',t:Date.now()-360000,heartbeatAt:Date.now()-360000,commitSha:source.commitSha,treeSha:source.treeSha}));
+ assert.equal(await recover(),1);assert.equal((await db.get('meta',op.k)).st,'interrupted');
 });
