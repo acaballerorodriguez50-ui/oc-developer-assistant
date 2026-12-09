@@ -109,14 +109,19 @@ $('ghOpen').onclick=guard(async()=>{
  $('ghOpen').disabled=true;out('Consultando GitHub, descargando archivos y verificando sus huellas. No cierres esta pestaña…');
  try{
   const result=await importGitHubProject({owner,repo,ref});
-  $('ghImportPanel').open=false;
-  await renderHome(result.project.id);await status();
-  out('✔ Proyecto importado como copia independiente: '+result.project.name+
-   '\nArchivos: '+result.remote.fileCount+' · '+formatBytes(result.remote.totalBytes)+
-   '\nCommit fijado: '+result.remote.commitSha+
-   '\nPrimera versión creada: #1'+
-   '\nTodos los archivos fueron verificados antes de guardarse.'+
-   '\nEl repositorio original no se modificó y Raptor no ejecutó su código.');
+  try{
+   $('ghImportPanel').open=false;await renderHome(result.project.id);await status();
+   out('✔ Proyecto importado como copia independiente: '+result.project.name+
+    '\nArchivos: '+result.remote.fileCount+' · '+formatBytes(result.remote.totalBytes)+
+    '\nCommit fijado: '+result.remote.commitSha+'\nPrimera versión creada: #1'+
+    '\nTodos los archivos fueron verificados antes de guardarse.'+
+    '\nEl repositorio original no se modificó y Raptor no ejecutó su código.');
+  }catch(uiError){
+   V.log('error','importación confirmada; falló la actualización de interfaz: '+(uiError?.message||uiError));
+   out('✔ Importación confirmada en el almacenamiento local. Identificador: '+result.project.id+
+    '\nLa vista no pudo actualizarse: '+(uiError?.message||'error de interfaz')+
+    '. Vuelve a «Mis proyectos» o recarga la aplicación; no repitas la importación.');
+  }
  }finally{$('ghOpen').disabled=false}
 });
 
