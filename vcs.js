@@ -111,20 +111,8 @@ export async function confirmBackup(pid,u8){const{man}=await verifyZip(u8);
  if(!c.length)throw Error('Esta copia no corresponde a ninguna versión íntegra de este proyecto (puedes importarla)');
  const match=(typeof man.sid==='string'&&c.find(x=>x.s.id===man.sid))||c.find(x=>x.s.n===man.n)||c[c.length-1],s=match.s,zs=await sha(u8);
  const rec={id:s.id+'|'+zs,pid,sid:s.id,n:s.n,th:match.check.th,state:'verified',tsVer:Date.now(),size:u8.length};
- // Una verificación válida confirma que existe una copia íntegra de esta misma instantánea.
- // Si se generaron varios ZIP de esa versión (el manifiesto lleva fecha y produce hashes distintos),
- // cerrar también sus registros pendientes equivalentes; no tocar otras versiones ni otros proyectos.
- await db.tx(['backups'],async o=>{
-  const rows=await o.backups.all();
-  for(const pending of rows){
-   if(pending?.pid===pid&&pending.sid===s.id&&pending.n===s.n&&pending.th===match.check.th&&
-      (pending.state==='generated'||pending.state==='downloaded')){
-    pending.state='verified';pending.tsVer=rec.tsVer;await o.backups.put(pending);
-   }
-  }
-  await o.backups.put(rec);
- });
- await log('info','copia verificada #'+s.n);return rec}
+ await db.tx(['backups'],o=>o.backups.put(rec));await log('info','copia verificada #'+s.n);return rec}
+
 function backupStatusFrom(pid,b,checked){
  const valid=checked.filter(x=>x.check.ok&&!x.check.legacy),byId=new Map(valid.map(x=>[x.s.id,x])),vr=[],pending=[];
  for(const r of b){
