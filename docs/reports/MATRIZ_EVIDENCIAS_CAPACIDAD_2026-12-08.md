@@ -389,3 +389,17 @@ Se creó un prototipo aislado, no integrado en la navegación principal de Rapto
 **Pendiente/no demostrado:** almacenamiento físicamente lleno, apagado real durante escritura y rendimiento con proyectos grandes en el Galaxy A05. La comparación byte a byte de Cache Storage con los recursos publicados tampoco está acreditada por esta revisión.
 
 **Decisión de alcance:** no se justifica repetir ahora las 111 pruebas Android ni modificar código por rutina. La siguiente acción de v0.3.1 debe limitarse a cerrar las discrepancias documentales que afecten la identificación de la referencia y decidir si alguna comprobación física pendiente cambia una decisión real. No se declara estabilidad global ni se habilita todavía la inspección general de ZIP externos.
+
+
+### 14.6 Alcance multiplataforma: plataforma de RE frente a plataforma del proyecto
+
+La revisión del código permite distinguir dos dimensiones que no deben confundirse:
+
+1. **Plataforma donde se ejecuta RE:** la aplicación actual es una PWA web que depende de APIs del navegador (IndexedDB, Service Worker, selector de archivos, almacenamiento y descargas). El código revisado no está limitado explícitamente a Android, pero esta revisión no certifica todavía su funcionamiento en escritorio/PC ni las diferencias entre navegadores.
+2. **Plataforma para la que fue creado el proyecto:** el analizador clasifica extensiones de varios ecosistemas (por ejemplo Java/Kotlin, C#, Python, C/C++, GDScript/Godot, recursos Unity y formatos web). La clasificación por extensión y las comprobaciones textuales básicas son en gran medida independientes del sistema operativo donde se ejecute RE. Esto permite una inspección estática inicial de ciertos archivos fuente de proyectos destinados a PC o Android, siempre que RE pueda recibirlos y almacenarlos.
+
+**Límites comprobados en el código actual:** la interfaz principal recibe archivos seleccionados por el usuario de forma individual/múltiple; no ofrece selección de carpetas ni importación general de ZIP externos. El analizador solo examina como texto archivos sin indicios binarios de hasta 1 MiB; los binarios y archivos de texto mayores quedan sin análisis textual. No ejecuta ni compila, no resuelve dependencias, no interpreta completamente los formatos de motores ni analiza internamente APK/EXE como paquetes ejecutables.
+
+**Conclusión:** RE v0.3.0 tiene una base de clasificación y análisis estático elemental que no depende estrictamente de que el proyecto esté destinado al mismo sistema operativo que el teléfono. Sin embargo, no está demostrada todavía una capacidad completa de analizar proyectos multiplataforma de extremo a extremo, ni el funcionamiento de la PWA en PC. La futura validación debe separar: (a) RE en Android inspeccionando fuentes de un proyecto para PC; (b) RE en PC inspeccionando fuentes de un proyecto Android; (c) reconocimiento e inspección de formatos/paquetes específicos; y (d) ejecución/compilación, que son capacidades distintas y no actuales.
+
+**Estado:** parcialmente sustentado por el código fuente; no constituye una capacidad multiplataforma integral demostrada ni amplía el alcance de v0.3.1.
