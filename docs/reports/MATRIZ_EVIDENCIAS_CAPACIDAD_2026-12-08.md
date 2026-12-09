@@ -346,3 +346,107 @@ Se creó un prototipo aislado, no integrado en la navegación principal de Rapto
 **CI integral superada:** GitHub Actions ejecución #459, run [48134784459](https://github.com/acaballerorodriguez50-ui/oc-developer-assistant/actions/runs/48134784459), commit de código `6d7e0c4bc7f25069a3659139bfd4120d92b8fd40`: comprobación de sintaxis superada y **101 pruebas pasadas, 0 fallidas, 0 omitidas**. El benchmark Unicode MEM pasó. Las pruebas ARP cubrieron resolución de referencia a commit/árbol, lectura selectiva y verificación Git blob SHA, límite de 1 MiB, hash incorrecto, árbol truncado, límite de tres archivos, cobertura de no seleccionados y medición HEAD simulada.
 
 **Alcance de la evidencia:** CI usa Node 22 y respuestas HTTP simuladas. No demuestra conexión real a GitHub desde navegador, CORS, encabezados Content-Length reales, ahorro de transferencia, consumo de memoria ni rendimiento en Android. La prueba física del prototipo en Galaxy A05 sigue pendiente.
+
+
+## 14. Certificación de línea base v0.3.1 — corte inicial, 9 de diciembre de 2026
+
+**Alcance:** revisión documental y estática de solo lectura del repositorio. No se ejecutó código en Android ni se modificó `main`.
+
+### 14.1 Referencia integrada y código funcional
+
+- HEAD de `main`: `8d0a6a6057d690498b1cad0e205d2169e9b5d192`.
+- Código funcional previamente probado: `37a7bd200bdb043099b8d9a687a8e2a877bdbbd2`.
+- La comparación de GitHub entre ambas referencias informa 11 commits de diferencia y únicamente cuatro archivos documentales modificados: `PERFIL_EVOLUTIVO_RAPTOR_ENGINE.md`, `REGISTRO_MAESTRO_PROYECTO.md`, `docs/PLAN_CIERRE_RE_V0.3.0.md` y `docs/reports/CONSOLIDACION_RE_V0.3.0_2026-12-08.md`. No aparecen archivos de código funcional en esa comparación.
+- La comparación entre el código funcional probado y el head documental del PR integrado (`96b5e7fd303174fbb78c2b0a962f1485ebbc770d`) también contiene únicamente cambios documentales.
+- La CI #561 (run `48219341996`) sobre el head `96b5e7f` terminó con éxito. El log confirma sintaxis superada y **111 pruebas pasadas, 0 fallidas**. Las etapas de preparación, dependencias, sintaxis y pruebas terminaron correctamente.
+
+### 14.2 Identidad de la aplicación y caché declarada
+
+- `package.json`: versión `0.3.0`; scripts de validación `npm run check` y `npm test`. No declara un paso de empaquetado o compilación de bundle; la aplicación utiliza módulos JavaScript estáticos.
+- `app.js`: `VER='0.3.0'`.
+- `sw.js`: `VER='0.3.0'`, caché `oc-dev-0.3.0-r53` y lista declarada de 16 recursos.
+- La revisión confirma coherencia de las etiquetas de versión y de la lista de recursos en el código fuente. No inspecciona el contenido real de Cache Storage del teléfono ni demuestra que una instalación concreta haya descargado byte por byte esos mismos recursos.
+
+### 14.3 Componentes experimentales y límites de integración
+
+- ARP-1 conserva `arp-github.js`, `arp-poc.js`, `arp-poc.html` y pruebas automatizadas. La página experimental no está enlazada desde `index.html`; `app.js` no importa el adaptador y `sw.js` no incluye esos archivos en su caché. **ARP-1 está versionado, pero no forma parte del flujo funcional de la aplicación principal.**
+- ARP-1 solo se probó con repositorios públicos y lectura selectiva limitada. La prueba física documentada inventarió 15 entradas y leyó/verificó/analizó tres archivos; la medición del ZIP no pudo completarse por CORS/red. No demuestra inspección completa de repositorios ni funciona con el repositorio privado PERSONAL-3D-WORLD.
+- `zip.js` mantiene el importador de copias propias: ZIP sin compresión (método 0), validación del manifiesto y controles de rutas, colisiones, límites e integridad. No es un importador genérico de ZIP de GitHub. No debilitar este contrato para aceptar archivos externos.
+
+### 14.4 Evidencia física y pruebas pendientes: interpretación correcta
+
+- Autodiagnóstico Android comunicado: **111 superadas, 0 fallidas, 1 aviso y 0 no comprobadas**. El aviso corresponde a bases temporales antiguas que no se eliminaron para no interrumpir otras pestañas/pruebas.
+- El usuario confirmó por separado persistencia entre sesiones, apertura en frío sin conexión y ciclo físico de copia ZIP: copia descargada verificada contra versión #7 y recuperación como versión #8. Estas observaciones son evidencia manual del usuario, no resultados ejecutados por CI.
+- La prueba manual de dos pestañas mostró convergencia visible del historial y conservación de tres archivos, pero no identificó qué pestaña creó cada versión ni demostró escrituras realmente solapadas o rechazo por conflicto. Estado: **parcial**.
+- La lista `NOT_CHECKED` de `selftest.js` describe lo que el autodiagnóstico no ejecuta; no invalida por sí sola pruebas manuales separadas. Incluye escenarios de almacenamiento físicamente lleno, apagado real durante escritura, coincidencia byte a byte entre caché y publicación, concurrencia real de dos pestañas y sincronización Git/remota. Algunos puntos (offline y ZIP físico) sí tienen evidencia manual separada; otros siguen pendientes.
+
+### 14.5 Estado de la certificación inicial
+
+**Comprobado documentalmente:** referencia de `main`, identidad de versión declarada, coherencia del código funcional respecto al commit probado, CI #561 con 111/111, lista de recursos del Service Worker y separación de ARP-1 respecto de la aplicación principal.
+
+**Parcial:** concurrencia física entre pestañas; correspondencia entre código fuente y caché realmente instalada en el dispositivo.
+
+**Pendiente/no demostrado:** almacenamiento físicamente lleno, apagado real durante escritura y rendimiento con proyectos grandes en el Galaxy A05. La comparación byte a byte de Cache Storage con los recursos publicados tampoco está acreditada por esta revisión.
+
+**Decisión de alcance:** no se justifica repetir ahora las 111 pruebas Android ni modificar código por rutina. La siguiente acción de v0.3.1 debe limitarse a cerrar las discrepancias documentales que afecten la identificación de la referencia y decidir si alguna comprobación física pendiente cambia una decisión real. No se declara estabilidad global ni se habilita todavía la inspección general de ZIP externos.
+
+
+### 14.6 Alcance multiplataforma: plataforma de RE frente a plataforma del proyecto
+
+La revisión del código permite distinguir dos dimensiones que no deben confundirse:
+
+1. **Plataforma donde se ejecuta RE:** la aplicación actual es una PWA web que depende de APIs del navegador (IndexedDB, Service Worker, selector de archivos, almacenamiento y descargas). El código revisado no está limitado explícitamente a Android, pero esta revisión no certifica todavía su funcionamiento en escritorio/PC ni las diferencias entre navegadores.
+2. **Plataforma para la que fue creado el proyecto:** el analizador clasifica extensiones de varios ecosistemas (por ejemplo Java/Kotlin, C#, Python, C/C++, GDScript/Godot, recursos Unity y formatos web). La clasificación por extensión y las comprobaciones textuales básicas son en gran medida independientes del sistema operativo donde se ejecute RE. Esto permite una inspección estática inicial de ciertos archivos fuente de proyectos destinados a PC o Android, siempre que RE pueda recibirlos y almacenarlos.
+
+**Límites comprobados en el código actual:** la interfaz principal recibe archivos seleccionados por el usuario de forma individual/múltiple; no ofrece selección de carpetas ni importación general de ZIP externos. El analizador solo examina como texto archivos sin indicios binarios de hasta 1 MiB; los binarios y archivos de texto mayores quedan sin análisis textual. No ejecuta ni compila, no resuelve dependencias, no interpreta completamente los formatos de motores ni analiza internamente APK/EXE como paquetes ejecutables.
+
+**Conclusión:** RE v0.3.0 tiene una base de clasificación y análisis estático elemental que no depende estrictamente de que el proyecto esté destinado al mismo sistema operativo que el teléfono. Sin embargo, no está demostrada todavía una capacidad completa de analizar proyectos multiplataforma de extremo a extremo, ni el funcionamiento de la PWA en PC. La futura validación debe separar: (a) RE en Android inspeccionando fuentes de un proyecto para PC; (b) RE en PC inspeccionando fuentes de un proyecto Android; (c) reconocimiento e inspección de formatos/paquetes específicos; y (d) ejecución/compilación, que son capacidades distintas y no actuales.
+
+**Estado:** parcialmente sustentado por el código fuente; no constituye una capacidad multiplataforma integral demostrada ni amplía el alcance de v0.3.1.
+
+
+### 14.7 Revisión de continuidad y decisión sobre pruebas pendientes — fotografía histórica al 9 de diciembre de 2026
+
+**Nota temporal:** este apartado conserva la fotografía de la revisión realizada cuando el HEAD era `2465c77d40f73e6e33de9cd689df9e9cb622a40b`. Las referencias a tres commits y a CI #565 describen exclusivamente ese corte histórico; no representan el estado vigente del PR después del cuarto commit documental.
+
+**Estado de rama y alcance en ese corte**
+- Rama: `work/v0.3.1-baseline-certification`.
+- HEAD revisado: `2465c77d40f73e6e33de9cd689df9e9cb622a40b`.
+- Base `main`: `8d0a6a6057d690498b1cad0e205d2169e9b5d192`.
+- Comparación de GitHub en ese corte: rama 3 commits por delante, 0 por detrás; un único archivo modificado: esta matriz, con 90 líneas añadidas. No había cambios de código funcional.
+- `main` permanece intacta.
+
+**CI del HEAD revisado en ese corte histórico**
+- GitHub Actions run #565, run ID `48331843451`, sobre `2465c77d40f73e6e33de9cd689df9e9cb622a40b`.
+- Job `validate`: completado correctamente.
+- Comprobación de sintaxis JavaScript: superada.
+- Suite automatizada: **111 pasadas, 0 fallidas, 0 omitidas**.
+- Esta ejecución valida el estado de la rama en Node/GitHub Actions. No es una nueva prueba física Android ni una validación de Cache Storage del dispositivo.
+
+**Decisión sobre comprobaciones físicas pendientes**
+1. **Almacenamiento físicamente lleno y apagado real durante una escritura:** no se recomienda provocarlos en el teléfono de uso diario. Son escenarios potencialmente destructivos y no existe un entorno desechable que justifique el riesgo. Se mantienen como limitaciones no verificadas; las pruebas automatizadas de fallos simulados no se presentan como equivalentes a fallos físicos.
+2. **Concurrencia real entre dos pestañas:** la evidencia física previa sigue siendo parcial. La suite automatizada sí comprueba que dos commits concurrentes con la misma cabeza producen un único ganador, pero eso no demuestra por sí solo la coordinación real entre dos pestañas Chrome en el dispositivo. No se repetirá ahora porque el código no cambió y no hay un defecto reproducible; se conserva como límite explícito.
+3. **Caché frente a publicación byte por byte:** la inspección del código confirma la lista de recursos y existe evidencia física separada de apertura en frío sin conexión. No se ha demostrado identidad byte por byte entre cada recurso de Cache Storage y la publicación. No se considera una razón suficiente para repetir toda la validación física en esta etapa.
+4. **Rendimiento con proyectos grandes:** no existe benchmark físico representativo en el Galaxy A05. No se afirmará rendimiento certificado; queda fuera del cierre documental actual.
+
+**Reconciliación de evidencia física previa**
+- Se conserva el resultado comunicado del autodiagnóstico Android: 111 superadas, 0 fallidas, 1 aviso y 0 no comprobadas.
+- La apertura en frío sin conexión y el ciclo físico de exportación/verificación/recuperación ZIP tienen evidencia manual separada y no deben confundirse con la lista `NOT_CHECKED` del autodiagnóstico.
+- La prueba física entre pestañas sigue clasificada como parcial, no superada completamente.
+
+**Dictamen de esta revisión**
+La revisión de continuidad no encontró cambios funcionales en v0.3.1 ni un defecto reproducible que justifique modificar código o repetir pruebas físicas destructivas. La evidencia disponible es suficiente para cerrar la **revisión documental y automatizada de la línea base**, manteniendo las limitaciones anteriores visibles.
+
+Este dictamen no declara Raptor Engine v0.3.0 estable de forma global, no certifica ejecución multiplataforma, no convierte pruebas simuladas en pruebas físicas y no autoriza merge, publicación o despliegue. La rama permanece aislada y cualquier integración requiere decisión expresa.
+
+
+### 14.8 Reconciliación de evidencias y secuencia de commits — 9 de diciembre de 2026
+
+Esta sección separa los resultados de CI por el commit exacto que validó cada ejecución. Los identificadores de un corte anterior no deben describirse como validación del HEAD posterior.
+
+- **CI #568**, run ID `48350623378`: ejecutada sobre `398c817b12cc26f6e11d83ac84ec1b6301105a63`; completada correctamente, sintaxis JavaScript superada y **111 pruebas pasadas, 0 fallidas, 0 omitidas**.
+- Después se actualizó esta matriz para distinguir la fotografía histórica de 14.7 y añadir esta reconciliación. Ese commit documental fue `3e4bbc686cb2c410789a82184cadbd6a442310b7`.
+- **CI #569**, run ID `48352439813`: ejecutada sobre `3e4bbc686cb2c410789a82184cadbd6a442310b7`; completada correctamente. El job `validate` terminó con éxito, la comprobación de sintaxis JavaScript pasó y la suite registró **111 pruebas pasadas, 0 fallidas y 0 omitidas**.
+- La corrección de esta sección constituye un nuevo ajuste exclusivamente documental. No se atribuyen a su commit los resultados de CI #568 o #569; la validación del commit resultante se identifica por separado en la descripción actualizada del PR, una vez que GitHub Actions la complete.
+
+**Alcance y protección:** las modificaciones de esta etapa se limitan a la matriz documental y a la descripción del PR. No se modifican archivos de código funcional ni `main`. El PR permanece abierto y sin fusionar. Las limitaciones físicas registradas en 14.7 siguen vigentes; estas ejecuciones CI no las sustituyen ni certifican estabilidad global o ejecución multiplataforma.
