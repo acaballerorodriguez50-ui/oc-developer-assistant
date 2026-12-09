@@ -1,14 +1,65 @@
-<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#14110d">
-<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><title>O&C Developer Assistant</title>
-<style>:root{color-scheme:dark;--bg:#14110d;--fg:#d9c7a0;--ac:#c4752b;--pn:#2a221a}
-body{margin:0 auto;background:var(--bg);color:var(--fg);font:14px system-ui,sans-serif;padding:10px;max-width:640px}
-h1{font-size:17px;margin:4px 0;color:var(--ac)}section{background:var(--pn);border-radius:8px;padding:10px;margin:8px 0}
-button,select{background:#3a2e22;color:var(--fg);border:1px solid #8c5b2b;border-radius:6px;padding:9px 11px;margin:3px 2px;font:inherit}
-.s{border-bottom:1px solid #3a2e22;padding:6px 0}.k{font-size:11px;padding:1px 6px;border-radius:9px;background:#554}.stable{background:#2f5a2f}.restore{background:#6a4a1a}
-.warn{background:#5a2a1a;padding:8px;border-radius:6px;margin:6px 0}.info{background:#2a3a4a;padding:8px;border-radius:6px;margin:6px 0}small{opacity:.8}pre{white-space:pre-wrap;word-break:break-word;font-size:12px;max-height:45vh;overflow:auto}</style></head><body>
-<h1>O&C Developer Assistant v0.2.1 · Versiones y protección</h1><small id="net"></small><div id="st"></div><div id="up"></div><div id="bk"></div>
-<section><select id="pj"></select><button id="np">Nuevo proyecto</button><button id="pe">Proteger almacenamiento</button></section>
-<section><button id="im">Añadir archivos y guardar versión</button><button id="iz">Importar copia ZIP</button><button id="vf">Verificar copia guardada</button><button id="cmp">Comparar 2 marcadas</button>
-<input id="fi" type="file" multiple hidden><input id="zi" type="file" accept=".zip,application/zip,application/x-zip-compressed" hidden><input id="vi" type="file" accept=".zip,application/zip,application/x-zip-compressed" hidden></section>
-<section id="ls"></section><section><button id="tt">Autodiagnóstico</button><button id="cp">Copiar resultado</button><button id="lg">Ver registro</button><pre id="out"></pre></section>
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#07090b">
+<link rel="manifest" href="manifest.json"><link rel="icon" type="image/svg+xml" href="raptor-mark.svg"><link rel="alternate icon" href="icon-192.png"><title>Raptor Engine</title>
+<link rel="stylesheet" href="raptor.css"></head><body>
+<header><h1>Raptor Engine</h1><small id="net"></small></header>
+<div id="up"></div>
+<section id="msgs" aria-live="polite" hidden><pre id="out"></pre><button class="sm" id="msgX">Cerrar mensaje</button></section>
+
+<main id="home">
+ <h2>Mis proyectos</h2>
+ <p class="hint">Aquí están tus proyectos. Cada uno tiene sus propios archivos y versiones, y no se mezclan con los demás.</p>
+ <div id="cards"></div>
+ <button class="big primary" id="newBtn">＋ Crear proyecto</button>
+ <section id="newForm" hidden>
+  <label for="newName"><b>Nombre del proyecto</b></label>
+  <input type="text" id="newName" maxlength="60" autocomplete="off" placeholder="Por ejemplo: Óxido y Ceniza">
+  <small class="hint">Escribe el nombre que quieras. Después podrás añadir sus archivos. No hace falta elegir ningún programa ni lenguaje.</small>
+  <button class="big primary" id="newOk">Crear</button><button class="big" id="newNo">Cancelar</button>
+ </section>
+ <div id="st" class="info"></div>
+ <details id="tools"><summary>Herramientas y revisión</summary>
+  <div class="acc"><button class="big" id="pe">Proteger mis datos</button><small>Pide a Chrome que no borre lo guardado cuando falte espacio.</small></div>
+  <div class="acc"><button class="big" id="tt">Autodiagnóstico</button><small>Comprueba que todo funciona bien en este teléfono. Tarda unos segundos y no toca tus proyectos.</small></div>
+  <div class="acc"><button class="big" id="cp">Copiar resultado</button><small>Copia el último mensaje de la pantalla para pegarlo en el chat.</small></div>
+  <div class="acc"><button class="big" id="lg">Ver registro</button><small>Muestra lo último que hizo la aplicación.</small></div>
+ </details>
+</main>
+
+<main id="work" hidden>
+ <button class="big" id="back">← Volver a Mis proyectos</button>
+ <h2 id="wname"></h2><p id="wsum" class="dato"></p><p id="wsum2" class="hint"></p>
+ <div id="bk"></div>
+ <section>
+  <div class="acc"><button class="big primary" id="im">Añadir archivos</button><small>Elige archivos de tu teléfono. Se guarda una versión nueva; la anterior no se pierde.</small></div>
+  <div class="acc"><button class="big" id="iz">Recuperar desde copia ZIP</button><small>Usa un archivo ZIP que hiciste con esta aplicación para traer su contenido a este proyecto.</small></div>
+  <div class="acc"><button class="big" id="vf">Comprobar copia guardada</button><small>Elige el ZIP que descargaste para confirmar que está bien. Hasta entonces la copia no cuenta como segura.</small></div>
+  <div class="acc"><button class="big" id="cmp">Comparar dos versiones</button><small>Marca dos versiones de la lista y toca aquí para ver qué cambió.</small></div>
+  <div class="acc"><button class="big" id="analyze">Analizar archivos del proyecto</button><small>Reconoce los tipos de archivo y señala patrones que conviene revisar. No ejecuta el código.</small></div>
+  <div class="acc"><button class="big" id="browse">Explorar archivos del proyecto</button><small>Consulta los archivos de la última versión y abre los que se puedan leer como texto.</small></div>
+  <section id="patchEditor">
+   <h3>Preparar un cambio seguro</h3>
+   <p class="hint">Modifica un fragmento de un archivo de texto. Raptor mostrará la diferencia y no guardará nada hasta que aceptes.</p>
+   <label for="patchFile"><b>Archivo</b></label>
+   <select id="patchFile" class="patch-control"><option value="">Primero carga archivos de un proyecto</option></select>
+   <label for="patchFind"><b>Texto exacto que quieres buscar</b></label>
+   <textarea id="patchFind" rows="4" placeholder="Pega aquí el fragmento original"></textarea>
+   <label for="patchReplace"><b>Texto nuevo</b></label>
+   <textarea id="patchReplace" rows="4" placeholder="Escribe el fragmento que lo sustituirá"></textarea>
+   <button class="big" id="patchPrepare">Preparar y revisar cambio</button>
+   <section id="patchReview" hidden>
+    <h3>Revisión del cambio</h3><pre id="patchDiff"></pre>
+    <p class="hint" id="patchMeta"></p>
+    <button class="big primary" id="patchAccept">Aceptar y guardar como nueva versión</button>
+    <button class="big" id="patchReject">Rechazar propuesta</button>
+   </section>
+  </section>
+  <section id="fileBrowser" hidden><h3>Archivos del proyecto</h3><div id="fileList"></div><pre id="fileContent">Selecciona un archivo para consultarlo.</pre></section>
+  <section id="analysis" hidden><h3>Informe de análisis</h3><pre id="analysisOut"></pre></section>
+  <section id="learningPanel" aria-label="Aprendizaje de Raptor"></section>
+  <input id="fi" type="file" multiple hidden><input id="zi" type="file" accept=".zip,application/zip,application/x-zip-compressed" hidden><input id="vi" type="file" accept=".zip,application/zip,application/x-zip-compressed" hidden>
+ </section>
+ <h3>Historial de versiones</h3>
+ <p class="hint">Aquí puedes consultar los cambios guardados en este proyecto, revisar sus versiones, compararlas y recuperar estados anteriores. Cada vez que guardas cambios se crea una versión.</p>
+ <section id="ls"></section>
+</main>
 <script type="module" src="app.js"></script></body></html>

@@ -7,25 +7,51 @@ export const th=t=>sha(enc.encode(JSON.stringify(Object.keys(t).sort().map(k=>[k
 export const log=(lv,m)=>db.tx(['log'],o=>o.log.add({t:Date.now(),lv,m:String(m).slice(0,300)})).catch(()=>{});
 export const logs=async n=>(await db.all('log')).slice(-n);
 export const projects=()=>db.all('projects');
+// Permite al autodiagnóstico verificar que usa exactamente la misma base seleccionada.
+export const dbName=()=>db.dbName();
+export const dbInstance=()=>db.instanceId();
 export async function newProject(name){name=String(name||'').trim().slice(0,60);if(!name)throw Error('Nombre vacío');const p={id:crypto.randomUUID(),name,created:Date.now(),seq:0};await db.tx(['projects'],o=>o.projects.put(p));await log('info','proyecto: '+name);return p}
-export const snaps=async pid=>(await db.tx(['snaps'],o=>o.snaps.byP(pid),'readonly')).sort((a,b)=>a.n-b.n);
-export async function commit(pid,files,msg,kind='dev'){
+export const snaps=async pid=>(await db.tx(['snaps'],o=>o.snaps.byP(pid),'readonly')).sort((a,b)=>(Number.isSafeInteger(a?.n)?a.n:Number.MAX_SAFE_INTEGER)-(Number.isSafeInteger(b?.n)?b.n:Number.MAX_SAFE_INTEGER));
+export async function inspectSnapshot(s,pid,allowLegacy=false){
+ if(!s||typeof s!=='object'||s.pid!==pid||typeof pid!=='string'||!pid||!Number.isSafeInteger(s.n)||s.n<1||s.id!==pid+':'+s.n)return{ok:false,files:0,th:null};
+ if(!own(s,'tree'))return allowLegacy?{ok:true,files:0,th:null,legacy:true}:{ok:false,files:0,th:null};
+ const tree=s.tree;
+ if(!tree||typeof tree!=='object'||Array.isArray(tree)||Object.getPrototypeOf(tree)!==Object.prototype&&Object.getPrototypeOf(tree)!==null)return{ok:false,files:0,th:null};
+ const names=Object.keys(tree);if(!names.length||names.length>LIM.files)return{ok:false,files:0,th:null};
+ try{for(const p of names){checkPath(p);if(!isHash(tree[p]))return{ok:false,files:0,th:null}}checkCollisions(names)}catch{return{ok:false,files:0,th:null}}
+ const hash=await th(tree);if(s.th!==undefined&&(!isHash(s.th)||s.th!==hash))return{ok:false,files:0,th:null};
+ return{ok:true,files:names.length,th:hash};
+}
+export async function commit(pid,files,msg,kind='dev',expectedHeadId=null){
  const ks=Object.keys(files),tree=nul(),bl=nul();let tot=0;if(!ks.length)throw Error('Sin archivos');if(ks.length>LIM.files)throw Error('Demasiados archivos');
  if(!['dev','restore'].includes(kind))throw Error('Tipo de versión no válido');
  for(const p of ks)checkPath(p);checkCollisions(ks);
  for(const p of ks){const b=files[p];if(!(b instanceof Uint8Array))throw Error('Contenido no válido: '+p);if(b.length>LIM.one||(tot+=b.length)>LIM.total)throw Error('Proyecto demasiado grande');const h=await sha(b);tree[p]=h;bl[h]=b}
- await db.tx(['blobs'],async o=>{for(const h in bl)if(!await o.blobs.get(h))await o.blobs.put(bl[h].slice(),h)});
- const got=await db.tx(['blobs'],async o=>{const r=nul();for(const h in bl)r[h]=await o.blobs.get(h);return r},'readonly');
- for(const h in bl)if(!got[h]||await sha(new Uint8Array(got[h]))!==h)throw Error('Escritura no verificada');
  const t=await th(tree);
- try{const s=await db.tx(['projects','snaps'],async o=>{const pr=await o.projects.get(pid);if(!pr)throw Error('Proyecto inexistente');
-  const n=(pr.seq??await o.snaps.cnt(pid))+1,s={id:pid+':'+n,pid,n,parent:n-1,ts:Date.now(),msg:String(msg).slice(0,200),kind,tree,th:t};
-  await o.snaps.add(s);pr.seq=n;await o.projects.put(pr);return s});await log('info',`#${s.n} [${kind}] ${s.msg}`);return s}
+ // Contenido, instantánea y contador se confirman en UNA transacción.
+ // Si cualquier escritura falla, IndexedDB revierte también los blobs nuevos: no deja contenido huérfano.
+ try{const s=await db.tx(['blobs','projects','snaps'],async o=>{
+  for(const h in bl)if(!await o.blobs.get(h))await o.blobs.put(bl[h].slice(),h);
+  // Verificación byte a byte dentro de la misma transacción; no se espera crypto/red mientras está abierta.
+  for(const h in bl){const got=await o.blobs.get(h),src=bl[h];if(!got||got.byteLength!==src.length)throw Error('Escritura no verificada');const dst=new Uint8Array(got);for(let i=0;i<src.length;i++)if(dst[i]!==src[i])throw Error('Escritura no verificada')}
+  const pr=await o.projects.get(pid);if(!pr||pr.id!==pid)throw Error('Proyecto inexistente o con identificador no válido');
+  const existing=await o.snaps.byP(pid),maxN=existing.reduce((m,x)=>Number.isSafeInteger(x?.n)&&x.n>m?x.n:m,0);
+  const currentSeq=pr.seq===undefined?maxN:pr.seq;
+  if(!Number.isSafeInteger(currentSeq)||currentSeq<0||maxN>currentSeq)throw Error('El contador de versiones del proyecto está dañado o no coincide con su historial. No se guardó nada para proteger los datos.');
+  if(expectedHeadId!==null&&expectedHeadId!==pid+':'+currentSeq)throw Error('El proyecto cambió mientras se preparaba la operación. No se guardó nada; vuelve a revisar la versión más reciente.');
+  const n=currentSeq+1,s={id:pid+':'+n,pid,n,parent:n-1,ts:Date.now(),msg:String(msg).slice(0,200),kind,tree,th:t};
+  await o.snaps.add(s);pr.seq=n;await o.projects.put(pr);return s});
+  await log('info',`#${s.n} [${kind}] ${s.msg}`);return s}
  catch(e){await log('error','commit falló: '+e.message);throw e}}
 export async function read(sid){const s=await db.get('snaps',sid);if(!s)throw Error('Versión inexistente');
- if(s.th&&await th(s.tree)!==s.th)throw Error('Instantánea manipulada');
- const bl=await db.tx(['blobs'],async o=>{const r=nul();for(const h of new Set(Object.values(s.tree)))r[h]=await o.blobs.get(h);return r},'readonly'),f=nul();
- for(const[p,h]of Object.entries(s.tree)){if(!bl[h])throw Error('Falta contenido: '+p);const b=new Uint8Array(bl[h]);if(await sha(b)!==h)throw Error('Archivo dañado: '+p);f[p]=b}return f}
+ // Validar la estructura antes de consultar blobs: una instantánea dañada nunca debe guiar una restauración.
+ if(!s||typeof s!=='object'||typeof s.pid!=='string'||!s.pid||!Number.isInteger(s.n)||s.n<1||s.id!==s.pid+':'+s.n)throw Error('Metadatos de versión no válidos');
+ const tree=s.tree;if(!tree||typeof tree!=='object'||Array.isArray(tree)||Object.getPrototypeOf(tree)!==Object.prototype&&Object.getPrototypeOf(tree)!==null)throw Error('Árbol de archivos no válido');
+ const names=Object.keys(tree);if(!names.length||names.length>LIM.files)throw Error('Número de archivos de la versión no válido');
+ for(const p of names){checkPath(p);if(!isHash(tree[p]))throw Error('Huella no válida en el árbol: '+p)}checkCollisions(names);
+ if(s.th!==undefined&&(!isHash(s.th)||await th(tree)!==s.th))throw Error('Instantánea manipulada');
+ const bl=await db.tx(['blobs'],async o=>{const r=nul();for(const h of new Set(Object.values(tree)))r[h]=await o.blobs.get(h);return r},'readonly'),f=nul();
+ for(const[p,h]of Object.entries(tree)){if(!bl[h])throw Error('Falta contenido: '+p);const b=new Uint8Array(bl[h]);if(await sha(b)!==h)throw Error('Archivo dañado: '+p);f[p]=b}return f}
 export const kindOf=async s=>(await db.get('marks',s.id))?.kind||s.kind;
 export async function markStable(sid){await read(sid);await db.tx(['marks'],async o=>{if(!await o.marks.get(sid))await o.marks.add({id:sid,kind:'stable',ts:Date.now()})});await log('info','estable '+sid)}
 export function diff(a,b){const A=a.tree,B=b.tree;return{added:Object.keys(B).filter(p=>!own(A,p)),removed:Object.keys(A).filter(p=>!own(B,p)),modified:Object.keys(B).filter(p=>own(A,p)&&A[p]!==B[p])}}
@@ -38,13 +64,17 @@ export async function restore(pid,sid){
  const tg=await db.get('snaps',sid);if(!tg)throw Error('Versión inexistente');if(tg.pid!==pid)throw Error('Esa versión pertenece a otro proyecto: restauración rechazada');
  const l=await snaps(pid),head=l[l.length-1];if(!head)throw Error('El proyecto no tiene versiones');
  const target=await read(sid),cur=await read(head.id); // todo se lee y verifica ANTES de escribir nada
- const j={k:'j'+Date.now()+'-'+crypto.randomUUID().slice(0,8),op:'restore',pid,sid,st:'start',t:Date.now(),boot:BOOT},n=tg.n;
+ const j={k:'j'+Date.now()+'-'+crypto.randomUUID().slice(0,8),op:'restore',pid,sid,st:'start',t:Date.now(),boot:BOOT},n=tg.n;let checkpoint=null;
  await meta(j);
- try{await commit(pid,cur,'Punto de restauración previo a restaurar #'+n,'restore');
-  const s=await commit(pid,target,'Restaurado desde #'+n);await read(s.id);
+ try{const before=await commit(pid,cur,'Punto de restauración previo a restaurar #'+n,'restore',head.id);checkpoint=before;
+  const s=await commit(pid,target,'Restaurado desde #'+n,'dev',before.id);await read(s.id);
   if(s.th!==await th(tg.tree))throw Error('La restauración no coincide con el original');
   await meta({...j,st:'done'});return s}
- catch(e){await meta({...j,st:'failed',err:String(e.message).slice(0,200)}).catch(()=>{});await log('error','restauración falló: '+e.message);throw e}}
+ catch(e){const detail=String(e.message).slice(0,200);
+  await meta({...j,st:'failed',checkpointId:checkpoint?.id||null,checkpointN:checkpoint?.n||null,err:detail}).catch(()=>{});
+  await log('error','restauración falló: '+detail);
+  if(checkpoint)throw Error('La restauración no se completó. El estado anterior quedó protegido en la versión #'+checkpoint.n+'. No se perdió; puedes seguir trabajando desde esa versión. Detalle: '+detail);
+  throw e}}
 // Marca como interrumpidas las operaciones que quedaron "en curso" de una sesión anterior. Ignora las de esta sesión y las de los últimos 30 s (podrían seguir ejecutándose en otra pestaña).
 export async function recover(){const now=Date.now(),m=(await db.all('meta')).filter(x=>x.op&&x.st==='start'&&x.boot!==BOOT&&now-(x.t||0)>=30000);
  for(const x of m){await meta({...x,st:'interrupted'});await log('warn','operación interrumpida: '+x.op+' '+x.sid)}return m.length}
@@ -59,9 +89,13 @@ export async function verifyZip(u8){const z=unzip(u8),m=z['MANIFEST.json'];if(!m
  const calc=await th(man.tree);
  if(man.v>=2){if(man.th!==calc)throw Error('El hash del árbol del manifiesto no coincide con su contenido');if(!Number.isInteger(man.n)||man.n<1)throw Error('Manifiesto con número de versión no válido')} // v1 (v0.1.1) no se exige: se recalcula
  man.th=calc;return{man,files:f}}
-export async function importZip(pid,u8){const{man,files}=await verifyZip(u8);return commit(pid,files,'Importado de copia ZIP (#'+man.n+')')}
+export async function importZip(pid,u8,expectedHeadId=null){
+ // Fijar la versión base ANTES de verificar el ZIP: esa verificación es asíncrona y otra pestaña podría guardar mientras tanto.
+ const base=await snaps(pid),head=base[base.length-1],expected=expectedHeadId??(head?.id||pid+':0');
+ const{man,files}=await verifyZip(u8);
+ return commit(pid,files,'Importado de copia ZIP (#'+man.n+')','dev',expected)}
 // Copia en 3 estados: generated (ZIP creado y autoverificado) → downloaded (descarga lanzada; el navegador no confirma el guardado) → verified (el usuario eligió el archivo guardado y coincide).
-export async function makeBackup(sid){const s=await db.get('snaps',sid);if(!s)throw Error('Versión inexistente');const f=await read(sid),z={},pr=await db.get('projects',s.pid);let bytes=0;
+export async function makeBackup(sid){const s=await db.get('snaps',sid);if(!s)throw Error('Versión inexistente');const f=await read(sid),z={},pr=await db.get('projects',s.pid);if(!pr||pr.id!==s.pid)throw Error('El proyecto de esta versión no existe o tiene metadatos dañados. No se generó la copia.');let bytes=0;
  try{checkCollisions(Object.keys(f))}catch(e){throw Error('Esta versión no se puede exportar: '+e.message)}
  for(const p in f){z['files/'+p]=f[p];bytes+=f[p].length}
  const man={app:'oc-assistant',v:FMT,project:pr.name,pid:s.pid,sid:s.id,n:s.n,ts:s.ts,created:Date.now(),msg:s.msg,kind:await kindOf(s),count:Object.keys(f).length,bytes,th:await th(s.tree),tree:s.tree};
@@ -69,15 +103,35 @@ export async function makeBackup(sid){const s=await db.get('snaps',sid);if(!s)th
  const rec={id:sid+'|'+await sha(u8),pid:s.pid,sid,n:s.n,th:man.th,state:'generated',tsGen:Date.now(),size:u8.length};await db.tx(['backups'],o=>o.backups.put(rec));return{blob,rec}}
 export const markDownloaded=id=>db.tx(['backups'],async o=>{const r=await o.backups.get(id);if(r&&r.state==='generated'){r.state='downloaded';r.tsDl=Date.now();await o.backups.put(r)}});
 // Vincula la copia a UNA versión de ESTE proyecto: por identificador exacto (sid), si no por número (n) y, si no, la más reciente con ese contenido.
-export async function confirmBackup(pid,u8){const{man}=await verifyZip(u8),zs=await sha(u8),l=await snaps(pid),c=l.filter(x=>x.th===man.th);
- if(!c.length)throw Error('Esta copia no corresponde a ninguna versión de este proyecto (puedes importarla)');
- const s=(typeof man.sid==='string'&&c.find(x=>x.id===man.sid))||c.find(x=>x.n===man.n)||c[c.length-1];
- const rec={id:s.id+'|'+zs,pid,sid:s.id,n:s.n,th:man.th,state:'verified',tsVer:Date.now(),size:u8.length};await db.tx(['backups'],o=>o.backups.put(rec));await log('info','copia verificada #'+s.n);return rec}
-// Una versión está cubierta si existe una copia verificada de ESE contenido (mismo hash de árbol) para este proyecto.
-export async function backupStatus(pid){const b=(await db.all('backups')).filter(x=>x.pid===pid),vr=b.filter(x=>x.state==='verified'),l=await snaps(pid),vth=new Set(vr.map(x=>x.th));
- let cov=null;for(let i=l.length-1;i>=0;i--)if(vth.has(l[i].th)){cov=l[i];break}
- const ts=cov?Math.max(...vr.filter(x=>x.th===cov.th).map(x=>x.tsVer||0)):0;
- return{head:l.length?l[l.length-1].n:0,verN:cov?cov.n:0,verTs:ts,pending:b.filter(x=>x.state!=='verified').length}}
+export async function confirmBackup(pid,u8){const{man}=await verifyZip(u8);
+ const pr=await db.get('projects',pid);if(!pr||pr.id!==pid)throw Error('El proyecto no existe o tiene metadatos dañados; no se registró la copia');
+ if(man.pid!==undefined&&man.pid!==pid)throw Error('Esta copia pertenece a otro proyecto y no se puede verificar en este');
+ const l=await snaps(pid),c=[];
+ for(const x of l){const check=await inspectSnapshot(x,pid,false);if(check.ok&&check.th===man.th)c.push({s:x,check})}
+ if(!c.length)throw Error('Esta copia no corresponde a ninguna versión íntegra de este proyecto (puedes importarla)');
+ const match=(typeof man.sid==='string'&&c.find(x=>x.s.id===man.sid))||c.find(x=>x.s.n===man.n)||c[c.length-1],s=match.s,zs=await sha(u8);
+ const rec={id:s.id+'|'+zs,pid,sid:s.id,n:s.n,th:match.check.th,state:'verified',tsVer:Date.now(),size:u8.length};
+ await db.tx(['backups'],o=>o.backups.put(rec));await log('info','copia verificada #'+s.n);return rec}
+function backupStatusFrom(pid,b,checked){
+ const valid=checked.filter(x=>x.check.ok&&!x.check.legacy),byId=new Map(valid.map(x=>[x.s.id,x])),vr=[],pending=[];
+ for(const r of b){
+  const split=typeof r?.id==='string'&&typeof r.sid==='string'?r.sid+'|':null,digest=split&&r.id.startsWith(split)?r.id.slice(split.length):'';
+  const base=!!(r&&r.pid===pid&&typeof r.sid==='string'&&Number.isSafeInteger(r.n)&&r.n>0&&isHash(r.th)&&isHash(digest)&&r.id===r.sid+'|'+digest&&Number.isSafeInteger(r.size)&&r.size>0);
+  if(!base)continue;
+  if(r.state==='generated'&&Number.isFinite(r.tsGen)&&r.tsGen>0){pending.push(r);continue}
+  if(r.state==='downloaded'&&Number.isFinite(r.tsGen)&&r.tsGen>0&&Number.isFinite(r.tsDl)&&r.tsDl>0){pending.push(r);continue}
+  if(r.state==='verified'&&Number.isFinite(r.tsVer)&&r.tsVer>0){const found=byId.get(r.sid);if(found&&found.s.n===r.n&&found.check.th===r.th)vr.push(r)}
+ }
+ const invalid=b.length-vr.length-pending.length,vth=new Set(vr.map(x=>x.th));let cov=null;
+ for(let i=valid.length-1;i>=0;i--)if(vth.has(valid[i].check.th)){cov=valid[i];break}
+ const ts=cov?vr.filter(x=>x.th===cov.check.th).reduce((m,x)=>Math.max(m,x.tsVer),0):0;
+ return{head:valid.length?valid[valid.length-1].s.n:0,verN:cov?cov.s.n:0,verTs:ts,pending:pending.length,invalid,invalidSnapshots:checked.length-valid.length}
+}
+export async function backupStatus(pid){
+ const b=(await db.all('backups')).filter(x=>x?.pid===pid||(typeof x?.sid==='string'&&x.sid.startsWith(pid+':'))||(typeof x?.id==='string'&&x.id.startsWith(pid+':'))),l=await snaps(pid),checked=[];
+ for(const s of l)checked.push({s,check:await inspectSnapshot(s,pid,false)});
+ return backupStatusFrom(pid,b,checked)
+}
 export const needsBackup=s=>s.head>0&&(!s.verN||s.head-s.verN>=5||(s.head>s.verN&&Date.now()-s.verTs>7*864e5));
 // Combina archivos nuevos con los de la última versión sin sobrescrituras silenciosas: rechaza repetidos y colisiones de mayúsculas/minúsculas;
 // informa de qué se añade, qué se reemplaza y qué no cambia. inc = [[nombre, Uint8Array], …]
@@ -89,3 +143,18 @@ export async function mergeFiles(base,inc){const files=nul(),idx=new Map(),seen=
   if(ex===undefined)added.push(name);else if(await sha(files[ex])===await sha(b)){unchanged.push(name);continue}else replaced.push(name);
   files[name]=b}
  return{files,added,replaced,unchanged}}
+// Resumen de cada proyecto para «Mis proyectos». Solo lectura: no cambia el esquema ni escribe nada.
+// versions = nº de versiones; last = fecha de la última versión (null si no hay ninguna: no se inventa);
+// files = archivos de la última versión. Tolera datos antiguos sin nombre, sin fecha o sin árbol.
+export async function summaries(){const ps=await projects(),all=await db.all('snaps'),backups=await db.all('backups'),by=new Map(),projectIds=new Set(ps.filter(p=>typeof p?.id==='string'&&p.id).map(p=>p.id));
+ for(const s of all){const owners=new Set();
+  if(typeof s?.pid==='string'&&projectIds.has(s.pid))owners.add(s.pid);
+  if(typeof s?.id==='string'){const cut=s.id.lastIndexOf(':'),fromId=cut>0?s.id.slice(0,cut):'';if(projectIds.has(fromId))owners.add(fromId)}
+  for(const owner of owners){let a=by.get(owner);if(!a)by.set(owner,a=[]);a.push(s)}
+ }
+ const out=[];
+ for(const p of ps){const l=(by.get(p.id)||[]).sort((a,b)=>(Number.isSafeInteger(a?.n)?a.n:Number.MAX_SAFE_INTEGER)-(Number.isSafeInteger(b?.n)?b.n:Number.MAX_SAFE_INTEGER)),checked=[];
+  for(const s of l)checked.push({s,check:await inspectSnapshot(s,p.id,true)});
+  const good=checked.filter(x=>x.check.ok),h=good[good.length-1];
+  const b=backups.filter(x=>x?.pid===p.id||(typeof x?.sid==='string'&&x.sid.startsWith(p.id+':'))||(typeof x?.id==='string'&&x.id.startsWith(p.id+':'))),backup=backupStatusFrom(p.id,b,checked);out.push({id:p.id,invalidProject:typeof p.id!=='string'||!p.id.trim(),name:typeof p.name==='string'&&p.name.trim()?p.name:'Sin nombre',created:Number.isFinite(p.created)?p.created:null,versions:good.length,invalidVersions:checked.length-good.length,files:h?h.check.files:0,last:h&&Number.isFinite(h.s.ts)?h.s.ts:null,backup})}
+ return out.sort((a,b)=>(b.last||b.created||0)-(a.last||a.created||0))}

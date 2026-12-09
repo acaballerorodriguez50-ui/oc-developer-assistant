@@ -1,6 +1,12 @@
-# O&C Developer Assistant v0.2.1
+> **ARCHIVO HISTÓRICO — O&C DEVELOPER ASSISTANT.** Este documento pertenece al expediente anterior de O&C Developer Assistant y describe su versión/candidata v0.3.0, no el estado actual de Raptor Engine. Se conserva sin reescribir sus resultados. No usar sus pruebas como evidencia de capacidades de RE. Para el estado de RE consultar `docs/reports/CONSOLIDACION_RE_V0.3.0_2026-12-08.md`, `docs/reports/ACTUALIZACION_EVIDENCIAS_PERFIL_RE_2026-12-08.md` y `docs/REGISTRO_EVALUATIVO_MISIONES_RE.md`.
 
-Estado: **NO validada en Android.** Probada en Chromium de escritorio (IndexedDB, service worker y SHA-256 reales) y en Node. Hasta que el autodiagnóstico se ejecute en el Galaxy A05 no debe considerarse funcional en el teléfono. Detalle en `PRUEBAS.md`.
+---
+
+# O&C Developer Assistant v0.3.0 (en desarrollo, sin publicar)
+
+> **Rama candidata `candidate/v0.3.0-clean`.** Añade el Centro de Proyectos («Mis proyectos»). La versión estable publicada sigue siendo la v0.2.1 de `main`. Informe de esta entrega: `INFORME_V0.3.0.md`. El resto de este documento describe la base v0.2.1.
+
+Estado: **CANDIDATO EN REVISIÓN FINAL; NO PUBLICADO.** La rama `candidate/v0.3.0-clean` contiene el Centro de Proyectos y las correcciones registradas en `CAMBIOS.md`. En Chrome Android, el usuario confirmó 75/75 comprobaciones del autodiagnóstico, protección de almacenamiento concedida, persistencia entre sesiones, pruebas sin conexión y descarga/verificación de ZIP. También superó pruebas aisladas de dos pestañas (20 versiones consecutivas) y recuperación ante interrupciones simuladas (16/16). Estas pruebas cubren escenarios concretos, no todos los navegadores ni un apagado físico. GitHub Pages y `main` siguen en v0.2.1. La publicación requiere aprobación explícita. Consulta `PRUEBAS.md` e `INFORME_V0.3.0.md`.
 
 Versión de estabilización: corrige los hallazgos de la auditoría de v0.2.0 sin quitar funciones ni cambiar la arquitectura. Informe en `AUDITORIA.md`, cambios en `CAMBIOS.md`, pasos en `INSTRUCCIONES.md`.
 
@@ -14,25 +20,24 @@ index.html · app.js · db.js · vcs.js · zip.js · selftest.js · sw.js · man
 - Copias ZIP vinculadas al proyecto y a la versión (el manifiesto lleva `pid` y `sid`); una copia ya no marca como verificada otra versión con el mismo contenido. Las copias de v0.2.0 siguen valiendo.
 - ZIP: comprobación de indicadores, cabecera local frente a la central, CRC local, superposición de entradas, rangos, ZIP64 y hash del árbol del manifiesto. Fecha DOS válida.
 - IndexedDB: una transacción que se cierra antes de tiempo da error en vez de un resultado vacío; la apertura bloqueada ya no deja conexiones abiertas; el borrado de bases solo funciona sobre bases temporales.
-- Autodiagnóstico: 69 comprobaciones con 4 estados (✔ superada, ✘ fallida, ⚠ aviso, ○ no comprobada). Corrige el falso positivo de persistencia, prueba la migración v1→v2, la atomicidad y la caché del service worker.
-- Service worker: usa solo su caché (`oc-dev-0.2.1`), no borra cachés de otras apps del mismo dominio, no recarga la página en la primera visita ni en mitad de una operación.
+- Autodiagnóstico de v0.3.0: 75 comprobaciones con 4 estados (✔ superada, ✘ fallida, ⚠ aviso, ○ no comprobada). Incluye las pruebas de la base v0.2.1 y las comprobaciones añadidas para el Centro de Proyectos.
+- Service worker v0.3.0: usa su caché `oc-dev-0.3.0`, limita solicitudes al alcance de la instalación, no borra cachés ajenas y contempla navegación sin conexión.
 
 ## Limitaciones conocidas
 - La importación de ZIP solo acepta copias creadas por O&C (sin compresión). ZIP de otros programas: pendiente.
 - Android no deja elegir carpetas: los archivos se añaden sueltos; las carpetas se conservan al importar un ZIP de O&C.
 - Importar una copia ZIP crea una versión nueva; no reconstruye el historial completo.
-- Solo se probó la concurrencia dentro de una pestaña, no entre dos.
+- Las copias antiguas de O&C sin `pid` ni `sid` se pueden comprobar por coincidencia de contenido con una versión del proyecto elegido, pero no demuestran por sí solas su procedencia original. Las copias nuevas incluyen esos identificadores.
+- Se probó concurrencia de dos pestañas en Chrome Android: 20 versiones consecutivas, sin duplicados ni huecos, en ese escenario concreto.
 - El registro de operaciones crece sin límite (sin poda automática).
 - El navegador no confirma que una descarga se guardó: por eso existe "Verificar copia guardada".
 - Cada versión nueva de la app exige cambiar `VER` en `sw.js` para renovar la caché.
 - Sin Git, sin sincronización, sin IA, sin Game Tester (ver arquitectura).
 
-## Probar en Android
-1. Sube los archivos de la carpeta plana al repositorio de GitHub Pages (reemplazando los de v0.2.0; los datos guardados en el navegador se conservan).
-2. Abre la web, pulsa "Actualizar ahora" si aparece, instala la app.
-3. Nuevo proyecto → Proteger almacenamiento → Autodiagnóstico → Copiar resultado.
-4. Guarda 2 versiones, marca una estable, verifica la copia ZIP descargada, activa modo avión y reabre.
-5. Cierra la app por completo, ábrela y repite el autodiagnóstico (la fila de persistencia pasa a ✔ solo si la marca es de otra sesión).
+## Validación Android y publicación
+La persona responsable ya ejecutó en la vista de prueba las comprobaciones descritas en `PRUEBAS.md`, incluidas persistencia, protección, ZIP, modo avión, concurrencia de dos pestañas y recuperación simulada. No es necesario repetirlas sin motivo.
+
+**No subas todavía estos archivos a `main` ni reemplaces GitHub Pages.** La rama candidata no está publicada. La versión estable sigue siendo v0.2.1 y cualquier publicación requiere aprobación explícita.
 
 ## Arquitectura futura (nada de esto existe aún)
 Cada módulo vivirá en `js/modules/<nombre>/` y se registrará en un bus común sin tocar el núcleo (`db`, `vcs`, `zip`). Datos de cada proyecto separados por `pid`.

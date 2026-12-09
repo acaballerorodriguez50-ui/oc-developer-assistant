@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07090b">
+<title>ARP-1 · Prueba GitHub pública</title>
+<link rel="stylesheet" href="raptor.css">
+<style>
+body{max-width:900px;margin:auto;padding:16px}
+fieldset{border:1px solid #47515b;border-radius:10px;padding:14px;margin:14px 0}
+label{display:block;margin:9px 0}
+input[type=text]{width:100%;box-sizing:border-box;padding:10px}
+button{margin:6px 6px 6px 0}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#10161d;border:1px solid #34404c;border-radius:8px;padding:12px}
+#fileChoices{max-height:320px;overflow:auto}
+.file-choice{display:flex;gap:8px;align-items:flex-start;border-bottom:1px solid #303943;padding:8px}
+.small{opacity:.8;font-size:.9em}
+</style>
+</head>
+<body>
+<header><h1>ARP-1 · Prueba remota</h1><p>Prototipo experimental: repositorios públicos de GitHub, solo lectura y sin tokens.</p></header>
+<p><strong>Importante:</strong> esta página no modifica repositorios, no ejecuta código remoto y no guarda los archivos recibidos. Solo analiza los archivos que selecciones. El resultado es parcial, no una auditoría completa.</p>
+<fieldset>
+<legend>1. Origen público</legend>
+<label>Propietario (owner)<input id="owner" type="text" value="acaballerorodriguez50-ui" autocomplete="off"></label>
+<label>Repositorio<input id="repo" type="text" value="oc-developer-assistant" autocomplete="off"></label>
+<label>Referencia o SHA de commit<input id="ref" type="text" value="714d7e86cd3649cd16c2cab37e5fe1254dfa934f" autocomplete="off"></label>
+<button id="inventory">Consultar inventario</button>
+<p class="small">La referencia se resolverá una sola vez a un commit fijo. No introduzcas enlaces arbitrarios ni datos privados.</p>
+</fieldset>
+<fieldset>
+<legend>2. Archivos a leer</legend>
+<p id="inventoryInfo">Primero consulta el inventario.</p>
+<div id="fileChoices"></div>
+<button id="analyze" disabled>Leer y analizar seleccionados (máximo 3)</button>
+<button id="zipHead" disabled>Medir tamaño ZIP sin descargarlo</button>
+</fieldset>
+<fieldset>
+<legend>3. Resultado y cobertura</legend>
+<pre id="status" aria-live="polite">Esperando una consulta.</pre>
+<pre id="report">Todavía no hay análisis.</pre>
+</fieldset>
+<p class="small">ARP-1 no usa VCS, ZIP como intermediario, autenticación, HTTP Range, escritura remota ni ejecución. CORS, límites de GitHub y conectividad pueden impedir la prueba.</p>
+<script type="module" src="arp-poc.js"></script>
+</body>
+</html>

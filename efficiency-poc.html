@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#17191d">
+<title>RE · Prueba de rendimiento local</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#17191d;color:#f1f3f5}
+body{margin:0;padding:18px;max-width:760px;margin-inline:auto}
+h1{font-size:1.25rem;margin:0 0 8px}
+p{line-height:1.5;color:#c4c8ce}
+.card{background:#22262c;border:1px solid #3a414b;border-radius:12px;padding:14px;margin:14px 0}
+button{width:100%;padding:14px;border:0;border-radius:9px;background:#d34242;color:white;font-size:1rem;font-weight:650}
+button:disabled{opacity:.55}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#111317;border-radius:8px;padding:12px;font-size:.84rem;line-height:1.45}
+.small{font-size:.88rem;color:#aeb5be}
+strong{color:#fff}
+</style>
+</head>
+<body>
+<h1>Raptor Engine · Prueba local de rendimiento</h1>
+<p>Prueba temporal para medir operaciones reales del navegador en este teléfono. No modifica proyectos existentes ni la versión instalada.</p>
+<div class="card">
+ <strong>Qué medirá</strong>
+ <p>Guardar una instantánea con contenidos repetidos, guardar contenidos nuevos, leer y verificar una instantánea y calcular SHA-256. Utiliza una base IndexedDB temporal aislada.</p>
+ <p class="small">Duración estimada: unos segundos. Mantén esta página abierta hasta que termine. No abras dos copias a la vez.</p>
+ <button id="run">Iniciar prueba</button>
+</div>
+<div class="card">
+ <strong>Resultado</strong>
+ <p id="status" class="small">Esperando inicio.</p>
+ <pre id="result">Todavía no hay mediciones.</pre>
+</div>
+<div class="card">
+ <strong>Privacidad y límites</strong>
+ <p class="small">Solo genera datos sintéticos de prueba. No lee tus proyectos ni envía resultados a ningún servidor. La base temporal se elimina al terminar. Si la página se cierra inesperadamente, la próxima ejecución intentará eliminar la base temporal anterior.</p>
+ <p class="small">El resultado mide este navegador y este teléfono en ese momento. No equivale a una prueba de todas las funciones de RE.</p>
+</div>
+<script type="module" src="./efficiency-poc.js"></script>
+</body>
+</html>
