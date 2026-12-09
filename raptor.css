@@ -31,7 +31,7 @@ section,.card,details{background:var(--raptor-panel);border:1px solid var(--rapt
 .card .dato.mut{color:var(--raptor-muted);font-size:14px}
 .card.nuevo{border-color:var(--raptor-red);box-shadow:inset 3px 0 0 var(--raptor-red)}
 button,input[type=text],select,textarea{max-width:100%;font:inherit;color:var(--raptor-text);background:var(--raptor-panel-raised);border:1px solid #3a4b52;border-radius:9px;min-height:48px;padding:10px 13px;margin:4px 0}
-button{cursor:pointer;touch-action:manipulation}
+button{min-width:44px;cursor:pointer;touch-action:manipulation}
 button.big{display:block;width:100%;min-height:52px;font-size:16px;font-weight:600;letter-spacing:.01em}
 button.primary{color:#fff;background:var(--raptor-red);border-color:var(--raptor-red);box-shadow:inset 0 -2px 0 #8f1d29}
 button.sm{min-height:44px;padding:8px 12px;margin:4px 6px 4px 0;font-size:14px}
