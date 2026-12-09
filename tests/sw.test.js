@@ -57,11 +57,11 @@ async function dispatch(h,name,event={}) {
 test('una instalación fallida elimina una caché nueva incompleta',async()=>{
   const h=harness({failPath:'/app/manifest.json'});
   await assert.rejects(dispatch(h,'install'),/simulated cache installation failure/);
-  assert.equal(h.store.has('oc-dev-0.3.0-r55'),false);
+  assert.equal(h.store.has('oc-dev-0.3.0-r56'),false);
 });
 
 test('una instalación fallida no elimina una caché que ya existía',async()=>{
-  const name='oc-dev-0.3.0-r55';
+  const name='oc-dev-0.3.0-r56';
   const previous='https://raptor.test/app/previous-index.html';
   const h=harness({existing:{[name]:[previous]},failPath:'/app/manifest.json'});
   await assert.rejects(dispatch(h,'install'),/simulated cache installation failure/);
@@ -107,6 +107,7 @@ test('INFO anuncia r56, incluye security.js y SKIP_WAITING solicita activar la a
   assert.equal(info.ver,'0.3.0');
   assert.ok(info.files.includes('index.html'));
   assert.ok(info.files.includes('selftest.js'));
+  assert.ok(info.files.includes('security.js'));
   assert.ok(info.files.includes('security.js'));
   h.listeners.get('message')({data:{type:'SKIP_WAITING'}});
   assert.equal(h.skipped,true);
