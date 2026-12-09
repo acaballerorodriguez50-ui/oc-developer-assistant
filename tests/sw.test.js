@@ -122,8 +122,8 @@ test('CHECK_CACHE lee los recursos almacenados y devuelve un resumen verificable
   assert.equal(result.cache,'oc-dev-0.3.0-r57');
   assert.equal(result.total,17);
   assert.equal(result.found,17);
-  assert.deepEqual(result.missing,[]);
-  assert.deepEqual(result.unreadable,[]);
+  assert.equal(result.missing.length,0);
+  assert.equal(result.unreadable.length,0);
   assert.ok(result.entries.every(x=>x.bytes>0));
 });
 
