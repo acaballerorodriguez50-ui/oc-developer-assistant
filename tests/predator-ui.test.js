@@ -26,6 +26,6 @@ test('favicon y manifiesto usan el mismo emblema Raptor',()=>{
  assert.ok(manifest.icons.some(x=>x.src==='raptor-maskable.svg'&&x.purpose==='maskable'));
 });
 test('la caché incluye los recursos visuales y la nueva bienvenida',()=>{
- assert.match(sw,/PFX\\+VER\\+'-r57'/);
+ assert.ok(sw.includes("C=PFX+VER+'-r57'"));
  for(const file of ['welcome.js','raptor-predator-core.svg','raptor-maskable.svg','raptor-predator-core.css'])assert.ok(sw.includes("'"+file+"'"),file);
 });
