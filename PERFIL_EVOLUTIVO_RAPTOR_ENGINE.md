@@ -242,3 +242,16 @@ La estrategia contempla reinversión progresiva en laptop, teléfono de pruebas,
 Esta directriz guía la evaluación de arquitectura y versiones, pero **no autoriza por sí sola cambios técnicos, modificaciones de arquitectura, contratación, gastos, publicación, despliegue ni cambios en ramas protegidas**. No se alterarán funcionalidades estables solo para cumplirla. Cada propuesta debe justificar el problema real, el beneficio medible, el coste, los riesgos, las pruebas y la reversión.
 
 Principio rector: «Construir herramientas para facilitar la creación, no crear herramientas que se conviertan en un obstáculo para crear».
+
+
+---
+
+## Actualización de referencia y evidencias — 9 de diciembre de 2026
+
+La referencia anterior 84b5d8f9f4d4120380161ec98c897fca1fbc56d3 se conserva como antecedente histórico de evaluación. La candidata física actualmente evaluada es la rama work/re-v0.3.0-idb-atomicity-contract, commit 37a7bd200bdb043099b8d9a687a8e2a877bdbbd2. La CI del PR #2 (run 48216243974) terminó con éxito; la suite automatizada registró 111 pasadas, 0 fallidas y 0 omitidas.
+
+En Samsung Galaxy A05 el usuario comunicó 111 comprobaciones superadas, 0 fallidas, 1 aviso y 0 no comprobadas. Se confirmó persistencia tras cerrar/reabrir, apertura en frío sin conexión con caché oc-dev-0.3.0-r53, persistencia de una experiencia del Learning Engine y ciclo físico de ZIP: copia descargada verificada contra versión #7 y recuperación registrada como versión #8.
+
+Estas pruebas elevan la confianza en las capacidades observadas en ese entorno, pero no convierten las categorías INT, PER, MEM, ING, ADA, INTG y AUT en puntuaciones certificadas. Siguen sin demostrarse concurrencia real entre dos pestañas, almacenamiento físicamente lleno, apagado real durante escritura y rendimiento con proyectos grandes. El aviso de la base temporal ajena se conserva como limitación/precaución; no debe interpretarse como fallo funcional.
+
+La revisión dirigida de usos de db.tx() no encontró esperas externas dentro de las transacciones examinadas; no fue una auditoría formal exhaustiva. La versión 0.3.0 continúa sin declararse estable ni fusionada. main permanece en 714d7e86cd3649cd16c2cab37e5fe1254dfa934f. El PR #2 está abierto en borrador.
