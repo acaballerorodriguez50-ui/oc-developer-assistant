@@ -111,7 +111,25 @@ $('newOk').onclick=guard(async()=>{const name=$('newName').value.trim();if(!name
  if((await V.summaries()).some(s=>same(s.name)===same(name)))return out(`Ya tienes un proyecto llamado «${name}». Elige otro nombre para no confundirlos.`);
  const p=await V.newProject(name);closeForm();await renderHome(p.id);await status();out(`✔ proyecto «${p.name}» creado. Toca «Abrir proyecto» en su tarjeta para añadir sus archivos.`)});
 $('msgX').onclick=()=>out('');
-$('pe').onclick=guard(async()=>{const r=await requestProtection();out(r.state==='yes'?'Listo: Chrome concedió la protección del almacenamiento.':r.state==='no'?'Chrome no concedió la protección. Instala la app desde el menú ⋮ y vuelve a intentarlo.':r.state==='unsupported'?'Este navegador no ofrece la protección de almacenamiento.':'No se pudo solicitar la protección: '+r.message);await status()});
+
+ // ---- Herramientas de Control: explicación primero, acción solo tras confirmación ----
+const controlTools={
+ protection:{title:'Proteger mis datos',text:'Raptor pedirá a Chrome que conserve los datos guardados de esta aplicación cuando el teléfono tenga poco espacio.',note:'Chrome puede mostrar una solicitud de permiso. Esta acción no borra ni modifica tus proyectos.',run:async()=>{const r=await requestProtection();out(r.state==='yes'?'Listo: Chrome concedió la protección del almacenamiento.':r.state==='no'?'Chrome no concedió la protección. Instala la app desde el menú ⋮ y vuelve a intentarlo.':r.state==='unsupported'?'Este navegador no ofrece la protección de almacenamiento.':'No se pudo solicitar la protección: '+r.message);await status()}},
+ diagnostic:{title:'Autodiagnóstico',text:'Raptor revisará sus funciones internas y el estado básico de esta instalación.',note:'Tarda unos segundos. No cambia, elimina ni reescribe archivos o versiones de tus proyectos.',run:async()=>{out('Ejecutando…');const r=await run({ver:VER}),c=k=>r.rows.filter(x=>x[1]===k).length,ic={ok:'✔',fail:'✘',warn:'⚠',skip:'○'};
+ out(`Raptor Engine v${VER} · ${new Date().toISOString()}\n${navigator.userAgent}\nSW: ${navigator.serviceWorker?.controller?'activo':'no activo'} · Instalada: ${matchMedia('(display-mode: standalone)').matches?'sí':'no'}\n`+r.rows.map(([a,o,d])=>`${ic[o]} ${a}${d?' — '+d:''}`).join('\n')+
+  `\nResumen: ${c('ok')} superadas · ${c('fail')} FALLIDAS · ${c('warn')} avisos · ${c('skip')} NO comprobadas (de ${r.rows.length})\n(✔ superada · ✘ fallida · ⚠ aviso · ○ no comprobada)\n${r.marker?'\n'+r.marker+'\n':''}\nNO comprobado por este autodiagnóstico:\n- `+r.notChecked.join('\n- '));await refresh()}},
+ copy:{title:'Copiar resultado',text:'Raptor copiará el último mensaje mostrado en pantalla para que puedas pegarlo en el chat y compartir el resultado.',note:'No se envía nada automáticamente. Si no hay un resultado, primero ejecuta una herramienta que genere uno.',run:async()=>{const result=$('out').textContent;if(!result)return out('Todavía no hay ningún resultado para copiar. Ejecuta primero el autodiagnóstico o consulta el registro.');await navigator.clipboard.writeText(result);out(result+'\n\n(Copiado: pégalo en el chat)')}},
+ log:{title:'Ver registro',text:'Raptor mostrará las últimas 40 anotaciones locales de actividad y errores.',note:'El registro se consulta; no se borra ni se modifica.',run:async()=>out((await V.logs(40)).map(x=>`${new Date(x.t).toLocaleTimeString()} ${x.lv} ${x.m}`).join('\n')||'El registro está vacío')}
+};
+let selectedControlTool=null;
+function openToolIntro(key){const tool=controlTools[key];if(!tool)return;selectedControlTool=key;$('toolIntroTitle').textContent=tool.title;$('toolIntroText').textContent=tool.text;$('toolIntroNote').textContent=tool.note;$('toolIntro').hidden=false;$('toolIntro').scrollIntoView({block:'nearest'});}
+function closeToolIntro(){selectedControlTool=null;$('toolIntro').hidden=true;}
+$('pe').onclick=()=>openToolIntro('protection');
+$('tt').onclick=()=>openToolIntro('diagnostic');
+$('cp').onclick=()=>openToolIntro('copy');
+$('lg').onclick=()=>openToolIntro('log');
+$('toolIntroCancel').onclick=closeToolIntro;
+$('toolIntroContinue').onclick=guard(async()=>{const key=selectedControlTool,tool=controlTools[key];if(!tool)return closeToolIntro();closeToolIntro();await tool.run()});
 const need=x=>()=>pid?$(x).click():out('Abre primero un proyecto.');$('im').onclick=need('fi');$('iz').onclick=need('zi');$('vf').onclick=need('vi');
 $('fi').onchange=guard(async e=>{const fs=[...e.target.files],id=pid;e.target.value='';if(!fs.length||!id)return;
  const l=await V.snaps(id),base=l.length?await V.read(l[l.length-1].id):Object.create(null),inc=[];
