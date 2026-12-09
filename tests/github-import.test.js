@@ -1,10 +1,14 @@
-import test from 'node:test';
+import 'fake-indexeddb/auto';
+import {beforeEach,afterEach,test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {fetchGitHubProject,GITHUB_IMPORT_LIMITS} from '../github-import.js';
+import * as db from '../db.js';
+import {fetchGitHubProject,importGitHubProject,GITHUB_IMPORT_LIMITS} from '../github-import.js';
 
 const owner='sample-owner',repo='sample-project',commitSha='1'.repeat(40),treeSha='2'.repeat(40);
 const base='https://api.github.com/repos/'+owner+'/'+repo;
+beforeEach(()=>db.use(db.TEMP+crypto.randomUUID()));
+afterEach(async()=>{db.inject(0);await db.drop()});
 const bytes=value=>new TextEncoder().encode(value);
 const gitSha=value=>createHash('sha1').update(Buffer.concat([Buffer.from('blob '+Buffer.byteLength(value)+'\0'),Buffer.from(value)])).digest('hex');
 const response=(data,{status=200}={})=>({ok:status>=200&&status<300,status,json:async()=>data,arrayBuffer:async()=>Buffer.from(data).buffer});
@@ -83,13 +87,29 @@ test('detiene una descarga que supera el tamaño anunciado sin almacenar el rest
  await assert.rejects(fetchGitHubProject({owner,repo,fetchImpl:oversized}),/descarga supera el límite permitido/);
 });
 
-test('valida Content-Length y cancela antes de leer una respuesta excesiva',async()=>{
+test('Content-Length comprimido no rechaza archivos vacíos, diminutos o descomprimidos',async()=>{
+ const sample=[{path:'README.md',content:'hello world!!'},{path:'.gitkeep',content:''},{path:'tiny.txt',content:'x'}],{fetchImpl}=makeFetch(sample);
+ const encodedLengths={'README.md':'33','.gitkeep':'20','tiny.txt':'21'};
+ const withEncodedLength=async(url,options)=>{
+  if(!url.startsWith('https://raw.githubusercontent.com/'))return fetchImpl(url,options);
+  const path=url.split('/').pop(),item=sample.find(x=>x.path===path);
+  return{ok:true,status:200,headers:new Headers({'content-length':encodedLengths[path]}),
+   body:new ReadableStream({start(c){c.enqueue(bytes(item.content));c.close()}})};
+ };
+ const result=await fetchGitHubProject({owner,repo,fetchImpl:withEncodedLength});
+ assert.equal(result.totalBytes,13);assert.equal(result.files['.gitkeep'].byteLength,0);
+ assert.equal(new TextDecoder().decode(result.files['tiny.txt']),'x');
+});
+test('Content-Length malformado se rechaza y el límite se aplica al cuerpo real',async()=>{
  const sample=[{path:'a.txt',content:'abc'}],{fetchImpl}=makeFetch(sample);
- const good=async(url,options)=>url.startsWith('https://raw.githubusercontent.com/')?{ok:true,status:200,headers:new Headers({'content-length':' 3 '}),body:new ReadableStream({start(c){c.enqueue(bytes('abc'));c.close()}})}:fetchImpl(url,options);
- assert.equal((await fetchGitHubProject({owner,repo,fetchImpl:good})).totalBytes,3);
+ const malformed=async(url,options)=>url.startsWith('https://raw.githubusercontent.com/')?
+  {ok:true,status:200,headers:new Headers({'content-length':'3, 3'}),body:new ReadableStream({start(c){c.enqueue(bytes('abc'));c.close()}})}:fetchImpl(url,options);
+ await assert.rejects(fetchGitHubProject({owner,repo,fetchImpl:malformed}),/Content-Length no válido/);
  let cancelled=0;
- const bad=async(url,options)=>url.startsWith('https://raw.githubusercontent.com/')?{ok:true,status:200,headers:new Headers({'content-length':'4'}),body:new ReadableStream({start(c){c.enqueue(bytes('abc'))},cancel(){cancelled++}})}:fetchImpl(url,options);
- await assert.rejects(fetchGitHubProject({owner,repo,fetchImpl:bad}),/supera el límite/);assert.equal(cancelled,1);
+ const oversized=async(url,options)=>url.startsWith('https://raw.githubusercontent.com/')?
+  {ok:true,status:200,headers:new Headers({'content-length':'1'}),body:new ReadableStream({start(c){c.enqueue(bytes('abcde'))},cancel(){cancelled++}})}:fetchImpl(url,options);
+ await assert.rejects(fetchGitHubProject({owner,repo,fetchImpl:oversized}),/supera el límite permitido/);
+ assert.equal(cancelled,1);
 });
 test('cancela las lecturas restantes al fallar una descarga',async()=>{
  const sample=[{path:'a.txt',content:'a'},{path:'b.txt',content:'b'},{path:'c.txt',content:'c'}],{fetchImpl}=makeFetch(sample);
@@ -113,4 +133,39 @@ test('rechaza punteros Git LFS sin importar contenido incompleto',async()=>{
  const pointer='version https://git-lfs.github.com/spec/v1\n oid sha256:'+('a'.repeat(64))+'\n size 999\n';
  const {fetchImpl}=makeFetch([{path:'large-model.bin',content:pointer}]);
  await assert.rejects(fetchGitHubProject({owner,repo,fetchImpl}),/Git LFS/);
+});
+
+test('importGitHubProject registra done y conserva el projectId e identidad idempotente',async()=>{
+ const {fetchImpl}=makeFetch([{path:'README.md',content:'hello'}]);
+ const result=await importGitHubProject({owner,repo,ref:'main',fetchImpl});
+ assert.equal(result.project.id,result.operation.projectId);
+ assert.equal(result.project.source.idempotencyKey,result.operation.idempotencyKey);
+ assert.equal((await db.get('meta',result.operation.k)).st,'done');
+ assert.equal((await db.all('projects')).length,1);
+});
+test('importGitHubProject registra failed si la descarga no termina',async()=>{
+ const {fetchImpl}=makeFetch([{path:'README.md',content:'hello'}]);
+ const broken=async(url,options)=>{
+  if(url.startsWith('https://raw.githubusercontent.com/'))throw Error('red simulada');
+  return fetchImpl(url,options);
+ };
+ await assert.rejects(importGitHubProject({owner,repo,ref:'main',fetchImpl:broken}),/No se pudo descargar/);
+ const records=(await db.all('meta')).filter(x=>x.op==='github-import');
+ assert.equal(records.length,1);assert.equal(records[0].st,'failed');
+ assert.equal((await db.all('projects')).length,0);
+});
+test('importGitHubProject informa trackingWarning sin ocultar una importación confirmada',async()=>{
+ const {fetchImpl}=makeFetch([{path:'README.md',content:'hello'}]);
+ db.inject(7);
+ const result=await importGitHubProject({owner,repo,ref:'main',fetchImpl});
+ assert.ok(result.trackingWarning);
+ assert.equal(result.project.id,result.operation.projectId);
+ assert.equal((await db.all('projects')).length,1);
+ assert.equal((await db.all('snaps')).length,1);
+});
+test('reintentar una importación ya completada no crea un proyecto duplicado',async()=>{
+ const {fetchImpl}=makeFetch([{path:'README.md',content:'hello'}]);
+ await importGitHubProject({owner,repo,ref:'main',fetchImpl});
+ await assert.rejects(importGitHubProject({owner,repo,ref:'main',fetchImpl}),/ya se importaron/);
+ assert.equal((await db.all('projects')).length,1);
 });
