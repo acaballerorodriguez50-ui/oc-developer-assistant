@@ -46,6 +46,19 @@ const KIND={dev:'normal',stable:'estable',restore:'punto de restauración'};
 const same=n=>n.normalize('NFC').toLowerCase();
 // ---- Navegación: «Mis proyectos» ⇄ «Trabajo del proyecto». pid = proyecto abierto (null en «Mis proyectos») ----
 const show=v=>{$('home').hidden=v!=='home';$('work').hidden=v!=='work';scrollTo(0,0)};
+const setZone=zone=>{
+ if(pid)return;
+ const dev=zone==='development';
+ $('developmentZone').hidden=!dev;$('controlZone').hidden=dev;
+ $('navDevelopment').classList.toggle('active',dev);$('navControl').classList.toggle('active',!dev);
+ $('navDevelopment').setAttribute('aria-current',dev?'page':'false');
+ $('navControl').setAttribute('aria-current',dev?'false':'page');
+ if(!dev)status();
+ scrollTo(0,0);
+};
+$('navDevelopment').onclick=()=>{if(pid)return;setZone('development')};
+$('navControl').onclick=()=>{if(pid)return;setZone('control')};
+
 const refresh=()=>pid?renderWork():renderHome();
 async function renderHome(newId){const my=++seq,ss=await V.summaries(),items=[];if(my!==seq)return;
  if(!ss.length){const d=D('div','card');d.append(D('h2','','Todavía no tienes ningún proyecto'),D('p','dato mut','Pulsa «Crear proyecto» para empezar. Después podrás añadir sus archivos y guardar versiones.'));items.push(d)}
@@ -62,7 +75,7 @@ async function openProject(id,fromPop){if(busy)return out('Espera un momento: ha
  busy=true;try{pid=id;++seq;out('');clearPatchReview();$('fileBrowser').hidden=true;$('fileList').replaceChildren();$('fileContent').textContent='Selecciona un archivo para consultarlo.';$('analysis').hidden=true;$('analysisOut').textContent='';$('patchFind').value='';$('patchReplace').value='';for(const e of['wname','wsum','wsum2','bk','ls'])$(e).replaceChildren(); // nada del proyecto anterior queda a la vista
   if(!fromPop)history.pushState({v:'work',id},'');show('work');await renderWork()
  }finally{busy=false}}
-async function goHome(){if(busy)return out('Espera un momento: hay otra operación en curso.');pid=null;++seq;out('');show('home');await renderHome();await status()}
+async function goHome(){if(busy)return out('Espera un momento: hay otra operación en curso.');pid=null;++seq;out('');show('home');setZone('development');await renderHome();await status()}
 $('back').onclick=safe(()=>{if(history.state&&history.state.v==='work')history.back();else return goHome()});
 addEventListener('popstate',e=>safe(async()=>{const s=e.state;if(busy){history.pushState({v:'work',id:pid},'');return out('Espera un momento: hay otra operación en curso.')}
  if(s&&s.v==='work'&&s.id)await openProject(s.id,true);else await goHome()})());
