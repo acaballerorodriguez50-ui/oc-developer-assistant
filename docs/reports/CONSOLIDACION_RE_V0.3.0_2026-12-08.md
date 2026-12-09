@@ -119,3 +119,30 @@ Por tanto, no se declara iniciada una misión de implementación. La primera mis
 6. Solo después decidir qué mejoras merecen formar parte de RE v0.3.1.
 
 **Conclusión:** RE v0.3.0 tiene una referencia de trabajo identificada y una suite automatizada actual de 111/111 en CI. Eso permite comenzar un programa de evaluación real, pero no equivale a declarar estabilidad física, capacidad general de programación ni autonomía.
+
+---
+
+## Addendum de consolidación — 9 de diciembre de 2026
+
+### Referencia vigente
+La base 84b5d8f9f4d4120380161ec98c897fca1fbc56d3 fue la referencia inicial de evaluación. La candidata física final es 37a7bd200bdb043099b8d9a687a8e2a877bdbbd2, rama work/re-v0.3.0-idb-atomicity-contract. PR #2 está abierto en borrador contra main y no ha sido fusionado.
+
+### Evidencia posterior
+- CI #545 (run 48206948908): 111/111 automatizadas.
+- CI de PR #2, run 48216243974 (#546): job validate success.
+- Android: 111 superadas, 0 fallidas, 1 aviso, 0 no comprobadas.
+- Service Worker r53 y 16 recursos; persistencia tras reinicio de sesión.
+- Apertura en frío offline confirmada en el dispositivo.
+- Learning Engine conserva la experiencia tras cerrar/reabrir.
+- ZIP físico descargado verificado contra versión #7 y recuperado como versión #8.
+
+El aviso fue una base temporal que se dejó intacta para no interferir con otra pestaña o prueba. No se debe borrar manualmente sin identificar su propietario.
+
+### Límites no demostrados
+No se ha probado concurrencia real entre dos pestañas, almacenamiento físicamente lleno, apagado real durante escritura ni rendimiento con proyectos grandes en el Galaxy A05. La revisión de transacciones fue dirigida y no exhaustiva. Sincronización remota/Git y autonomía general no están implementadas.
+
+### Diferencia con main
+GitHub informa 606 commits en el historial desde la base main y 78 archivos modificados. Los 606 corresponden a commits del historial, no a archivos. El diff amplio es coherente con el salto de v0.2.1 a v0.3.0, pero requiere revisión final de alcance antes de integrar. main continúa en 714d7e86cd3649cd16c2cab37e5fe1254dfa934f.
+
+### Dictamen
+La evidencia actual respalda que la candidata está apta para revisión final de integración, con limitaciones documentadas. No se declara estable, no se autoriza merge ni publicación. El documento maestro de RE se actualizará después de una integración real y autorizada en main.
