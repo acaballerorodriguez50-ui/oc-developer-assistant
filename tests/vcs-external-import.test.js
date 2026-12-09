@@ -50,6 +50,29 @@ test('registra como interrumpida una importación sin proyecto confirmado',async
  assert.equal(await recover(),1);assert.equal((await db.get('meta',op.k)).st,'interrupted');
 });
 
+test('la creación del proyecto cierra el intento vigente en la misma transacción',async()=>{
+ const op=await beginGitHubImport({owner:source.owner,repo:source.repo,requestedRef:source.requestedRef});
+ const tracked=await updateGitHubImport(op,{commitSha:source.commitSha,treeSha:source.treeSha});
+ await importExternalProject('sample project',{'README.md':new TextEncoder().encode('hello'),'src/main.js':new TextEncoder().encode('ok=true;')},{...source,idempotencyKey:op.idempotencyKey},op.projectId,tracked);
+ const saved=await db.get('meta',op.k);
+ assert.equal(saved.st,'done');
+ assert.equal(saved.attemptId,op.attemptId);
+ const duplicate=await beginGitHubImport({owner:source.owner,repo:source.repo,requestedRef:source.requestedRef});
+ assert.equal(duplicate.alreadyDone,true);
+ assert.equal((await db.all('projects')).length,1);
+});
+
+test('un intento sustituido no puede guardar proyecto, versión ni blobs',async()=>{
+ const op=await beginGitHubImport({owner:source.owner,repo:source.repo,requestedRef:source.requestedRef});
+ const replacement={...op,attemptId:crypto.randomUUID(),boot:'replacement-tab'};
+ await db.tx(['meta'],o=>o.meta.put(replacement));
+ await assert.rejects(importExternalProject('sample project',{'README.md':new TextEncoder().encode('hello')},{...source,idempotencyKey:op.idempotencyKey},op.projectId,op),/perdió su turno/);
+ assert.equal((await db.all('projects')).length,0);
+ assert.equal((await db.all('snaps')).length,0);
+ assert.equal((await db.all('blobs')).length,0);
+ assert.equal((await db.get('meta',op.k)).attemptId,replacement.attemptId);
+});
+
 test('rechaza rutas peligrosas antes de crear registros',async()=>{
  await assert.rejects(importExternalProject('sample-owner/sample-project',{
   '../outside.txt':new TextEncoder().encode('bad')
