@@ -35,7 +35,7 @@ test('la pantalla de proyectos usa tarjetas horizontales compactas y mantiene id
  assert.match(html,/id="cards"/);
  assert.match(html,/raptor-predator-core\.svg/);
  assert.match(css,/#cards\{display:flex/);
- assert.match(css,/#cards>\\.project-card,#cards>\\.card\\{flex:0 0/);
+ assert.ok(css.includes('#cards>.project-card,#cards>.card{flex:0 0'));
  assert.match(css,/\.command-hero\{min-height:104px/);
  assert.match(html,/<svg viewBox="0 0 24 24" aria-hidden="true">/);
 });
