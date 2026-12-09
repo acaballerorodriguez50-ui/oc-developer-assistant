@@ -409,13 +409,13 @@ La revisión del código permite distinguir dos dimensiones que no deben confund
 
 **Estado de rama y alcance**
 - Rama: `work/v0.3.1-baseline-certification`.
-- HEAD revisado: `c412b63a3420c39844afd5912e6a2809e548e099`.
+- HEAD revisado: `2465c77d40f73e6e33de9cd689df9e9cb622a40b`.
 - Base `main`: `8d0a6a6057d690498b1cad0e205d2169e9b5d192`.
-- Comparación actual: rama 2 commits por delante, 0 por detrás; un único archivo modificado: esta matriz, con 57 líneas añadidas. No hay cambios de código funcional.
+- Comparación actual: rama 3 commits por delante, 0 por detrás; un único archivo modificado: esta matriz, con 90 líneas añadidas. No hay cambios de código funcional.
 - `main` permanece intacta.
 
 **CI del HEAD actual**
-- GitHub Actions run #564, run ID `48330934173`, sobre `c412b63a3420c39844afd5912e6a2809e548e099`.
+- GitHub Actions run #565, run ID `48331843451`, sobre `2465c77d40f73e6e33de9cd689df9e9cb622a40b`.
 - Job `validate`: completado correctamente.
 - Comprobación de sintaxis JavaScript: superada.
 - Suite automatizada: **111 pasadas, 0 fallidas, 0 omitidas**.
