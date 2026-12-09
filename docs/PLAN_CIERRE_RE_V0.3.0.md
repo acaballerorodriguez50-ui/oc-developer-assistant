@@ -177,3 +177,30 @@ Los 606 son commits del historial, no 606 archivos ni 606 cambios funcionales in
 La candidata dispone de evidencia automatizada y física sustancial, incluida apertura offline y ciclo ZIP físico. No se han demostrado defectos críticos en las pruebas comunicadas. Permanecen escenarios extremos y concurrencia entre pestañas sin probar.
 
 **Estado recomendado: apta para revisión final de integración, condicionada a reconciliar el diff amplio y mantener explícitas las limitaciones. No es todavía una declaración de versión estable.** PR #2 permanece en borrador. No fusionar, publicar ni modificar main sin autorización expresa posterior.
+
+
+---
+
+## Addendum de sincronización final — 9 dic 2026
+
+Este addendum prevalece sobre cifras anteriores de CI y comparación que permanezcan en el historial del documento.
+
+### Referencias y CI vigentes
+- Código funcional probado físicamente: commit `37a7bd200bdb043099b8d9a687a8e2a877bdbbd2`.
+- Último head documental del PR #2: `b176ca7ad6a52e7ac3441c2a158133a98467f2a2`.
+- CI del PR en el head documental: run #551 (`48216454116`), job de validación completado con éxito. No se atribuye un conteo de pruebas a este run porque el registro consultado confirma el estado del job, no el detalle numérico.
+- La ejecución automatizada anterior #545 sí registró 111 pruebas superadas, 0 fallidas y 0 omitidas. Este dato pertenece a esa ejecución concreta y no debe confundirse con el autodiagnóstico Android.
+- La actualización de `37a7bd2` a `b176ca7` añadió únicamente tres commits documentales; no modificó código funcional.
+
+### Comparación con main
+La comparación vigente utiliza como base `714d7e86cd3649cd16c2cab37e5fe1254dfa934f` y reporta 609 commits de historial y 78 archivos modificados. Los 609 son commits acumulados, no archivos ni cambios funcionales independientes. La diferencia de 606 a 609 se debe a tres commits documentales posteriores.
+
+Desglose de los 78 archivos: 43 documentos, 13 archivos de pruebas, 21 archivos de código/configuración y un ZIP de apoyo. El diff es amplio y representa la evolución acumulada de v0.2.1 a v0.3.0; el número por sí solo no demuestra un defecto. La revisión realizada fue dirigida a los módulos principales y no equivale a una auditoría exhaustiva línea por línea de los 78 archivos.
+
+### Resultado de la prueba física de dos pestañas
+En el proyecto temporal «Prueba A», ambas pestañas partieron de la versión #1. Después de dos operaciones de añadido, el historial mostró las versiones #2 y #3, y la última versión contenía los tres archivos `955t.jpg`, `951t.jpg` y `952t.jpg`. La segunda pestaña mostró también ese mismo historial y contenido.
+
+**Clasificación: parcialmente superada.** Se comprobó convergencia visible del estado y conservación de ambos archivos entre pestañas. No se registró qué pestaña creó cada versión, no se conservó el mensaje de confirmación de la segunda operación y no se observó un rechazo por conflicto. Por tanto, esta prueba no demuestra por sí sola la detección de una carrera ni la protección CAS bajo escrituras realmente solapadas.
+
+### Dictamen sincronizado
+La candidata sigue siendo apta condicionalmente para una decisión de integración, con las limitaciones anteriores explícitas. El PR #2 permanece abierto en borrador. No se fusionó, publicó ni declaró estable v0.3.0. `main` permanece intacta.
