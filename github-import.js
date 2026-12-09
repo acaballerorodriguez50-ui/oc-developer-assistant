@@ -42,7 +42,6 @@ async function rawRequest(url,fetchImpl,maxBytes,signal){
   // la representación codificada. El límite se aplica a los bytes reales del flujo
   // decodificado y después se comprueban el tamaño esperado por Git y su SHA-1.
  }
- }
  const reader=response.body?.getReader?.();
  if(!reader)throw new Error('El navegador no permite limitar la descarga por bloques. No se importó nada.');
  const cancelOnAbort=()=>{reader.cancel().catch(()=>{})};
