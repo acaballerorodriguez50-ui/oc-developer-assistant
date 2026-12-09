@@ -66,7 +66,7 @@ test('un intento sustituido no puede guardar proyecto, versión ni blobs',async(
  const op=await beginGitHubImport({owner:source.owner,repo:source.repo,requestedRef:source.requestedRef});
  const replacement={...op,attemptId:crypto.randomUUID(),boot:'replacement-tab'};
  await db.tx(['meta'],o=>o.meta.put(replacement));
- await assert.rejects(importExternalProject('sample project',{'README.md':new TextEncoder().encode('hello')},{...source,idempotencyKey:op.idempotencyKey},op.projectId,op),/perdió su turno/);
+ await assert.rejects(importExternalProject('sample project',{'README.md':new TextEncoder().encode('hello'),'src/main.js':new TextEncoder().encode('ok=true;')},{...source,idempotencyKey:op.idempotencyKey},op.projectId,op),/perdió su turno/);
  assert.equal((await db.all('projects')).length,0);
  assert.equal((await db.all('snaps')).length,0);
  assert.equal((await db.all('blobs')).length,0);
