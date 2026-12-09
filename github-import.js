@@ -1,6 +1,6 @@
 // ARP-2: importa un repositorio público completo y fijado a un commit, sin credenciales ni escritura remota.
 import {checkPath,checkCollisions,LIM} from './zip.js';
-import {importExternalProject,beginGitHubImport,updateGitHubImport,finishGitHubImport} from './vcs.js';
+import {importExternalProject,beginGitHubImport,updateGitHubImport,heartbeatGitHubImport,finishGitHubImport} from './vcs.js';
 
 const API='https://api.github.com';
 export const GITHUB_IMPORT_LIMITS=Object.freeze({
@@ -38,10 +38,10 @@ async function rawRequest(url,fetchImpl,maxBytes,signal){
    try{await response.body?.cancel?.()}catch{}
    throw new Error('GitHub informó un Content-Length no válido. No se importó nada.');
   }
-  if(Number(value)>maxBytes){
-   try{await response.body?.cancel?.()}catch{}
-   throw new Error('La descarga supera el límite permitido antes de leer el archivo.');
-  }
+  // Fetch puede descomprimir gzip/br automáticamente, mientras Content-Length describe
+  // la representación codificada. El límite se aplica a los bytes reales del flujo
+  // decodificado y después se comprueban el tamaño esperado por Git y su SHA-1.
+ }
  }
  const reader=response.body?.getReader?.();
  if(!reader)throw new Error('El navegador no permite limitar la descarga por bloques. No se importó nada.');
@@ -141,12 +141,15 @@ export async function fetchGitHubProject({owner,repo,ref='main',fetchImpl=global
 }
 
 export async function importGitHubProject(options={}){
- const operation=await beginGitHubImport({owner:options.owner,repo:options.repo,requestedRef:options.ref||'main'});let tracked=operation;
+ const operation=await beginGitHubImport({owner:options.owner,repo:options.repo,requestedRef:options.ref||'main'});
+ if(operation.alreadyDone)throw new Error('Este repositorio y referencia ya se importaron. Abre el proyecto existente; no se creó un duplicado. Identificador: '+operation.projectId);
+ let tracked=operation;
+ const heartbeat=setInterval(()=>{heartbeatGitHubImport(tracked).catch(()=>{})},15000);
  try{
   const remote=await fetchGitHubProject(options);
   tracked=await updateGitHubImport(operation,{commitSha:remote.commitSha,treeSha:remote.treeSha});
   const name=(remote.owner+'/'+remote.repo).slice(0,60);
-  const result=await importExternalProject(name,remote.files,{type:'github',owner:remote.owner,repo:remote.repo,requestedRef:remote.requestedRef,commitSha:remote.commitSha,treeSha:remote.treeSha,importedAt:remote.importedAt,fileCount:remote.fileCount,totalBytes:remote.totalBytes},operation.projectId);
+  const result=await importExternalProject(name,remote.files,{type:'github',owner:remote.owner,repo:remote.repo,requestedRef:remote.requestedRef,commitSha:remote.commitSha,treeSha:remote.treeSha,idempotencyKey:operation.idempotencyKey,importedAt:remote.importedAt,fileCount:remote.fileCount,totalBytes:remote.totalBytes},operation.projectId);
   let trackingWarning=null;
   try{await finishGitHubImport(tracked,'done',{completedAt:Date.now()})}
   catch(error){trackingWarning=String(error?.message||error).slice(0,160)}
@@ -154,5 +157,5 @@ export async function importGitHubProject(options={}){
  }catch(error){
   await finishGitHubImport(tracked,'failed',{failedAt:Date.now(),err:String(error?.message||error).slice(0,200)}).catch(()=>{});
   throw error;
- }
+ }finally{clearInterval(heartbeat)}
 }
