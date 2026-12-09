@@ -51,3 +51,27 @@ body{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
 .tool-intro-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
 .tool-intro-actions button{min-height:48px}
 @media(max-width:360px){.tool-intro-actions{grid-template-columns:1fr}}
+
+
+/* Ajuste compacto Predator Core: conserva emblema, paleta y lenguaje visual aprobado. */
+.command-hero{min-height:104px;margin:4px 0 13px;padding:14px 15px;border-radius:13px}
+.command-kicker{margin-bottom:5px;font-size:9px;letter-spacing:.16em}
+.command-copy h2{font-size:clamp(22px,5.5vw,30px);margin-bottom:4px}
+.command-copy>p:last-child{font-size:12px;line-height:1.35}
+.command-hero>img{width:clamp(48px,13vw,76px)}
+#developmentZone>h2{margin:8px 0 3px;font-size:19px}
+#developmentZone>.hint{font-size:12px;margin-bottom:8px}
+#cards{display:flex;gap:10px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;padding:3px 2px 12px;margin:0 -2px 5px;scrollbar-width:thin;scrollbar-color:var(--raptor-red) transparent}
+#cards>.project-card,#cards>.card{flex:0 0 min(84%,340px);min-width:0;margin:0;scroll-snap-align:start;padding:13px;border-radius:13px}
+.project-card h2{font-size:16px;margin-bottom:5px}
+.project-card .dato{font-size:12px;line-height:1.35}
+.project-card .dato.mut{font-size:11px}
+.project-card button.big{min-height:44px;font-size:14px;margin-top:8px}
+#newBtn{min-height:46px;font-size:14px;margin-top:3px}
+#developmentZone>.hint{line-height:1.35}
+.nav-item{gap:8px;min-height:48px}
+.nav-item svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+.nav-item.active svg{color:var(--raptor-cyan)}
+@media(max-width:380px){.command-hero{min-height:92px;padding:12px}.command-hero>img{width:48px}#cards>.project-card,#cards>.card{flex-basis:88%}}
+@media(prefers-reduced-motion:no-preference){#cards>.project-card{transition:border-color .16s ease,transform .16s ease}#cards>.project-card:active{transform:scale(.99)}}
+@media(prefers-reduced-motion:reduce){#cards{scroll-behavior:auto}#cards>.project-card{transition:none}}
