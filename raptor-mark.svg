@@ -1,9 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Raptor Engine">
-  <path d="M104 20h304l84 84v304l-84 84H104l-84-84V104z" fill="#090b0d" stroke="#e33442" stroke-width="16" stroke-linejoin="bevel"/>
-  <path d="M145 385V127h164c81 0 124 39 124 105 0 53-28 88-80 103l83 50h-99l-69-46h-37v46z" fill="#e33442"/>
-  <path d="M231 201v69h72c31 0 46-12 46-35s-15-34-46-34z" fill="#090b0d"/>
-  <path d="M251 306l-43 54h-63l38-54z" fill="#e33442"/>
-  <path d="M300 302l55 83h-69l-42-58z" fill="#e33442"/>
-  <path d="M278 224h47l-27 18h-20z" fill="#36d6b0"/>
-  <path d="M94 256h34M384 256h34" stroke="#36d6b0" stroke-width="8" stroke-linecap="square"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Raptor Engine Predator Core">
+ <defs><linearGradient id="r" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff5964"/><stop offset="1" stop-color="#c91f32"/></linearGradient></defs>
+ <path fill="#090b0d" d="M92 20h328l72 72v328l-72 72H92l-72-72V92z"/>
+ <path fill="none" stroke="#e33442" stroke-width="14" d="M92 20h328l72 72v328l-72 72H92l-72-72V92z"/>
+ <path fill="url(#r)" d="M132 106h183c87 0 139 46 139 121 0 57-30 96-85 114l92 65H351l-83-57h-44v57h-92z"/>
+ <path fill="#090b0d" d="M224 190v82h80c34 0 52-14 52-42 0-27-18-40-52-40z"/>
+ <path fill="#36d6b0" d="M238 221h72l-39 20h-33z"/>
+ <path fill="#e33442" d="M120 378l67-75h56l-63 75zM282 303h54l70 103h-71z"/>
+ <path fill="none" stroke="#36d6b0" stroke-width="9" stroke-linecap="square" d="M54 256h38m328 0h38"/>
 </svg>
