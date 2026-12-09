@@ -8,7 +8,7 @@ const base='https://api.github.com/repos/'+owner+'/'+repo;
 const bytes=value=>new TextEncoder().encode(value);
 const gitSha=value=>createHash('sha1').update(Buffer.concat([Buffer.from('blob '+Buffer.byteLength(value)+'\0'),Buffer.from(value)])).digest('hex');
 const response=(data,{status=200}={})=>({ok:status>=200&&status<300,status,json:async()=>data,arrayBuffer:async()=>Buffer.from(data).buffer});
-const rawResponse=value=>({ok:true,status:200,arrayBuffer:async()=>{const b=Buffer.from(value);return b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)}});
+const rawResponse=value=>({ok:true,status:200,headers:new Headers(),body:new ReadableStream({start(controller){controller.enqueue(new Uint8Array(Buffer.from(value)));controller.close()}})});
 const entry=(path,value,mode='100644')=>({path,type:'blob',mode,size:bytes(value).length,sha:gitSha(value)});
 const makeFetch=(files,{truncated=false,extra=[]}={})=>{
  const calls=[];
@@ -70,7 +70,17 @@ test('rechaza un blob cuya huella no coincide',async()=>{
   if(url.startsWith('https://raw.githubusercontent.com/'))return rawResponse('manipulado');
   return fetchImpl(url,options);
  };
- await assert.rejects(fetchGitHubProject({owner,repo,fetchImpl:bad}),/tamaño recibido|huella Git no coincide/);
+ await assert.rejects(fetchGitHubProject({owner,repo,fetchImpl:bad}),/descarga supera el límite|tamaño recibido|huella Git no coincide/);
+});
+
+
+test('detiene una descarga que supera el tamaño anunciado sin almacenar el resto',async()=>{
+ const {fetchImpl}=makeFetch([{path:'small.txt',content:'abc'}]);
+ const oversized=async(url,options)=>{
+  if(url.startsWith('https://raw.githubusercontent.com/'))return rawResponse('contenido-mucho-mayor');
+  return fetchImpl(url,options);
+ };
+ await assert.rejects(fetchGitHubProject({owner,repo,fetchImpl:oversized}),/descarga supera el límite permitido/);
 });
 
 test('rechaza referencias inválidas y repositorios vacíos',async()=>{
