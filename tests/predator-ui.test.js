@@ -26,6 +26,16 @@ test('favicon y manifiesto usan el mismo emblema Raptor',()=>{
  assert.ok(manifest.icons.some(x=>x.src==='raptor-maskable.svg'&&x.purpose==='maskable'));
 });
 test('la caché incluye los recursos visuales y la nueva bienvenida',()=>{
- assert.ok(sw.includes("C=PFX+VER+'-r60'"));
+ assert.ok(sw.includes("C=PFX+VER+'-r61'"));
  for(const file of ['welcome.js','raptor-predator-core.svg','raptor-maskable.svg','raptor-predator-core-192.png','raptor-predator-core-512.png','raptor-predator-core.css'])assert.ok(sw.includes("'"+file+"'"),file);
+});
+
+
+test('la pantalla de proyectos usa tarjetas horizontales compactas y mantiene identidad Predator Core',()=>{
+ assert.match(html,/id="cards"/);
+ assert.match(html,/raptor-predator-core\.svg/);
+ assert.match(css,/#cards\{display:flex/);
+ assert.match(css,/\.project-card\{flex:0 0/);
+ assert.match(css,/\.command-hero\{min-height:104px/);
+ assert.match(html,/<svg viewBox="0 0 24 24" aria-hidden="true">/);
 });
