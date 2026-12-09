@@ -57,11 +57,11 @@ async function dispatch(h,name,event={}) {
 test('una instalación fallida elimina una caché nueva incompleta',async()=>{
   const h=harness({failPath:'/app/manifest.json'});
   await assert.rejects(dispatch(h,'install'),/simulated cache installation failure/);
-  assert.equal(h.store.has('oc-dev-0.3.0-r56'),false);
+  assert.equal(h.store.has('oc-dev-0.3.0-r57'),false);
 });
 
 test('una instalación fallida no elimina una caché que ya existía',async()=>{
-  const name='oc-dev-0.3.0-r56';
+  const name='oc-dev-0.3.0-r57';
   const previous='https://raptor.test/app/previous-index.html';
   const h=harness({existing:{[name]:[previous]},failPath:'/app/manifest.json'});
   await assert.rejects(dispatch(h,'install'),/simulated cache installation failure/);
@@ -70,7 +70,7 @@ test('una instalación fallida no elimina una caché que ya existía',async()=>{
 });
 
 test('la activación conserva su caché, limpia cachés antiguas propias y respeta otro ámbito',async()=>{
-  const current='oc-dev-0.3.0-r56';
+  const current='oc-dev-0.3.0-r57';
   const h=harness({existing:{
     [current]:['https://raptor.test/app/index.html'],
     'oc-dev-0.3.0-r52':['https://raptor.test/app/selftest.js'],
@@ -103,13 +103,28 @@ test('INFO anuncia r56, incluye security.js y SKIP_WAITING solicita activar la a
   const h=harness();
   let info;
   h.listeners.get('message')({data:{type:'INFO'},ports:[{postMessage(value){info=value}}]});
-  assert.equal(info.cache,'oc-dev-0.3.0-r56');
+  assert.equal(info.cache,'oc-dev-0.3.0-r57');
   assert.equal(info.ver,'0.3.0');
   assert.ok(info.files.includes('index.html'));
   assert.ok(info.files.includes('selftest.js'));
   assert.ok(info.files.includes('security.js'));
   h.listeners.get('message')({data:{type:'SKIP_WAITING'}});
   assert.equal(h.skipped,true);
+});
+
+
+test('CHECK_CACHE lee los recursos almacenados y devuelve un resumen verificable',async()=>{
+  const h=harness();
+  await dispatch(h,'install');
+  let result;
+  await dispatch(h,'message',{data:{type:'CHECK_CACHE'},ports:[{postMessage(value){result=value}}]});
+  assert.equal(result.type,'CACHE_CHECK_RESULT');
+  assert.equal(result.cache,'oc-dev-0.3.0-r57');
+  assert.equal(result.total,17);
+  assert.equal(result.found,17);
+  assert.deepEqual(result.missing,[]);
+  assert.deepEqual(result.unreadable,[]);
+  assert.ok(result.entries.every(x=>x.bytes>0));
 });
 
 test('la primera toma de control no se confunde con una actualización',()=>{
@@ -175,7 +190,7 @@ function registrationHarness({waiting=null,installing=null,controller=true}={}) 
     V:{log(){}}
   };
   const start=appSource.indexOf("if('serviceWorker'in navigator){");
-  const end=appSource.indexOf('\nV.recover()',start);
+  const end=appSource.indexOf('\n(async()=>{',start);
   assert.ok(start>=0&&end>start,'no se encontró el bloque real de registro del Service Worker');
   runInNewContext(appSource.slice(start,end),context);
   return {
