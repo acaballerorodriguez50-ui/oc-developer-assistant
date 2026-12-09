@@ -42,3 +42,12 @@ header h1::before{background-image:url("raptor-predator-core.svg")}
 .nav-item:focus-visible{outline:3px solid var(--raptor-cyan);outline-offset:2px}
 body{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
 @media(prefers-reduced-motion:reduce){.nav-item{transition:none}}
+
+
+/* Confirmación previa de herramientas de Control. */
+.tool-intro{margin:16px 0;padding:16px;border:1px solid var(--raptor-line);border-left:3px solid var(--raptor-cyan);border-radius:12px;background:var(--raptor-panel)}
+.tool-intro h3{margin:0 0 9px;color:var(--raptor-text)}
+.tool-intro p{line-height:1.5}
+.tool-intro-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.tool-intro-actions button{min-height:48px}
+@media(max-width:360px){.tool-intro-actions{grid-template-columns:1fr}}
