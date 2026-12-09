@@ -121,7 +121,18 @@ export async function run(opts={}){const r=[],add=(n,s,d='')=>r.push([n,s,d]);
    return l.length===n0+1&&last.kind==='restore'&&j?.checkpointId===last.id&&j?.checkpointN===last.n&&msg.includes('estado anterior quedó protegido en la versión #'+last.n)&&await V.th(last.tree)===await V.th(before.tree)&&Object.keys(saved).sort().join('|')===Object.keys(before.tree).sort().join('|')});
   await T('Recuperación de operación interrumpida',async()=>{await db.tx(['meta'],o=>o.meta.put({k:'jx',op:'restore',pid:P,sid:a.id,st:'start'}));return(await V.recover())===1&&(await V.recover())===0});
   await T('Recuperación: no marca como interrumpida una operación reciente de otra pestaña',async()=>{await db.tx(['meta'],o=>o.meta.put({k:'jy',op:'restore',pid:P,sid:a.id,st:'start',t:Date.now(),boot:'otra-pestana'}));const n=await V.recover(),j=await db.get('meta','jy');await db.tx(['meta'],o=>o.meta.put({...j,st:'done'}));return n===0&&j.st==='start'});
-  await X('Transacción que se cierra antes de terminar: error visible (no un resultado vacío)',()=>db.tx(['meta'],async o=>{await o.meta.put({k:'tx1',v:1});await sleep(30);await o.meta.put({k:'tx2',v:1})}),x=>x instanceof Error&&/transacción se cerró antes de terminar|TransactionInactiveError/i.test(x.message));
+  // Atomicidad real: si una petición falla mientras la transacción sigue activa, ninguna escritura debe persistir.
+  const atomicKey='tx-atomic-'+crypto.randomUUID();
+  await X('Atomicidad IndexedDB: una escritura duplicada aborta la transacción',()=>db.tx(['meta'],async o=>{await o.meta.put({k:atomicKey,v:1});await o.meta.add({k:atomicKey,v:2})}),x=>x?.name==='ConstraintError');
+  await T('Atomicidad IndexedDB: rollback completo tras ConstraintError',async()=>!(await db.get('meta',atomicKey)));
+
+  // Cierre prematuro: la primera escritura puede confirmarse antes de que el callback termine.
+  // El contrato es informar del cierre; no prometer rollback de una transacción ya confirmada.
+  const earlyKey='tx-early-'+crypto.randomUUID(),lateKey='tx-late-'+crypto.randomUUID();let lateAttempted=false,earlyError=null;
+  try{await db.tx(['meta'],async o=>{await o.meta.put({k:earlyKey,v:1});await sleep(30);lateAttempted=true;await o.meta.put({k:lateKey,v:1})})}catch(x){earlyError=x}
+  await sleep(40); // permite que el callback intente la segunda escritura y su rechazo sea gestionado
+  const earlyValue=await db.get('meta',earlyKey),lateValue=await db.get('meta',lateKey);
+  await T('Cierre prematuro IndexedDB: error visible y resultado parcial documentado',()=>lateAttempted&&earlyError instanceof Error&&/transacción se cerró antes de terminar|TransactionInactiveError/i.test(earlyError.message)&&earlyValue?.v===1&&!lateValue);
   await T('Borrado de bases protegido: solo se eliminan bases temporales',async()=>{const keep=db.dbName();let th=false;try{await db.dropTemp('oc-assistant')}catch(x){th=/rechazado/.test(x.message)}return th&&db.dbName()===keep});
   await T('Migración v1→v3 conserva proyectos, versiones y contenido',async()=>{const mn=db.TEMP+'mig-'+Date.now(),h=await V.sha(e.encode('viejo'));
    await new Promise((res,rej)=>{const q=indexedDB.open(mn,1);q.onupgradeneeded=()=>{const d=q.result;d.createObjectStore('projects',{keyPath:'id'});d.createObjectStore('snaps',{keyPath:'id'}).createIndex('p','pid');d.createObjectStore('blobs');d.createObjectStore('log',{autoIncrement:true})};
