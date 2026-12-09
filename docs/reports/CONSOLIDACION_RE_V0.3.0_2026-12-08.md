@@ -146,3 +146,24 @@ GitHub informa 606 commits en el historial desde la base main y 78 archivos modi
 
 ### Dictamen
 La evidencia actual respalda que la candidata está apta para revisión final de integración, con limitaciones documentadas. No se declara estable, no se autoriza merge ni publicación. El documento maestro de RE se actualizará después de una integración real y autorizada en main.
+
+
+---
+
+## Addendum de reconciliación final — 9 dic 2026
+
+### Referencias vigentes
+- Código funcional probado: `37a7bd200bdb043099b8d9a687a8e2a877bdbbd2`.
+- Head documental actual del PR #2: `b176ca7ad6a52e7ac3441c2a158133a98467f2a2`.
+- Entre ambas referencias hay tres commits documentales; no hubo cambios funcionales.
+- CI del PR en el head documental: run #551 (`48216454116`), validación completada con éxito. El resultado numérico 111/111 pertenece a la ejecución automatizada #545 anterior, no debe asignarse al run #551 sin evidencia de su log.
+- Autodiagnóstico Android: 111 superadas, 0 fallidas, 1 aviso, 0 no comprobadas. Es una medición separada de CI.
+
+### Comparación
+La comparación vigente con `main` (`714d7e86cd3649cd16c2cab37e5fe1254dfa934f`) informa 609 commits de historial y 78 archivos cambiados. Desglose: 43 documentos, 13 pruebas, 21 archivos de código/configuración y un ZIP de apoyo. Los 609 commits no equivalen a archivos ni a cambios funcionales independientes. La revisión de código realizada fue dirigida y no exhaustiva línea por línea.
+
+### Prueba física de dos pestañas
+En «Prueba A», ambas pestañas partieron de #1. Tras dos operaciones de añadido, el historial mostró #2 y #3; la última versión contenía `955t.jpg`, `951t.jpg` y `952t.jpg`, y la segunda pestaña mostró el mismo estado. Resultado: **parcialmente superada**. Se verificó conservación visible de los archivos entre pestañas, pero no se registró la autoría de cada guardado ni un rechazo por conflicto. No demuestra por sí sola protección frente a escrituras solapadas.
+
+### Estado de decisión
+El PR #2 continúa en borrador, sin merge. `main` no se modificó. v0.3.0 no se declara estable ni publicada. La integración requiere una autorización independiente y posterior.
