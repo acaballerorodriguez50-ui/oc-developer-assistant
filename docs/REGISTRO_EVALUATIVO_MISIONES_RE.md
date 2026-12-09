@@ -125,6 +125,19 @@ Estos estados describen una capacidad y un contexto concretos, no una puntuació
 - **Condición para reanudar:** disponer del repositorio/snapshot, seleccionar una tarea pequeña con resultado verificable y fijar criterios de aceptación.
 - **Regla:** no registrar como ejecución ningún diseño, código o prueba que todavía no se haya realizado.
 
+### RE-SPEC-01 — Evaluación de especificación compleja Aegis
+
+- **Estado:** análisis estático independiente completado; prueba de ejecución por RE no realizada.
+- **Entrada:** «INFORME MAESTRO DE TRASPASO TÉCNICO — Proyecto Aegis Assistant», versión 0.1, proporcionado por el director el 8 de diciembre de 2026.
+- **Referencia RE inspeccionada:** código base de evaluación `84b5d8f9f4d4120380161ec98c897fca1fbc56d3`; revisión de los archivos de aplicación, analizador, Patch, Learning Engine, VCS y ARP en la rama documental.
+- **Objetivo de evaluación:** determinar si RE puede transformar una especificación compleja en requisitos, arquitectura, riesgos, tareas y criterios de aceptación antes de programar.
+- **Hallazgo:** la aplicación actual no dispone de interfaz de misión en lenguaje natural, planificador de misiones ni motor de análisis semántico de requisitos. Sus capacidades actuales son inventario/gestión de proyectos, análisis heurístico de archivos, preparación manual de Patch, persistencia/versionado, Learning Engine gobernado y ARP experimental de solo lectura.
+- **Resultado:** la capacidad de completar autónomamente este encargo está **no implementada en la referencia inspeccionada**. Esto no es un fallo de ejecución de RE: la aplicación no ofrece el flujo necesario para ejecutar esta clase de misión.
+- **Autor del análisis:** ChatGPT, mediante inspección independiente del código y la especificación. No atribuir el informe a RE.
+- **Informe:** `docs/reports/RE_SPEC_01_EVALUACION_ESPECIFICACION_AEGIS_2026-12-08.md`.
+- **Recomendación:** conservar la especificación como benchmark de análisis de requisitos. No construir Aegis ni añadir módulos a RE solo para aparentar que supera la prueba. Definir una misión futura para desarrollar y medir incrementalmente la capacidad de análisis de requisitos.
+- **Límites:** no se creó ni modificó el repositorio Aegis; no se hizo investigación jurídica actual; no se implementó código funcional ni se ejecutó una misión autónoma de RE.
+
 ### RE-EXT-01 — Primera misión con un proyecto externo
 
 - **Estado:** pendiente de selección del proyecto y de la tarea; no iniciada.
@@ -139,5 +152,7 @@ Estos estados describen una capacidad y un contexto concretos, no una puntuació
 |---|---|---|---|---|
 | RE-00 | Revisión documental y CI realizada | No solicitada para esta consolidación | No solicitada para esta consolidación | Base identificada; auditorías independientes pendientes |
 | RE-AEGIS-01 | Pausada | Pendiente | Pendiente | No iniciada |
+| RE-SPEC-01 | Análisis ChatGPT completado; ejecución RE no realizada | No solicitada | No solicitada | Capacidad de misión no implementada en v0.3.0 |
+| RE-SPEC-01 | Análisis independiente realizado | No solicitada | No solicitada | Brecha de capacidad documentada |
 | RE-EXT-01 | Pendiente de proyecto externo | Pendiente | Pendiente | No iniciada |
 
