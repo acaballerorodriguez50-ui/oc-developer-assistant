@@ -100,16 +100,36 @@ $('newOk').onclick=guard(async()=>{const name=$('newName').value.trim();if(!name
  if((await V.summaries()).some(s=>same(s.name)===same(name)))return out(`Ya tienes un proyecto llamado «${name}». Elige otro nombre para no confundirlos.`);
  const p=await V.newProject(name);closeForm();await renderHome(p.id);await status();out(`✔ proyecto «${p.name}» creado. Toca «Abrir proyecto» en su tarjeta para añadir sus archivos.`)});
 
+function showImportProgress(title,detail,cancellable=true){
+ const panel=$('ghImportProgress');panel.hidden=false;
+ $('ghImportTitle').textContent=title;$('ghImportDetail').textContent=detail;
+ $('ghCancelTop').hidden=false;$('ghCancelTop').disabled=!cancellable;
+}
+function hideImportProgress(){$('ghImportProgress').hidden=true;$('ghCancelTop').hidden=true;$('ghCancelTop').disabled=false}
 $('ghOpen').onclick=guard(async()=>{
  const owner=$('ghOwner').value.trim(),repo=$('ghRepo').value.trim(),ref=$('ghRef').value.trim();
  if(!owner||!repo||!ref)return out('Completa el propietario, el repositorio y la referencia.');
- const proposedName=(owner+'/'+repo).slice(0,60);
- if((await V.summaries()).some(s=>same(s.name)===same(proposedName)))
-  return out('Ya existe un proyecto con el nombre «'+proposedName+'». No se importó nada para evitar confusiones.');
- $('ghOpen').disabled=true;$('ghCancel').hidden=false;$('ghCancel').disabled=false;
- importController=new AbortController();out('Consultando GitHub, descargando archivos y verificando sus huellas. Puedes cancelar mientras se descargan.');
+ const proposedName=(owner+'/'+repo).slice(0,60),controller=new AbortController();
+ importController=controller;$('ghOpen').disabled=true;
+ showImportProgress('Preparando importación','Comprobando tus proyectos y preparando la conexión con GitHub. Puedes cancelar ahora.',true);
+ $('ghImportProgress').scrollIntoView({block:'start'});
  try{
-  const result=await importGitHubProject({owner,repo,ref,signal:importController.signal,onPhase:phase=>{if(phase==='saving'){$('ghCancel').disabled=true;out('Archivos verificados. Guardando el proyecto en una operación atómica; ya no se puede cancelar en esta fase.');}}});
+  const summaries=await V.summaries();
+  if(controller.signal.aborted)throw new Error('Importación cancelada por el usuario.');
+  if(summaries.some(s=>same(s.name)===same(proposedName))){
+   out('Ya existe un proyecto con el nombre «'+proposedName+'». No se importó nada para evitar confusiones.');
+   return;
+  }
+  showImportProgress('Conectando con GitHub','Resolviendo la referencia y fijando el commit que se va a importar.',true);
+  out('Consultando GitHub. El progreso y el botón para cancelar permanecen visibles arriba.');
+  const result=await importGitHubProject({owner,repo,ref,signal:controller.signal,
+   onProgress:info=>{
+    if(info.phase==='resolving')showImportProgress('Consultando GitHub','Resolviendo la rama, etiqueta o commit solicitado.',true);
+    else if(info.phase==='tree')showImportProgress('Revisando el repositorio','Leyendo el inventario y comprobando los límites antes de descargar.',true);
+    else if(info.phase==='downloading')showImportProgress('Descargando y verificando archivos',info.total?('Archivos verificados: '+info.completed+' de '+info.total+'. La cancelación está disponible mientras se descargan.'): 'Preparando la descarga.',true);
+   },
+   onPhase:phase=>{if(phase==='saving')showImportProgress('Guardando copia segura','Todos los archivos ya fueron verificados. Se está guardando el proyecto en una operación atómica; no se puede cancelar durante esta fase.',false)}
+  });
   try{
    $('ghImportPanel').open=false;await renderHome(result.project.id);await status();
    out('✔ Proyecto importado como copia independiente: '+result.project.name+
@@ -125,12 +145,19 @@ $('ghOpen').onclick=guard(async()=>{
     '. Vuelve a «Mis proyectos» o recarga la aplicación; no repitas la importación.');
   }
  }catch(error){
-  if(importController?.signal.aborted||String(error?.message||'').includes('Importación cancelada')){out('Importación cancelada. No se creó ningún proyecto ni versión. Tus proyectos anteriores permanecen intactos.');await renderHome();}
-  else throw error;
- }finally{importController=null;$('ghCancel').hidden=true;$('ghCancel').disabled=false;$('ghOpen').disabled=false}
+  if(controller.signal.aborted||String(error?.message||'').includes('Importación cancelada')){
+   out('Importación cancelada. No se creó ningún proyecto ni versión. Tus proyectos anteriores permanecen intactos.');
+   await renderHome();
+  }else throw error;
+ }finally{importController=null;hideImportProgress();$('ghOpen').disabled=false}
 });
-$('ghCancel').onclick=()=>{if(!importController||importController.signal.aborted||$('ghCancel').disabled)return;importController.abort();$('ghCancel').disabled=true;out('Cancelación solicitada. Esperando a que se detengan las descargas…')};
-
+$('ghCancelTop').onclick=()=>{
+ if(!importController||importController.signal.aborted||$('ghCancelTop').disabled)return;
+ importController.abort();$('ghCancelTop').disabled=true;
+ $('ghImportTitle').textContent='Cancelación solicitada';
+ $('ghImportDetail').textContent='Esperando a que se detengan las descargas. No cierres la aplicación todavía.';
+ out('Cancelación solicitada. Esperando a que se detengan las descargas…')
+};
 $('msgX').onclick=()=>out('');
 $('pe').onclick=guard(async()=>{const r=await requestProtection();out(r.state==='yes'?'Listo: Chrome concedió la protección del almacenamiento.':r.state==='no'?'Chrome no concedió la protección. Instala la app desde el menú ⋮ y vuelve a intentarlo.':r.state==='unsupported'?'Este navegador no ofrece la protección de almacenamiento.':'No se pudo solicitar la protección: '+r.message);await status()});
 const need=x=>()=>pid?$(x).click():out('Abre primero un proyecto.');$('im').onclick=need('fi');$('iz').onclick=need('zi');$('vf').onclick=need('vi');
