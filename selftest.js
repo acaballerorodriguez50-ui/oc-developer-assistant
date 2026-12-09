@@ -4,6 +4,8 @@ import*as db from './db.js';import*as V from './vcs.js';import{zip,unzip,crc,che
 const e=new TextEncoder(),D=new TextDecoder(),F=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,e.encode(v)]));
 const BOOT=crypto.randomUUID(); // identifica esta carga de la app: una marca de persistencia solo vale si es de OTRA carga
 export const shouldCheckLegacyCaches=registration=>!registration?.waiting&&!registration?.installing;
+// Misma regla que ours() en sw.js: una caché vacía no demuestra propietario, así que no se considera propia.
+export const isOwnedLegacyCache=(requests,scope)=>requests.length>0&&requests.every(request=>{const u=new URL(request.url);return u.origin===scope.origin&&u.pathname.startsWith(scope.pathname)});
 export const NOT_CHECKED=['Escrituras simultáneas desde DOS pestañas (solo se probó dentro de una)','Almacenamiento lleno real (se simula un fallo de escritura)','Apagado del teléfono en mitad de una escritura (se prueba la lógica de recuperación)','Que el archivo ZIP descargado quedó realmente guardado: solo lo confirma "Verificar copia guardada"','Que los archivos en caché coincidan con los publicados en GitHub Pages (el autodiagnóstico solo comprueba que la caché está completa y es de esta versión)','Funcionamiento sin conexión real (activa el modo avión y reabre la app)','Sincronización remota y Git: no implementados'];
 export async function run(opts={}){const r=[],add=(n,s,d='')=>r.push([n,s,d]);
  // T: la función devuelve false/lanza → fallida; string → superada con detalle; {skip:motivo} → no comprobada.
@@ -73,7 +75,7 @@ export async function run(opts={}){const r=[],add=(n,s,d='')=>r.push([n,s,d]);
   for(const name of await caches.keys()){
    if(name===info.cache||!(name.startsWith('oc-dev-')||name==='oc-v1'||name==='oc-v2'))continue;
    const cache=await caches.open(name),requests=await cache.keys();
-   if(requests.every(request=>{const u=new URL(request.url);return u.origin===scope.origin&&u.pathname.startsWith(scope.pathname)}))old.push(name)
+   if(isOwnedLegacyCache(requests,scope))old.push(name)
   }
   return old.length?false:`sin cachés Raptor antiguas del ámbito; activa ${info.cache}`
  });

@@ -2,14 +2,14 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
 import test from 'node:test';
-import { shouldCheckLegacyCaches } from '../selftest.js';
+import { shouldCheckLegacyCaches, isOwnedLegacyCache } from '../selftest.js';
 
 const swSource = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
 const appSource = await readFile(new URL('../app.js', import.meta.url), 'utf8');
 const learningSource = await readFile(new URL('../learning-ui.js', import.meta.url), 'utf8');
 const selftestSource = await readFile(new URL('../selftest.js', import.meta.url), 'utf8');
 
-function harness({scope='https://raptor.test/app/',existing={},failPath=null}={}) {
+function harness({scope='https://raptor.test/app/',existing={},failPath=null,source=swSource}={}) {
   const store=new Map();
   for(const [name,urls] of Object.entries(existing)) {
     store.set(name,new Map(urls.map(url=>[url,new Response('previous')])));
@@ -42,7 +42,7 @@ function harness({scope='https://raptor.test/app/',existing={},failPath=null}={}
     skipWaiting(){skipped=true;return Promise.resolve()}
   };
   const clients={claim(){claimed=true;return Promise.resolve()}};
-  runInNewContext(swSource,{self,caches,clients,Request,Response,URL,fetch:async()=>new Response('network')});
+  runInNewContext(source,{self,caches,clients,Request,Response,URL,fetch:async()=>new Response('network')});
   return {listeners,store,get claimed(){return claimed},get skipped(){return skipped}};
 }
 
@@ -57,11 +57,11 @@ async function dispatch(h,name,event={}) {
 test('una instalación fallida elimina una caché nueva incompleta',async()=>{
   const h=harness({failPath:'/app/manifest.json'});
   await assert.rejects(dispatch(h,'install'),/simulated cache installation failure/);
-  assert.equal(h.store.has('oc-dev-0.3.0-r53'),false);
+  assert.equal(h.store.has('oc-dev-0.3.0-r55'),false);
 });
 
 test('una instalación fallida no elimina una caché que ya existía',async()=>{
-  const name='oc-dev-0.3.0-r53';
+  const name='oc-dev-0.3.0-r55';
   const previous='https://raptor.test/app/previous-index.html';
   const h=harness({existing:{[name]:[previous]},failPath:'/app/manifest.json'});
   await assert.rejects(dispatch(h,'install'),/simulated cache installation failure/);
@@ -70,7 +70,7 @@ test('una instalación fallida no elimina una caché que ya existía',async()=>{
 });
 
 test('la activación conserva su caché, limpia cachés antiguas propias y respeta otro ámbito',async()=>{
-  const current='oc-dev-0.3.0-r53';
+  const current='oc-dev-0.3.0-r55';
   const h=harness({existing:{
     [current]:['https://raptor.test/app/index.html'],
     'oc-dev-0.3.0-r52':['https://raptor.test/app/selftest.js'],
@@ -87,11 +87,23 @@ test('la activación conserva su caché, limpia cachés antiguas propias y respe
   assert.equal(h.claimed,true);
 });
 
-test('INFO anuncia r53 y SKIP_WAITING solicita activar la actualización',()=>{
+test('la activación conserva cachés vacías cuyo propietario no puede demostrarse',async()=>{
+  const h=harness({existing:{
+    'oc-dev-foreign-empty':[],
+    'oc-v1':[],
+    'oc-dev-0.3.0-r52':['https://raptor.test/app/selftest.js']
+  }});
+  await dispatch(h,'activate');
+  assert.equal(h.store.has('oc-dev-foreign-empty'),true);
+  assert.equal(h.store.has('oc-v1'),true);
+  assert.equal(h.store.has('oc-dev-0.3.0-r52'),false);
+});
+
+test('INFO anuncia r55 y SKIP_WAITING solicita activar la actualización',()=>{
   const h=harness();
   let info;
   h.listeners.get('message')({data:{type:'INFO'},ports:[{postMessage(value){info=value}}]});
-  assert.equal(info.cache,'oc-dev-0.3.0-r53');
+  assert.equal(info.cache,'oc-dev-0.3.0-r55');
   assert.equal(info.ver,'0.3.0');
   assert.ok(info.files.includes('index.html'));
   assert.ok(info.files.includes('selftest.js'));
@@ -246,4 +258,67 @@ test('la protección del aprendizaje conserva el contrato con learning-ui.js',()
 test('el autodiagnóstico explica que la comprobación aplazada debe repetirse manualmente',()=>{
   assert.ok(selftestSource.includes('Hay una instalación o actualización pendiente; esta comprobación no se hizo. Vuelve a ejecutar el autodiagnóstico cuando termine.'));
   assert.ok(!selftestSource.includes('la comprobación de cachés antiguas se repetirá cuando termine'));
+});
+
+
+// Cachés antiguas con distintos contenidos. Ni sw.js ni el autodiagnóstico deben tratar como propia una caché vacía.
+const SCOPE='https://raptor.test/app/';
+const LEGACY_CASES={
+  'oc-dev-0.3.0-r52':['https://raptor.test/app/selftest.js'],
+  'oc-dev-empty':[],
+  'oc-dev-other-app':['https://raptor.test/other/index.html'],
+  'oc-dev-other-origin':['https://elsewhere.test/app/index.html'],
+  'oc-dev-mixed':['https://raptor.test/app/a.js','https://raptor.test/other/b.js']
+};
+const asRequests=urls=>urls.map(url=>new Request(url));
+
+test('autodiagnóstico: una caché vacía no se considera caché propia antigua',()=>{
+  assert.equal(isOwnedLegacyCache([],new URL(SCOPE)),false);
+});
+
+test('autodiagnóstico: una caché propia no vacía se reconoce',()=>{
+  assert.equal(isOwnedLegacyCache(asRequests(LEGACY_CASES['oc-dev-0.3.0-r52']),new URL(SCOPE)),true);
+});
+
+test('autodiagnóstico: cachés de otro ámbito, otro origen o mixtas no se consideran propias',()=>{
+  const scope=new URL(SCOPE);
+  assert.equal(isOwnedLegacyCache(asRequests(LEGACY_CASES['oc-dev-other-app']),scope),false);
+  assert.equal(isOwnedLegacyCache(asRequests(LEGACY_CASES['oc-dev-other-origin']),scope),false);
+  assert.equal(isOwnedLegacyCache(asRequests(LEGACY_CASES['oc-dev-mixed']),scope),false);
+});
+
+test('el autodiagnóstico y el Service Worker clasifican igual cada caché antigua',async()=>{
+  const h=harness({scope:SCOPE,existing:LEGACY_CASES});
+  await dispatch(h,'activate');
+  for(const [name,urls] of Object.entries(LEGACY_CASES)){
+    const owned=isOwnedLegacyCache(asRequests(urls),new URL(SCOPE));
+    assert.equal(h.store.has(name),!owned,`${name}: el autodiagnóstico dice propia=${owned} pero el SW la ${h.store.has(name)?'conservó':'eliminó'}`);
+  }
+});
+
+test('selftest.js usa un único criterio de propiedad de cachés antiguas',()=>{
+  assert.ok(selftestSource.includes('isOwnedLegacyCache(requests,scope)'));
+  assert.equal(selftestSource.split('requests.every(').length-1,1);
+});
+
+// Mutaciones: sin la condición length>0 las pruebas anteriores deben fallar.
+const helperSource=selftestSource.split('\n').find(l=>l.startsWith('export const isOwnedLegacyCache='));
+const buildHelper=src=>runInNewContext('('+src.replace('export const isOwnedLegacyCache=','').replace(/;\s*$/,'')+')',{URL});
+
+test('la prueba del autodiagnóstico detecta una regresión que elimina length>0',()=>{
+  assert.ok(helperSource&&helperSource.includes('requests.length>0&&'));
+  assert.equal(buildHelper(helperSource)([],new URL(SCOPE)),false);
+  const mutated=buildHelper(helperSource.replace('requests.length>0&&',''));
+  assert.equal(mutated([],new URL(SCOPE)),true);
+  assert.throws(()=>assert.equal(mutated([],new URL(SCOPE)),false),assert.AssertionError);
+});
+
+test('la prueba de coherencia detecta una regresión que elimina length>0 en sw.js',async()=>{
+  assert.ok(swSource.includes('ks.length>0&&ks.every('));
+  const mutatedSw=swSource.replace('ks.length>0&&','');
+  assert.notEqual(mutatedSw,swSource);
+  const h=harness({scope:SCOPE,existing:{'oc-dev-empty':[]},source:mutatedSw});
+  await dispatch(h,'activate');
+  assert.equal(h.store.has('oc-dev-empty'),false);
+  assert.throws(()=>assert.equal(h.store.has('oc-dev-empty'),true),assert.AssertionError);
 });
