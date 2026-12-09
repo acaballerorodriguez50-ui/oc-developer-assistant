@@ -859,3 +859,56 @@ Adjuntar o importar un archivo no autoriza por sí solo a modificar, ejecutar, p
 **Principio guía:** «La colaboración no debe depender de que todos los participantes estén disponibles al mismo tiempo; O&C debe facilitar que el trabajo, el conocimiento y los archivos puedan pasar de uno a otro sin perder continuidad ni control del creador».
 
 **Estado:** requisito de diseño futuro expresado y aprobado por el usuario el 6 de diciembre de 2026. Debe incorporarse a la planificación arquitectónica de etapas posteriores. No está implementado ni probado como sistema propio y no forma parte del alcance de v0.3.0. Esta actualización es exclusivamente documental: no modifica el código, no publica ni fusiona la candidata y no altera la producción v0.2.1.
+
+## 21. Integración de Raptor Engine v0.3.0 en main — 9 de diciembre de 2026
+
+### 21.1 Decisión e integración
+
+El usuario autorizó expresamente la integración del PR #2. GitHub confirmó su fusión correcta el **9 de diciembre de 2026**.
+
+- Repositorio: `acaballerorodriguez50-ui/oc-developer-assistant`.
+- PR integrado: [#2 — Raptor Engine v0.3.0](https://github.com/acaballerorodriguez50-ui/oc-developer-assistant/pull/2).
+- Rama candidata: `work/re-v0.3.0-idb-atomicity-contract`.
+- Head documental integrado: `96b5e7fd303174fbb78c2b0a962f1485ebbc770d`.
+- Base de `main` antes de la fusión: `714d7e86cd3649cd16c2cab37e5fe1254dfa934f`.
+- Commit de fusión y nuevo HEAD de `main`: `8e7ce01e40d134930bbffa3efe0f28a19c65c077`.
+- Método: merge commit, conservando el historial de la rama.
+- Estado del PR: cerrado y fusionado.
+
+Esta integración incorpora la candidata y su documentación a `main`. **No equivale por sí sola a publicar/desplegar una nueva versión, ni a declarar v0.3.0 estable.** El estado de publicación debe verificarse por separado.
+
+### 21.2 Validación asociada
+
+- GitHub Actions, ejecución del PR **#561** sobre el head exacto `96b5e7f`: completada con éxito. Las etapas de preparación, instalación de dependencias, comprobación de sintaxis JavaScript y pruebas automatizadas terminaron correctamente.
+- Ejecución automatizada #545: 111 pruebas pasadas, 0 fallidas y 0 omitidas.
+- Autodiagnóstico Android comunicado por el usuario: 111 superadas, 0 fallidas, 1 aviso y 0 no comprobadas.
+- En Android se confirmó persistencia tras cerrar y reabrir, y apertura en frío sin conexión para el commit probado.
+- El usuario comprobó una copia ZIP descargada contra la versión #7 y confirmó su recuperación como versión #8.
+- La revisión de transacciones IndexedDB fue dirigida; no debe describirse como auditoría exhaustiva.
+
+### 21.3 Prueba entre dos pestañas: alcance exacto
+
+En el proyecto temporal «Prueba A», ambas pestañas partieron de la versión #1. Después de dos operaciones de añadido, ambas mostraron el historial #1/#2/#3 y los tres archivos `955t.jpg`, `951t.jpg` y `952t.jpg`.
+
+**Resultado: parcialmente superada.** La evidencia demuestra conservación y convergencia visible del contenido entre las dos vistas. No quedó registrado qué pestaña creó cada versión ni un rechazo por conflicto. Por tanto, no demuestra una carrera de escrituras realmente solapadas ni la protección CAS bajo esa condición.
+
+### 21.4 Limitaciones que permanecen
+
+No se demostraron escrituras simultáneas solapadas entre pestañas, almacenamiento físicamente lleno ni apagado real durante una escritura. El rendimiento con proyectos grandes en el Galaxy A05 no fue evaluado. La sincronización remota/Git y la autonomía general de desarrollo no están implementadas.
+
+La revisión del cambio fue dirigida, no una auditoría exhaustiva línea por línea de los 78 archivos informados en la comparación. Los resultados de pruebas no deben extrapolarse más allá de sus entornos y condiciones.
+
+### 21.5 Próxima etapa
+
+La siguiente etapa podrá planificar RE v0.3.1, sin asumir que su implementación queda autorizada por esta integración. Debe considerar la directriz aprobada de gestión del ciclo de vida de versiones y respaldos:
+
+- distinguir versión activa, historial ligero y puntos de recuperación completos;
+- no conservar duplicados completos innecesarios por defecto;
+- evaluar importancia, redundancia y recuperabilidad antes de recomendar liberar espacio;
+- **no eliminar automáticamente versiones ni respaldos por antigüedad**;
+- exigir autorización del usuario antes de eliminar cualquier respaldo.
+
+Antes de iniciar cambios de v0.3.1 se deberá definir alcance, criterios de aceptación, pruebas y plan de recuperación. La integración de v0.3.0 no autoriza por sí sola nuevas modificaciones ni cambios destructivos.
+
+**Estado del registro:** actualizado después de la fusión real. El HEAD de `main` verificado al actualizar este documento es `8e7ce01e40d134930bbffa3efe0f28a19c65c077`.
+
