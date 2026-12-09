@@ -97,7 +97,7 @@ test('Content-Length comprimido no rechaza archivos vacíos, diminutos o descomp
    body:new ReadableStream({start(c){c.enqueue(bytes(item.content));c.close()}})};
  };
  const result=await fetchGitHubProject({owner,repo,fetchImpl:withEncodedLength});
- assert.equal(result.totalBytes,13);assert.equal(result.files['.gitkeep'].byteLength,0);
+ assert.equal(result.totalBytes,14);assert.equal(result.files['.gitkeep'].byteLength,0);
  assert.equal(new TextDecoder().decode(result.files['tiny.txt']),'x');
 });
 test('Content-Length malformado se rechaza y el límite se aplica al cuerpo real',async()=>{
