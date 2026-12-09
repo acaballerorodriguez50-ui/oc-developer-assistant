@@ -108,7 +108,6 @@ test('INFO anuncia r56, incluye security.js y SKIP_WAITING solicita activar la a
   assert.ok(info.files.includes('index.html'));
   assert.ok(info.files.includes('selftest.js'));
   assert.ok(info.files.includes('security.js'));
-  assert.ok(info.files.includes('security.js'));
   h.listeners.get('message')({data:{type:'SKIP_WAITING'}});
   assert.equal(h.skipped,true);
 });
