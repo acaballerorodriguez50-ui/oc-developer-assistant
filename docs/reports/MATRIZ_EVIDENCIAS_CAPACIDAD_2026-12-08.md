@@ -403,3 +403,36 @@ La revisión del código permite distinguir dos dimensiones que no deben confund
 **Conclusión:** RE v0.3.0 tiene una base de clasificación y análisis estático elemental que no depende estrictamente de que el proyecto esté destinado al mismo sistema operativo que el teléfono. Sin embargo, no está demostrada todavía una capacidad completa de analizar proyectos multiplataforma de extremo a extremo, ni el funcionamiento de la PWA en PC. La futura validación debe separar: (a) RE en Android inspeccionando fuentes de un proyecto para PC; (b) RE en PC inspeccionando fuentes de un proyecto Android; (c) reconocimiento e inspección de formatos/paquetes específicos; y (d) ejecución/compilación, que son capacidades distintas y no actuales.
 
 **Estado:** parcialmente sustentado por el código fuente; no constituye una capacidad multiplataforma integral demostrada ni amplía el alcance de v0.3.1.
+
+
+### 14.7 Revisión de continuidad y decisión sobre pruebas pendientes — 9 de diciembre de 2026
+
+**Estado de rama y alcance**
+- Rama: `work/v0.3.1-baseline-certification`.
+- HEAD revisado: `c412b63a3420c39844afd5912e6a2809e548e099`.
+- Base `main`: `8d0a6a6057d690498b1cad0e205d2169e9b5d192`.
+- Comparación actual: rama 2 commits por delante, 0 por detrás; un único archivo modificado: esta matriz, con 57 líneas añadidas. No hay cambios de código funcional.
+- `main` permanece intacta.
+
+**CI del HEAD actual**
+- GitHub Actions run #564, run ID `48330934173`, sobre `c412b63a3420c39844afd5912e6a2809e548e099`.
+- Job `validate`: completado correctamente.
+- Comprobación de sintaxis JavaScript: superada.
+- Suite automatizada: **111 pasadas, 0 fallidas, 0 omitidas**.
+- Esta ejecución valida el estado de la rama en Node/GitHub Actions. No es una nueva prueba física Android ni una validación de Cache Storage del dispositivo.
+
+**Decisión sobre comprobaciones físicas pendientes**
+1. **Almacenamiento físicamente lleno y apagado real durante una escritura:** no se recomienda provocarlos en el teléfono de uso diario. Son escenarios potencialmente destructivos y no existe un entorno desechable que justifique el riesgo. Se mantienen como limitaciones no verificadas; las pruebas automatizadas de fallos simulados no se presentan como equivalentes a fallos físicos.
+2. **Concurrencia real entre dos pestañas:** la evidencia física previa sigue siendo parcial. La suite automatizada sí comprueba que dos commits concurrentes con la misma cabeza producen un único ganador, pero eso no demuestra por sí solo la coordinación real entre dos pestañas Chrome en el dispositivo. No se repetirá ahora porque el código no cambió y no hay un defecto reproducible; se conserva como límite explícito.
+3. **Caché frente a publicación byte por byte:** la inspección del código confirma la lista de recursos y existe evidencia física separada de apertura en frío sin conexión. No se ha demostrado identidad byte por byte entre cada recurso de Cache Storage y la publicación. No se considera una razón suficiente para repetir toda la validación física en esta etapa.
+4. **Rendimiento con proyectos grandes:** no existe benchmark físico representativo en el Galaxy A05. No se afirmará rendimiento certificado; queda fuera del cierre documental actual.
+
+**Reconciliación de evidencia física previa**
+- Se conserva el resultado comunicado del autodiagnóstico Android: 111 superadas, 0 fallidas, 1 aviso y 0 no comprobadas.
+- La apertura en frío sin conexión y el ciclo físico de exportación/verificación/recuperación ZIP tienen evidencia manual separada y no deben confundirse con la lista `NOT_CHECKED` del autodiagnóstico.
+- La prueba física entre pestañas sigue clasificada como parcial, no superada completamente.
+
+**Dictamen de esta revisión**
+La revisión de continuidad no encontró cambios funcionales en v0.3.1 ni un defecto reproducible que justifique modificar código o repetir pruebas físicas destructivas. La evidencia disponible es suficiente para cerrar la **revisión documental y automatizada de la línea base**, manteniendo las limitaciones anteriores visibles.
+
+Este dictamen no declara Raptor Engine v0.3.0 estable de forma global, no certifica ejecución multiplataforma, no convierte pruebas simuladas en pruebas físicas y no autoriza merge, publicación o despliegue. La rama permanece aislada y cualquier integración requiere decisión expresa.
