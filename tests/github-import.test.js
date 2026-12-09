@@ -83,6 +83,26 @@ test('detiene una descarga que supera el tamaño anunciado sin almacenar el rest
  await assert.rejects(fetchGitHubProject({owner,repo,fetchImpl:oversized}),/descarga supera el límite permitido/);
 });
 
+test('valida Content-Length y cancela antes de leer una respuesta excesiva',async()=>{
+ const sample=[{path:'a.txt',content:'abc'}],{fetchImpl}=makeFetch(sample);
+ const good=async(url,options)=>url.startsWith('https://raw.githubusercontent.com/')?{ok:true,status:200,headers:new Headers({'content-length':' 3 '}),body:new ReadableStream({start(c){c.enqueue(bytes('abc'));c.close()}})}:fetchImpl(url,options);
+ assert.equal((await fetchGitHubProject({owner,repo,fetchImpl:good})).totalBytes,3);
+ let cancelled=0;
+ const bad=async(url,options)=>url.startsWith('https://raw.githubusercontent.com/')?{ok:true,status:200,headers:new Headers({'content-length':'4'}),body:new ReadableStream({start(c){c.enqueue(bytes('abc'))},cancel(){cancelled++}})}:fetchImpl(url,options);
+ await assert.rejects(fetchGitHubProject({owner,repo,fetchImpl:bad}),/supera el límite/);assert.equal(cancelled,1);
+});
+test('cancela las lecturas restantes al fallar una descarga',async()=>{
+ const sample=[{path:'a.txt',content:'a'},{path:'b.txt',content:'b'},{path:'c.txt',content:'c'}],{fetchImpl}=makeFetch(sample);
+ let cancelled=0;const signals=[];
+ const streaming=async(url,options)=>{
+  if(!url.startsWith('https://raw.githubusercontent.com/'))return fetchImpl(url,options);
+  signals.push(options.signal);const path=url.split('/').pop();
+  return{ok:true,status:200,headers:new Headers(),body:new ReadableStream({start(c){c.enqueue(bytes(path==='a.txt'?'too-long':path[0]))},cancel(){cancelled++}})};
+ };
+ await assert.rejects(fetchGitHubProject({owner,repo,fetchImpl:streaming}),/supera el límite/);
+ assert.equal(signals.length,3);assert.ok(signals.every(s=>s.aborted));assert.ok(cancelled>=1);
+});
+
 test('rechaza referencias inválidas y repositorios vacíos',async()=>{
  await assert.rejects(fetchGitHubProject({owner:'bad owner',repo,fetchImpl:async()=>{throw Error('no')}}),/válidos/);
  const empty=makeFetch([]);
