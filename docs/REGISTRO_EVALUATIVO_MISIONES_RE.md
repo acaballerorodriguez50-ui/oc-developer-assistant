@@ -156,3 +156,20 @@ Estos estados describen una capacidad y un contexto concretos, no una puntuació
 | RE-SPEC-01 | Análisis independiente realizado | No solicitada | No solicitada | Brecha de capacidad documentada |
 | RE-EXT-01 | Pendiente de proyecto externo | Pendiente | Pendiente | No iniciada |
 
+
+
+## Directriz evolutiva aprobada — CEPT: comprensión de encargos y planificación técnica
+
+- **Fecha:** 8 de diciembre de 2026.
+- **Origen:** prueba RE-SPEC-01 con el informe maestro de Aegis y acuerdo posterior del director.
+- **Estado:** dirección evolutiva aprobada; preparación documental autorizada; implementación todavía no autorizada.
+- **Papel de RE:** ingeniero constructor externo por encargo. Aegis y RE mantienen independencia total de identidad, repositorio, arquitectura, memoria, historial y decisiones. RE no se convierte en dependencia de Aegis ni sustituye la autoridad de su director.
+- **Brecha observada:** RE v0.3.0 no dispone de un flujo de misión en lenguaje natural ni de un motor de análisis semántico que convierta especificaciones extensas en requisitos, alternativas, arquitectura, riesgos, tareas y pruebas.
+- **Capacidad propuesta:** Comprensión de encargos y planificación técnica (CEPT), desarrollada incrementalmente: contrato de misión; descomposición trazable; análisis de contexto y alternativas; planificación de misiones; conexión con Patch, VCS, pruebas, ARP y Learning Engine.
+- **Componentes que se deben auditar y reutilizar antes de crear otros:** `analyzer.js`, `learning.js`, `patch.js`, `vcs.js`, ARP/`arp-github.js` y la infraestructura de pruebas/CI.
+- **Regla de no duplicación:** no crear otro analizador, motor de memoria/aprendizaje, VCS o sistema de parches si los componentes existentes pueden ampliarse de forma segura.
+- **Regla de atribución:** el análisis de RE-SPEC-01 fue realizado por ChatGPT mediante inspección del código; no cuenta como ejecución ni resultado de RE. La especificación Aegis queda como benchmark para una versión futura que realmente implemente CEPT.
+- **Evaluación futura:** congelar entrada y rúbrica antes de ejecutar; medir fidelidad, detección de ambigüedades/dependencias, arquitectura, reutilización, riesgos, tareas verificables, trazabilidad, intervención humana y reproducibilidad. ChatGPT, Claude y DeepSeek revisarán la misma evidencia por separado.
+- **Relación con v0.3.0:** CEPT no se añadirá apresuradamente para cerrar la versión. Su cierre depende de estabilidad y pruebas de la referencia exacta. CEPT será una línea evolutiva posterior, posiblemente v0.3.1 o más adelante, según viabilidad y resultados.
+- **Documento de dirección:** `docs/EVOLUCION_COMPRENSION_ENCARGOS_PLANIFICACION_TECNICA.md`.
+- **No autorizado:** implementación de CEPT, construcción de Aegis, cambios en `main`, merge, despliegue o publicación.
