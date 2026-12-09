@@ -1,6 +1,6 @@
 // ARP-2: importa un repositorio público completo y fijado a un commit, sin credenciales ni escritura remota.
 import {checkPath,checkCollisions,LIM} from './zip.js';
-import {importExternalProject,beginGitHubImport,updateGitHubImport,heartbeatGitHubImport,finishGitHubImport} from './vcs.js';
+import {importExternalProject,updateExternalProject,projects,snaps,beginGitHubImport,updateGitHubImport,heartbeatGitHubImport,finishGitHubImport} from './vcs.js';
 
 const API='https://api.github.com';
 export const GITHUB_IMPORT_LIMITS=Object.freeze({
@@ -92,7 +92,7 @@ async function mapLimit(items,limit,fn,externalSignal){
  if(failed)throw failed;return results;
 }
 
-export async function fetchGitHubProject({owner,repo,ref='main',fetchImpl=globalThis.fetch,limits=GITHUB_IMPORT_LIMITS,signal,onProgress}={}){
+export async function fetchGitHubProject({owner,repo,ref='main',fetchImpl=globalThis.fetch,limits=GITHUB_IMPORT_LIMITS,signal,onProgress,skipIfCommit}={}){
  if(!validOwner(owner)||!validRepo(repo)||!validRef(ref))throw new Error('Indica un propietario, repositorio y referencia válidos de GitHub.');
  if(typeof fetchImpl!=='function')throw new Error('Este navegador no dispone de conexión web.');
  const cap={...GITHUB_IMPORT_LIMITS,...limits};
@@ -108,6 +108,8 @@ export async function fetchGitHubProject({owner,repo,ref='main',fetchImpl=global
  const commit=await jsonRequest(base+'/commits/'+encodeURIComponent(ref),fetchImpl,signal);
  const commitSha=commit?.sha,treeSha=commit?.commit?.tree?.sha;
  if(!SHA1.test(commitSha||'')||!SHA1.test(treeSha||''))throw new Error('GitHub no devolvió un commit y árbol con huellas válidas.');
+ if(typeof skipIfCommit==='string'&&skipIfCommit.toLowerCase()===commitSha.toLowerCase())
+  return{owner,repo,requestedRef:ref,commitSha,treeSha,unchanged:true,importedAt:new Date().toISOString()};
  onProgress?.({phase:'tree'});
  const tree=await jsonRequest(base+'/git/trees/'+treeSha+'?recursive=1',fetchImpl,signal);
  if(tree?.sha&&tree.sha!==treeSha)throw new Error('El árbol recibido no coincide con el commit fijado.');
@@ -155,21 +157,32 @@ export async function importGitHubProject(options={}){
  const signal=options.signal;
  if(signal?.aborted)throw new Error('Importación cancelada por el usuario.');
  const operation=await beginGitHubImport({owner:options.owner,repo:options.repo,requestedRef:options.ref||'main'});
- if(operation.alreadyDone)throw new Error('Este repositorio y referencia ya se importaron. Abre el proyecto existente; no se creó un duplicado. Identificador: '+operation.projectId);
  let tracked=operation;
  const heartbeat=setInterval(()=>{heartbeatGitHubImport(tracked).catch(()=>{})},15000);
  try{
-  const remote=await fetchGitHubProject({...options,signal});
+  const existing=(await projects()).find(p=>p.id===operation.projectId)||null;
+  if(existing){
+   if(existing.source?.type!=='github'||existing.source.owner?.toLowerCase()!==String(options.owner).toLowerCase()||
+      existing.source.repo?.toLowerCase()!==String(options.repo).toLowerCase())
+    throw new Error('El proyecto reservado no corresponde a este repositorio GitHub. No se modificó.');
+   if(existing.archivedAt)throw new Error('Este proyecto está en la papelera. Restáuralo antes de actualizarlo; no se modificó.');
+  }
+  const remote=await fetchGitHubProject({...options,signal,skipIfCommit:existing?.source?.commitSha});
   if(signal?.aborted)throw new Error('Importación cancelada por el usuario.');
   tracked=await updateGitHubImport(operation,{commitSha:remote.commitSha,treeSha:remote.treeSha});
+  if(remote.unchanged){
+   const completed=await finishGitHubImport(tracked,'done',{completedAt:Date.now(),unchanged:true});
+   const history=await snaps(operation.projectId);
+   return{project:existing,snapshot:history[history.length-1]||null,remote,operation:completed||tracked,unchanged:true,trackingWarning:null};
+  }
   if(signal?.aborted)throw new Error('Importación cancelada por el usuario.');
   options.onPhase?.('saving');
   const name=(remote.owner+'/'+remote.repo).slice(0,60);
-  const result=await importExternalProject(name,remote.files,{type:'github',owner:remote.owner,repo:remote.repo,requestedRef:remote.requestedRef,commitSha:remote.commitSha,treeSha:remote.treeSha,idempotencyKey:operation.idempotencyKey,importedAt:remote.importedAt,fileCount:remote.fileCount,totalBytes:remote.totalBytes},operation.projectId,tracked);
-  let trackingWarning=null;
-  try{await finishGitHubImport(tracked,'done',{completedAt:Date.now()})}
-  catch(error){trackingWarning=String(error?.message||error).slice(0,160)}
-  return{...result,remote,operation:tracked,trackingWarning};
+  const source={type:'github',owner:remote.owner,repo:remote.repo,requestedRef:remote.requestedRef,commitSha:remote.commitSha,treeSha:remote.treeSha,idempotencyKey:operation.idempotencyKey,importedAt:remote.importedAt,fileCount:remote.fileCount,totalBytes:remote.totalBytes};
+  const result=existing
+   ?await updateExternalProject(existing.id,remote.files,source,tracked)
+   :await importExternalProject(name,remote.files,source,operation.projectId,tracked);
+  return{...result,remote,operation:tracked,unchanged:!!result.unchanged,trackingWarning:null};
  }catch(error){
   const cancelled=signal?.aborted||String(error?.message||'').includes('Importación cancelada');
   await finishGitHubImport(tracked,cancelled?'interrupted':'failed',{failedAt:Date.now(),err:cancelled?'Cancelada por el usuario':String(error?.message||error).slice(0,200)}).catch(()=>{});
