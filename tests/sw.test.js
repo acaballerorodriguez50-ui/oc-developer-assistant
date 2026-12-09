@@ -6,6 +6,7 @@ import { shouldCheckLegacyCaches, isOwnedLegacyCache } from '../selftest.js';
 
 const swSource = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
 const appSource = await readFile(new URL('../app.js', import.meta.url), 'utf8');
+const readFileSyncForNavigation = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const learningSource = await readFile(new URL('../learning-ui.js', import.meta.url), 'utf8');
 const selftestSource = await readFile(new URL('../selftest.js', import.meta.url), 'utf8');
 
@@ -57,11 +58,11 @@ async function dispatch(h,name,event={}) {
 test('una instalación fallida elimina una caché nueva incompleta',async()=>{
   const h=harness({failPath:'/app/manifest.json'});
   await assert.rejects(dispatch(h,'install'),/simulated cache installation failure/);
-  assert.equal(h.store.has('oc-dev-0.3.0-r58'),false);
+  assert.equal(h.store.has('oc-dev-0.3.0-r59'),false);
 });
 
 test('una instalación fallida no elimina una caché que ya existía',async()=>{
-  const name='oc-dev-0.3.0-r58';
+  const name='oc-dev-0.3.0-r59';
   const previous='https://raptor.test/app/previous-index.html';
   const h=harness({existing:{[name]:[previous]},failPath:'/app/manifest.json'});
   await assert.rejects(dispatch(h,'install'),/simulated cache installation failure/);
@@ -70,7 +71,7 @@ test('una instalación fallida no elimina una caché que ya existía',async()=>{
 });
 
 test('la activación conserva su caché, limpia cachés antiguas propias y respeta otro ámbito',async()=>{
-  const current='oc-dev-0.3.0-r58';
+  const current='oc-dev-0.3.0-r59';
   const h=harness({existing:{
     [current]:['https://raptor.test/app/index.html'],
     'oc-dev-0.3.0-r52':['https://raptor.test/app/selftest.js'],
@@ -99,11 +100,11 @@ test('la activación conserva cachés vacías cuyo propietario no puede demostra
   assert.equal(h.store.has('oc-dev-0.3.0-r52'),false);
 });
 
-test('INFO anuncia r58, incluye security.js y SKIP_WAITING solicita activar la actualización',()=>{
+test('INFO anuncia r59, incluye security.js y SKIP_WAITING solicita activar la actualización',()=>{
   const h=harness();
   let info;
   h.listeners.get('message')({data:{type:'INFO'},ports:[{postMessage(value){info=value}}]});
-  assert.equal(info.cache,'oc-dev-0.3.0-r58');
+  assert.equal(info.cache,'oc-dev-0.3.0-r59');
   assert.equal(info.ver,'0.3.0');
   assert.ok(info.files.includes('index.html'));
   assert.ok(info.files.includes('selftest.js'));
@@ -326,4 +327,19 @@ test('la prueba de coherencia detecta una regresión que elimina length>0 en sw.
   await dispatch(h,'activate');
   assert.equal(h.store.has('oc-dev-empty'),false);
   assert.throws(()=>assert.equal(h.store.has('oc-dev-empty'),true),assert.AssertionError);
+});
+
+
+test('la navegación separa Desarrollo y Control sin mostrar importaciones no implementadas',()=>{
+  const htmlSource=readFileSyncForNavigation;
+  assert.ok(htmlSource.includes('id="developmentZone"'));
+  assert.ok(htmlSource.includes('id="controlZone"'));
+  assert.ok(htmlSource.includes('id="navDevelopment"'));
+  assert.ok(htmlSource.includes('id="navControl"'));
+  assert.ok(htmlSource.includes('Mis proyectos'));
+  assert.ok(htmlSource.includes('Crear proyecto'));
+  assert.ok(!htmlSource.includes('Importar proyecto'));
+  assert.match(appSource,/const setZone=zone=>/);
+  assert.match(appSource,/\$\('navDevelopment'\)\.onclick/);
+  assert.match(appSource,/\$\('navControl'\)\.onclick/);
 });
