@@ -174,6 +174,25 @@ $('tt').onclick=guard(async()=>{out('Ejecutando…');const r=await run({ver:VER}
  out(`Raptor Engine v${VER} · ${new Date().toISOString()}\n${navigator.userAgent}\nSW: ${navigator.serviceWorker?.controller?'activo':'no activo'} · Instalada: ${matchMedia('(display-mode: standalone)').matches?'sí':'no'}\n`+r.rows.map(([a,o,d])=>`${ic[o]} ${a}${d?' — '+d:''}`).join('\n')+
   `\nResumen: ${c('ok')} superadas · ${c('fail')} FALLIDAS · ${c('warn')} avisos · ${c('skip')} NO comprobadas (de ${r.rows.length})\n(✔ superada · ✘ fallida · ⚠ aviso · ○ no comprobada)\n${r.marker?'\n'+r.marker+'\n':''}\nNO comprobado por este autodiagnóstico:\n- `+r.notChecked.join('\n- '));await refresh()});
 $('cp').onclick=guard(async()=>{await navigator.clipboard.writeText($('out').textContent);out($('out').textContent+'\n\n(Copiado: pégalo en el chat)')});
+$('ocCacheCheck').onclick=guard(async()=>{
+ const ctl=navigator.serviceWorker?.controller;
+ if(!ctl)return out('No hay un Service Worker controlando esta pestaña. Recarga la aplicación con conexión y vuelve a intentarlo.');
+ const result=await new Promise((resolve,reject)=>{
+  const channel=new MessageChannel(),timer=setTimeout(()=>{channel.port1.close();reject(new Error('El Service Worker no respondió en 10 segundos.'))},10000);
+  channel.port1.onmessage=e=>{clearTimeout(timer);channel.port1.close();resolve(e.data)};
+  ctl.postMessage({type:'CHECK_CACHE'},[channel.port2])
+ });
+ if(!result||result.type!=='CACHE_CHECK_RESULT')throw Error('Respuesta de comprobación no reconocida.');
+ const lines=[`COMPROBACIÓN DE CACHÉ · ${result.cache} · versión ${result.ver}`,
+  `Recursos legibles: ${result.found}/${result.total}`,
+  `Faltantes: ${result.missing.length}`,
+  `No legibles: ${result.unreadable.length}`];
+ if(result.missing.length)lines.push('FALTANTES: '+result.missing.join(', '));
+ if(result.unreadable.length)lines.push('NO LEGIBLES: '+result.unreadable.join(', '));
+ lines.push('Esta prueba verifica la lectura de caché; no equivale a una apertura en frío sin conexión.');
+ await V.log(result.found===result.total&&!result.unreadable.length?'info':'warn','Comprobación de caché: '+result.found+'/'+result.total+' legibles; '+result.missing.length+' faltantes; '+result.unreadable.length+' no legibles.');
+ out(lines.join('\\n'))
+});
 $('lg').onclick=guard(async()=>out((await V.logs(40)).map(x=>`${new Date(x.t).toLocaleTimeString()} ${x.lv} ${x.m}`).join('\n')||'El registro está vacío'));
 if('serviceWorker'in navigator){
  let hasController=Boolean(navigator.serviceWorker.controller);
@@ -223,4 +242,30 @@ if('serviceWorker'in navigator){
   chk()
  }).catch(e=>V.log('error','SW: '+e.message))
 }
-V.recover().then(n=>{if(n)out(`Una operación quedó interrumpida la última vez (por ejemplo, se cerró la app). Tus datos no quedaron a medias; mira «Ver registro» en «Herramientas».`)}).catch(e=>{out('No se pudo comprobar el registro de operaciones interrumpidas. No se ha realizado ninguna reparación automática. Detalle: '+(e?.message||'error desconocido'));V.log('error','revisión de operaciones interrumpidas: '+(e?.message||'error'))}).then(()=>ensureInitialLessons().catch(e=>V.log('warn','Lección inicial no guardada: '+e.message))).then(()=>renderHome()).then(status).catch(e=>out('No se pudo abrir la base de datos: '+e.message));
+(async()=>{
+ let stage='preparación del inicio';
+ await V.log('info','Inicio: app.js ejecutado; preparando recuperación');
+ try{
+  stage='recuperación de operaciones';
+  await V.log('info','Inicio: comienza '+stage);
+  const recovered=await V.recover();
+  if(recovered)out('Una operación quedó interrumpida la última vez (por ejemplo, se cerró la app). Tus datos no quedaron a medias; mira «Ver registro» en «Herramientas».');
+  await V.log('info','Inicio: terminó '+stage);
+  stage='inicialización de aprendizaje';
+  await V.log('info','Inicio: comienza '+stage);
+  try{await ensureInitialLessons()}catch(e){await V.log('warn','Inicio: lección inicial no guardada: '+(e?.message||e))}
+  await V.log('info','Inicio: terminó '+stage);
+  stage='carga de proyectos';
+  await V.log('info','Inicio: comienza '+stage);
+  await renderHome();
+  await V.log('info','Inicio: terminó '+stage);
+  stage='consulta de almacenamiento';
+  await V.log('info','Inicio: comienza '+stage);
+  await status();
+  await V.log('info','Inicio completado correctamente');
+ }catch(e){
+  const message=e?.message||'error desconocido';
+  await V.log('error','Inicio detenido en '+stage+': '+message);
+  out('No se pudo completar el inicio durante «'+stage+'». Detalle: '+message)
+ }
+})();
