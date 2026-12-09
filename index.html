@@ -1,11 +1,31 @@
-<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#07090b">
-<link rel="manifest" href="manifest.json"><link rel="icon" type="image/svg+xml" href="raptor-mark.svg"><link rel="alternate icon" href="icon-192.png"><title>Raptor Engine</title>
-<link rel="stylesheet" href="raptor.css"></head><body>
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101519">
+<link rel="manifest" href="manifest.json"><link rel="icon" type="image/svg+xml" href="raptor-predator-core.svg"><meta name="color-scheme" content="dark"><title>Raptor Engine</title><link rel="stylesheet" href="raptor.css"><link rel="stylesheet" href="raptor-predator-core.css"></head><body class="welcome-active">
+<section id="predatorWelcome" class="predator-welcome" aria-label="Bienvenida a Raptor Engine" aria-live="polite">
+ <button id="welcomeSkip" class="welcome-skip" type="button" aria-label="Entrar ahora">Entrar</button>
+ <div class="welcome-stage">
+  <img class="welcome-emblem" src="raptor-predator-core.svg" alt="">
+  <div class="welcome-copy">
+   <p class="welcome-kicker">TU TALLER DIGITAL</p>
+   <h2>Piensa en grande. Trabaja con calma. Construye algo extraordinario.</h2>
+   <p>Raptor mantiene tus proyectos organizados y protegidos mientras tú te concentras en crear.</p>
+   <div class="welcome-signature"><span>RAPTOR ENGINE</span><span>PREDATOR CORE</span></div>
+  </div>
+ </div>
+ <div class="welcome-progress" aria-hidden="true"><span></span></div>
+</section>
 <header><h1>Raptor Engine</h1><small id="net"></small></header>
 <div id="up"></div>
 <section id="msgs" aria-live="polite" hidden><pre id="out"></pre><button class="sm" id="msgX">Cerrar mensaje</button></section>
 
 <main id="home">
+ <section class="command-hero" aria-label="Centro de creación">
+ <div class="command-copy">
+  <p class="command-kicker">PREDATOR DEVELOPMENT SYSTEM</p>
+  <h2>DREAM<span>.</span> BUILD<span>.</span></h2>
+  <p>Tu centro de creación. Proyectos organizados, trabajo protegido y herramientas a tu alcance.</p>
+ </div>
+ <img src="raptor-predator-core.svg" alt="" aria-hidden="true">
+</section>
  <h2>Mis proyectos</h2>
  <p class="hint">Aquí están tus proyectos. Cada uno tiene sus propios archivos y versiones, y no se mezclan con los demás.</p>
  <div id="cards"></div>
@@ -62,4 +82,4 @@
  <p class="hint">Aquí puedes consultar los cambios guardados en este proyecto, revisar sus versiones, compararlas y recuperar estados anteriores. Cada vez que guardas cambios se crea una versión.</p>
  <section id="ls"></section>
 </main>
-<script type="module" src="app.js"></script></body></html>
+<script type="module" src="welcome.js"></script><script type="module" src="app.js"></script></body></html>
