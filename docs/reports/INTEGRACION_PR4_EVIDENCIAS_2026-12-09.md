@@ -21,7 +21,7 @@ El objetivo es evitar que una caché vacía sea considerada propiedad de Raptor 
 
 ## 2. Validación automatizada de la rama
 
-GitHub Actions, ejecución #580, sobre el HEAD `76da09b01fdd93b597afaf324b505ae227d9355f9`:
+GitHub Actions, ejecución #580, sobre el HEAD `76da09b01fdd93b597afc324b505ae227d9355f9`:
 
 - Comprobación de sintaxis JavaScript: superada.
 - Suite automatizada: **119 pruebas pasadas, 0 fallidas, 0 omitidas**.
