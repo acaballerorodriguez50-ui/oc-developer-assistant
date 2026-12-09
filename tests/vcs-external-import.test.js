@@ -70,7 +70,7 @@ test('una escritura fallida al actualizar revierte blobs, snapshot, contador y p
 
 test('rechaza una actualización si otra escritura avanzó el proyecto durante la descarga',async()=>{
  const first=await beginGitHubImport({owner:source.owner,repo:source.repo,requestedRef:source.requestedRef});
- const initial=await importExternalProject('sample project',{'README.md':new TextEncoder().encode('v1')},{...source,idempotencyKey:first.idempotencyKey},first.projectId,first);
+ const initial=await importExternalProject('sample project',{'README.md':new TextEncoder().encode('v1')},{...source,fileCount:1,totalBytes:2,idempotencyKey:first.idempotencyKey},first.projectId,first);
  const next=await beginGitHubImport({owner:source.owner,repo:source.repo,requestedRef:source.requestedRef});
  await commit(initial.project.id,{'README.md':new TextEncoder().encode('local change')},'cambio local');
  await assert.rejects(updateExternalProject(initial.project.id,{'README.md':new TextEncoder().encode('remote v2')},
@@ -110,8 +110,10 @@ test('la creación del proyecto cierra el intento vigente en la misma transacci�
  const saved=await db.get('meta',op.k);
  assert.equal(saved.st,'done');
  assert.equal(saved.attemptId,op.attemptId);
- const duplicate=await beginGitHubImport({owner:source.owner,repo:source.repo,requestedRef:source.requestedRef});
- assert.equal(duplicate.alreadyDone,true);
+ const retry=await beginGitHubImport({owner:source.owner,repo:source.repo,requestedRef:source.requestedRef});
+ assert.equal(retry.projectId,op.projectId);
+ assert.equal(retry.baseHeadId,op.projectId+':1');
+ assert.equal(retry.st,'start');
  assert.equal((await db.all('projects')).length,1);
 });
 
@@ -159,8 +161,10 @@ test('la identidad persistente se concilia con el commit exacto y evita un segun
  await importExternalProject('sample project',{'README.md':new TextEncoder().encode('hello'),'src/main.js':new TextEncoder().encode('ok=true;')},provenance,op.projectId);
  await updateGitHubImport(op,{commitSha:source.commitSha,treeSha:source.treeSha});
  await finishGitHubImport(op,'done');
- const duplicate=await beginGitHubImport({owner:source.owner,repo:source.repo,requestedRef:source.requestedRef});
- assert.equal(duplicate.alreadyDone,true);assert.equal(duplicate.projectId,op.projectId);
+ const next=await beginGitHubImport({owner:source.owner,repo:source.repo,requestedRef:source.requestedRef});
+ assert.equal(next.projectId,op.projectId);
+ assert.equal(next.baseHeadId,op.projectId+':1');
+ assert.equal(next.st,'start');
  assert.equal((await db.all('projects')).length,1);
 });
 test('un intento antiguo no puede modificar el registro tras una recuperación y reintento',async()=>{
