@@ -40,11 +40,20 @@ La importación no crea el proyecto hasta que todos los archivos han sido descar
 
 El contenido remoto se trata como datos no confiables. La procedencia se conserva para distinguir una copia importada del origen remoto. La versión importada no se marca como estable ni como copia de seguridad externa comprobada.
 
+## Endurecimiento posterior de descarga (9 de diciembre de 2026)
+
+La revisión detectó que el primer diseño comprobaba el tamaño después de materializar cada respuesta completa en memoria. Se cambió la descarga de archivos para leer el cuerpo por bloques, detenerla si supera el tamaño anunciado por el inventario Git y cancelar la lectura. Si el navegador no ofrece lectura por bloques, la importación falla de forma cerrada. También se añadió una prueba que simula una respuesta mayor que el tamaño anunciado.
+
+CI posterior sobre el HEAD actualizado:
+- Ejecución #596: sintaxis JavaScript superada.
+- Pruebas automatizadas: 132 superadas, 0 fallidas, 0 omitidas.
+- La prueba física Android continúa pendiente.
+
 ## Pruebas automatizadas
 
 En CI sobre el commit indicado:
 - Comprobación de sintaxis: superada.
-- Pruebas automatizadas: 131 superadas, 0 fallidas, 0 omitidas.
+- Pruebas automatizadas: 131 superadas, 0 fallidas, 0 omitidas en la ejecución inicial #592.
 
 Las pruebas cubren descarga simulada, fijación de commit, rutas y colisiones, tamaños, truncamiento, submódulos, enlaces simbólicos, Git LFS, verificación de huellas y reversión atómica ante fallo de almacenamiento.
 
