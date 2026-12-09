@@ -60,6 +60,48 @@ export function lineDiff(a,b){const x=a.split('\n'),y=b.split('\n'),m=x.length,n
  const o=[];let i=0,j=0;while(i<m&&j<n){if(x[i]===y[j]){i++;j++}else if(L[i+1][j]>=L[i][j+1])o.push('- '+x[i++]);else o.push('+ '+y[j++])}
  while(i<m)o.push('- '+x[i++]);while(j<n)o.push('+ '+y[j++]);return o}
 const meta=v=>db.tx(['meta'],o=>o.meta.put(v));
+const GITHUB_IMPORT_LEASE_MS=300000;
+const githubImportKey=({owner,repo,requestedRef})=>'github-import:'+encodeURIComponent(String(owner).toLowerCase()+'/'+String(repo).toLowerCase()+'@'+String(requestedRef));
+export async function beginGitHubImport({owner,repo,requestedRef}){
+ const now=Date.now(),k=githubImportKey({owner,repo,requestedRef}),idempotencyKey=k.slice('github-import:'.length);
+ return db.tx(['meta'],async o=>{
+  const current=await o.meta.get(k);
+  if(current?.st==='done')return{...current,alreadyDone:true};
+  if(current?.st==='start'&&now-(current.heartbeatAt||current.t||0)<GITHUB_IMPORT_LEASE_MS)
+   throw Error('Ya existe una importación de este repositorio y referencia en curso. Espera a que termine antes de reintentar.');
+  const projectId=current?.projectId||crypto.randomUUID(),attemptId=crypto.randomUUID();
+  const record={...(current||{}),k,op:'github-import',st:'start',t:now,heartbeatAt:now,boot:BOOT,idempotencyKey,projectId,attemptId,owner,repo,requestedRef};
+  await o.meta.put(record);return record;
+ });
+}
+export async function updateGitHubImport(record,patch={}){
+ return db.tx(['meta'],async o=>{
+  const current=await o.meta.get(record.k);
+  if(!current||current.idempotencyKey!==record.idempotencyKey||current.attemptId!==record.attemptId)throw Error('La operación de importación fue reemplazada por un intento más reciente.');
+  if(current.st!=='start')return current;
+  const now=Date.now(),next={...current,...patch,t:now,heartbeatAt:now};
+  await o.meta.put(next);return next;
+ });
+}
+export async function heartbeatGitHubImport(record){
+ return db.tx(['meta'],async o=>{
+  const current=await o.meta.get(record.k);
+  if(!current||current.idempotencyKey!==record.idempotencyKey||current.attemptId!==record.attemptId||current.st!=='start')return current||null;
+  const now=Date.now(),next={...current,t:now,heartbeatAt:now};
+  await o.meta.put(next);return next;
+ });
+}
+export async function finishGitHubImport(record,state,extra={}){
+ if(!['done','failed','interrupted'].includes(state))throw Error('Estado de importación no válido.');
+ return db.tx(['meta'],async o=>{
+  const current=await o.meta.get(record.k);
+  if(!current||current.idempotencyKey!==record.idempotencyKey||current.attemptId!==record.attemptId)return null;
+  if(current.st==='done'&&state!=='done')return current;
+  if(state==='failed'&&current.st!=='start')return current;
+  const next={...current,...extra,st:state,updatedAt:Date.now(),heartbeatAt:Date.now()};
+  await o.meta.put(next);return next;
+ });
+}
 export async function restore(pid,sid){
  const tg=await db.get('snaps',sid);if(!tg)throw Error('Versión inexistente');if(tg.pid!==pid)throw Error('Esa versión pertenece a otro proyecto: restauración rechazada');
  const l=await snaps(pid),head=l[l.length-1];if(!head)throw Error('El proyecto no tiene versiones');
@@ -75,9 +117,41 @@ export async function restore(pid,sid){
   await log('error','restauración falló: '+detail);
   if(checkpoint)throw Error('La restauración no se completó. El estado anterior quedó protegido en la versión #'+checkpoint.n+'. No se perdió; puedes seguir trabajando desde esa versión. Detalle: '+detail);
   throw e}}
-// Marca como interrumpidas las operaciones que quedaron "en curso" de una sesión anterior. Ignora las de esta sesión y las de los últimos 30 s (podrían seguir ejecutándose en otra pestaña).
-export async function recover(){const now=Date.now(),m=(await db.all('meta')).filter(x=>x.op&&x.st==='start'&&x.boot!==BOOT&&now-(x.t||0)>=30000);
- for(const x of m){await meta({...x,st:'interrupted'});await log('warn','operación interrumpida: '+x.op+' '+x.sid)}return m.length}
+// Recupera solo operaciones vencidas. GitHub usa una concesión renovada por heartbeat;
+// cada transición vuelve a leer el registro dentro de una transacción para no pisar un "done" concurrente.
+export async function recover(){
+ const now=Date.now(),all=await db.all('meta');
+ const candidates=all.filter(x=>x.op&&x.st==='start'&&x.boot!==BOOT&&
+  now-(x.op==='github-import'?(x.heartbeatAt||x.t||0):(x.t||0))>=(x.op==='github-import'?GITHUB_IMPORT_LEASE_MS:30000));
+ let interrupted=0;
+ for(const x of candidates){
+  if(x.op==='github-import'&&typeof x.projectId==='string'){
+   const project=await db.get('projects',x.projectId),versions=project?await snaps(x.projectId):[];
+   const legacyKey=typeof x.idempotencyKey==='string'&&/^[0-9a-f-]{36}$/i.test(x.idempotencyKey);
+   const operationMatches=project?.source?.idempotencyKey===x.idempotencyKey||
+    (!project?.source?.idempotencyKey&&legacyKey);
+   const imported=project?.source?.type==='github'&&project.source.owner===x.owner&&project.source.repo===x.repo&&
+    operationMatches&&(!x.commitSha||project.source.commitSha===x.commitSha)&&
+    (!x.treeSha||project.source.treeSha===x.treeSha)&&versions.some(s=>s.n===1&&s.pid===x.projectId);
+   const state=await db.tx(['meta'],async o=>{
+    const current=await o.meta.get(x.k);
+    if(!current||current.st!=='start'||current.boot===BOOT||current.attemptId!==x.attemptId||
+       now-(current.heartbeatAt||current.t||0)<GITHUB_IMPORT_LEASE_MS)return null;
+    await o.meta.put({...current,st:imported?'done':'interrupted',recoveredAt:now});return imported?'done':'interrupted';
+   });
+   if(state==='interrupted'){interrupted++;await log('warn','importación GitHub interrumpida: '+x.owner+'/'+x.repo)}
+   else if(state==='done')await log('info','importación GitHub confirmada al recuperar '+x.projectId);
+  }else{
+   const changed=await db.tx(['meta'],async o=>{
+    const current=await o.meta.get(x.k);
+    if(!current||current.st!=='start'||current.boot===BOOT||now-(current.t||0)<30000)return false;
+    await o.meta.put({...current,st:'interrupted'});return true;
+   });
+   if(changed){interrupted++;await log('warn','operación interrumpida: '+x.op+' '+x.sid)}
+  }
+ }
+ return interrupted;
+}
 export async function verifyZip(u8){const z=unzip(u8),m=z['MANIFEST.json'];if(!m)throw Error('Falta MANIFEST.json');if(m.length>LIM.man)throw Error('Manifiesto demasiado grande');
  let man;try{man=JSON.parse(dec.decode(m))}catch{throw Error('Manifiesto ilegible')}
  if(!man||typeof man!=='object'||man.app!=='oc-assistant'||![1,FMT].includes(man.v))throw Error('Formato no compatible (v'+(man&&man.v)+')');
@@ -143,6 +217,57 @@ export async function mergeFiles(base,inc){const files=nul(),idx=new Map(),seen=
   if(ex===undefined)added.push(name);else if(await sha(files[ex])===await sha(b)){unchanged.push(name);continue}else replaced.push(name);
   files[name]=b}
  return{files,added,replaced,unchanged}}
+// Importación externa: proyecto, blobs y primera versión se confirman en UNA transacción.
+export async function importExternalProject(name,files,source,projectId=null,operationGuard=null){
+ name=String(name||'').trim().slice(0,60);if(!name)throw Error('Nombre de proyecto vacío');
+ if(!source||source.type!=='github'||typeof source.owner!=='string'||!/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38}[A-Za-z0-9])?$/.test(source.owner)||
+    typeof source.repo!=='string'||!/^[A-Za-z0-9_.-]{1,100}$/.test(source.repo)||
+    typeof source.requestedRef!=='string'||!source.requestedRef.trim()||source.requestedRef.length>255||
+    !/^[a-f0-9]{40}$/i.test(source.commitSha||'')||!/^[a-f0-9]{40}$/i.test(source.treeSha||''))
+  throw Error('La procedencia GitHub no es válida o no está fijada a un commit.');
+ const ks=Object.keys(files||{});if(!ks.length)throw Error('El proyecto externo no contiene archivos.');
+ if(ks.length>LIM.files)throw Error('Demasiados archivos para importar.');
+ for(const path of ks)checkPath(path);checkCollisions(ks);
+ const tree=nul(),bl=nul();let total=0;
+ for(const path of ks){
+  const bytes=files[path];if(!(bytes instanceof Uint8Array))throw Error('Contenido no válido: '+path);
+  if(bytes.length>LIM.one||(total+=bytes.length)>LIM.total)throw Error('El proyecto supera los límites de almacenamiento.');
+  const hash=await sha(bytes);tree[path]=hash;bl[hash]=bytes;
+ }
+ if(Number.isSafeInteger(source.fileCount)&&source.fileCount!==ks.length)throw Error('El número de archivos no coincide con el inventario remoto.');
+ if(Number.isSafeInteger(source.totalBytes)&&source.totalBytes!==total)throw Error('El tamaño total no coincide con el inventario remoto.');
+ const treeHash=await th(tree),id=projectId||crypto.randomUUID(),now=Date.now();
+ const provenance={type:'github',owner:source.owner,repo:source.repo,requestedRef:source.requestedRef,
+  commitSha:source.commitSha.toLowerCase(),treeSha:source.treeSha.toLowerCase(),
+  importedAt:typeof source.importedAt==='string'?source.importedAt:new Date(now).toISOString(),
+  ...(typeof source.idempotencyKey==='string'?{idempotencyKey:source.idempotencyKey}:{}),
+  fileCount:ks.length,totalBytes:total};
+ const project={id,name,created:now,seq:1,source:provenance};
+ const snapshot={id:id+':1',pid:id,n:1,parent:0,ts:now,
+  msg:'Importado desde GitHub '+source.owner+'/'+source.repo+' @ '+source.commitSha.slice(0,12),
+  kind:'dev',tree,th:treeHash};
+ const stores=['blobs','projects','snaps'];if(operationGuard)stores.push('meta');
+ await db.tx(stores,async o=>{
+  let operationRecord=null;
+  if(operationGuard){
+   operationRecord=await o.meta.get(operationGuard.k);
+   if(!operationRecord||operationRecord.op!=='github-import'||operationRecord.st!=='start'||
+      operationRecord.idempotencyKey!==operationGuard.idempotencyKey||operationRecord.attemptId!==operationGuard.attemptId)
+    throw Error('La importación perdió su turno antes de guardar el proyecto. No se guardó nada.');
+  }
+  for(const hash of Object.keys(bl))if(!await o.blobs.get(hash))await o.blobs.put(bl[hash].slice(),hash);
+  for(const hash of Object.keys(bl)){
+   const got=await o.blobs.get(hash),expected=bl[hash];
+   if(!got||got.byteLength!==expected.length)throw Error('Escritura no verificada durante la importación.');
+   const actual=new Uint8Array(got);for(let i=0;i<expected.length;i++)if(actual[i]!==expected[i])throw Error('Escritura no verificada durante la importación.');
+  }
+  await o.projects.add(project);
+  await o.snaps.add(snapshot);
+  if(operationGuard)await o.meta.put({...operationRecord,st:'done',completedAt:now,updatedAt:now,heartbeatAt:now});
+ });
+ await log('info','proyecto externo importado: '+source.owner+'/'+source.repo+' @ '+source.commitSha.slice(0,12));
+ return{project,snapshot};
+}
 // Resumen de cada proyecto para «Mis proyectos». Solo lectura: no cambia el esquema ni escribe nada.
 // versions = nº de versiones; last = fecha de la última versión (null si no hay ninguna: no se inventa);
 // files = archivos de la última versión. Tolera datos antiguos sin nombre, sin fecha o sin árbol.
@@ -156,5 +281,5 @@ export async function summaries(){const ps=await projects(),all=await db.all('sn
  for(const p of ps){const l=(by.get(p.id)||[]).sort((a,b)=>(Number.isSafeInteger(a?.n)?a.n:Number.MAX_SAFE_INTEGER)-(Number.isSafeInteger(b?.n)?b.n:Number.MAX_SAFE_INTEGER)),checked=[];
   for(const s of l)checked.push({s,check:await inspectSnapshot(s,p.id,true)});
   const good=checked.filter(x=>x.check.ok),h=good[good.length-1];
-  const b=backups.filter(x=>x?.pid===p.id||(typeof x?.sid==='string'&&x.sid.startsWith(p.id+':'))||(typeof x?.id==='string'&&x.id.startsWith(p.id+':'))),backup=backupStatusFrom(p.id,b,checked);out.push({id:p.id,invalidProject:typeof p.id!=='string'||!p.id.trim(),name:typeof p.name==='string'&&p.name.trim()?p.name:'Sin nombre',created:Number.isFinite(p.created)?p.created:null,versions:good.length,invalidVersions:checked.length-good.length,files:h?h.check.files:0,last:h&&Number.isFinite(h.s.ts)?h.s.ts:null,backup})}
+  const b=backups.filter(x=>x?.pid===p.id||(typeof x?.sid==='string'&&x.sid.startsWith(p.id+':'))||(typeof x?.id==='string'&&x.id.startsWith(p.id+':'))),backup=backupStatusFrom(p.id,b,checked);out.push({id:p.id,source:p.source&&p.source.type==='github'?{...p.source}:null,invalidProject:typeof p.id!=='string'||!p.id.trim(),name:typeof p.name==='string'&&p.name.trim()?p.name:'Sin nombre',created:Number.isFinite(p.created)?p.created:null,versions:good.length,invalidVersions:checked.length-good.length,files:h?h.check.files:0,last:h&&Number.isFinite(h.s.ts)?h.s.ts:null,backup})}
  return out.sort((a,b)=>(b.last||b.created||0)-(a.last||a.created||0))}
