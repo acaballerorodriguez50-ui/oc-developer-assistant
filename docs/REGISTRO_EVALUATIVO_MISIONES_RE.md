@@ -152,8 +152,7 @@ Estos estados describen una capacidad y un contexto concretos, no una puntuació
 |---|---|---|---|---|
 | RE-00 | Revisión documental y CI realizada | No solicitada para esta consolidación | No solicitada para esta consolidación | Base identificada; auditorías independientes pendientes |
 | RE-AEGIS-01 | Pausada | Pendiente | Pendiente | No iniciada |
-| RE-SPEC-01 | Análisis ChatGPT completado; ejecución RE no realizada | No solicitada | No solicitada | Capacidad de misión no implementada en v0.3.0 |
-| RE-SPEC-01 | Análisis independiente realizado | No solicitada | No solicitada | Brecha de capacidad documentada |
+| RE-SPEC-01 | Análisis independiente de ChatGPT completado; ejecución RE no realizada | No solicitada | No solicitada | Brecha de capacidad documentada; no atribuir el análisis a RE |
 | RE-EXT-01 | Pendiente de proyecto externo | Pendiente | Pendiente | No iniciada |
 
 
