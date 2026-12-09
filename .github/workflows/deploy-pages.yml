@@ -1,0 +1,79 @@
+name: Publicar Raptor Engine en GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'index.html'
+      - 'app.js'
+      - 'db.js'
+      - 'vcs.js'
+      - 'zip.js'
+      - 'selftest.js'
+      - 'analyzer.js'
+      - 'patch.js'
+      - 'learning.js'
+      - 'learning-ui.js'
+      - 'security.js'
+      - 'welcome.js'
+      - 'sw.js'
+      - 'manifest.json'
+      - 'raptor.css'
+      - 'raptor-predator-core.css'
+      - 'raptor-mark.svg'
+      - 'raptor-predator-core.svg'
+      - 'raptor-maskable.svg'
+      - 'raptor-predator-core-192.png'
+      - 'raptor-predator-core-512.png'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tests/**'
+      - '.github/workflows/deploy-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: raptor-engine-pages
+  cancel-in-progress: true
+
+jobs:
+  test-and-deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar versión principal
+        uses: actions/checkout@v4
+      - name: Preparar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Instalar dependencias de prueba
+        run: npm install --no-package-lock --no-audit --no-fund
+      - name: Validar código y pruebas
+        run: |
+          npm run check
+          npm test
+      - name: Preparar archivos de la aplicación
+        run: |
+          mkdir site
+          cp index.html app.js db.js vcs.js zip.js selftest.js analyzer.js patch.js learning.js learning-ui.js security.js welcome.js sw.js manifest.json raptor.css raptor-predator-core.css raptor-mark.svg raptor-predator-core.svg raptor-maskable.svg raptor-predator-core-192.png raptor-predator-core-512.png site/
+          touch site/.nojekyll
+      - name: Configurar GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Preparar publicación
+        uses: actions/upload-pages-artifact@v3
+        with:
+          name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+          path: site
+      - name: Publicar Raptor Engine
+        id: deployment
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
