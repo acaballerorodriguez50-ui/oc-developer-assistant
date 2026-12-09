@@ -191,7 +191,7 @@ $('ocCacheCheck').onclick=guard(async()=>{
  if(result.unreadable.length)lines.push('NO LEGIBLES: '+result.unreadable.join(', '));
  lines.push('Esta prueba verifica la lectura de caché; no equivale a una apertura en frío sin conexión.');
  await V.log(result.found===result.total&&!result.unreadable.length?'info':'warn','Comprobación de caché: '+result.found+'/'+result.total+' legibles; '+result.missing.length+' faltantes; '+result.unreadable.length+' no legibles.');
- out(lines.join('\\n'))
+ out(lines.join('\n'))
 });
 $('lg').onclick=guard(async()=>out((await V.logs(40)).map(x=>`${new Date(x.t).toLocaleTimeString()} ${x.lv} ${x.m}`).join('\n')||'El registro está vacío'));
 if('serviceWorker'in navigator){
