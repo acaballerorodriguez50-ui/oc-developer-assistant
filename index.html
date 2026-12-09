@@ -1,6 +1,15 @@
 <!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#07090b">
 <link rel="manifest" href="manifest.json"><link rel="icon" type="image/svg+xml" href="raptor-mark.svg"><link rel="alternate icon" href="icon-192.png"><title>Raptor Engine</title>
-<link rel="stylesheet" href="raptor.css"></head><body>
+<link rel="stylesheet" href="raptor.css"></head><body>\n<section id="predatorWelcome" class="predator-welcome" aria-label="Bienvenida a Raptor Engine" aria-live="polite">
+ <div class="welcome-emblem" aria-hidden="true"><span class="welcome-eye"></span></div>
+ <div class="welcome-copy">
+  <p class="welcome-kicker">TU TALLER DIGITAL</p>
+  <h2>Piensa en grande. Trabaja con calma. Construye algo extraordinario.</h2>
+  <p>Raptor mantiene tus proyectos organizados y protegidos mientras tú te concentras en crear.</p>
+ </div>
+ <button id="welcomeSkip" class="welcome-skip" type="button" aria-label="Omitir bienvenida">Omitir</button>
+</section>
+
 <header><h1>Raptor Engine</h1><small id="net"></small></header>
 <div id="up"></div>
 <section id="ghImportProgress" class="import-progress" hidden role="status" aria-live="polite" aria-atomic="true"><strong id="ghImportTitle">Preparando importación</strong><p id="ghImportDetail">Raptor está preparando la conexión con GitHub.</p><button class="big primary" id="ghCancelTop" type="button">Cancelar importación</button></section>
@@ -76,4 +85,4 @@
  </section>
  <details id="historyPanel"><summary>Historial de versiones</summary><p class="hint">Consulta, compara o recupera versiones anteriores. Cada guardado crea una versión nueva.</p><section id="ls"></section></details>
 </main>
-<script type="module" src="app.js"></script></body></html>
+<script type="module" src="welcome.js"></script><script type="module" src="app.js"></script></body></html>
