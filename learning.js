@@ -1,5 +1,6 @@
 // Memoria de aprendizaje local: no entrena un modelo ni transmite datos.
 import * as db from './db.js';
+import {redactSecrets} from './security.js';
 
 const TYPES=new Set(['project','reusable']);
 const LESSON_STATES=new Set(['experimental','verified','failed','superseded']);
@@ -9,19 +10,6 @@ const CONFIDENCE=new Set(['low','moderate','high']);
 const AUTHORS=new Set(['raptor','raptor-generated','user','user-reported','imported','unknown']);
 const SOURCE_TYPES=new Set(['manual','manual-test','patch-accept','seed','import','legacy','unknown']);
 const VERIFIERS=new Set(['user','external-tool','raptor','unknown']);
-const redactSecrets=value=>{
- let s=String(value),changed=false;
- const rules=[
-  [/-----BEGIN (?:RSA |OPENSSH |EC |DSA )?PRIVATE KEY-----[\s\S]*?-----END (?:RSA |OPENSSH |EC |DSA )?PRIVATE KEY-----/g,'[CLAVE PRIVADA REDACTADA]'],
-  [/\bBearer\s+[A-Za-z0-9._~+\/-]{12,}=?/gi,'Bearer [TOKEN REDACTADO]'],
-  [/\b(?:github_pat_[A-Za-z0-9_]{20,}|gh[pousr]_[A-Za-z0-9_]{20,})\b/g,'[TOKEN GITHUB REDACTADO]'],
-  [/\bsk-(?:live-)?[A-Za-z0-9_-]{20,}\b/g,'[CLAVE API REDACTADA]'],
-  [/\bAIza[0-9A-Za-z_-]{30,}\b/g,'[CLAVE API REDACTADA]'],
-  [/\b(api[_-]?key|secret|token|password|passwd)\s*[:=]\s*(['"]?)[A-Za-z0-9_./+=-]{8,}\2/gi,'$1=[DATO REDACTADO]']
- ];
- for(const [re,mask] of rules){const next=s.replace(re,mask);if(next!==s){s=next;changed=true}}
- return{value:s,changed};
-};
 const text=(v,max,name,required=false)=>{if(typeof v!=='string')throw Error(name+' no válido');const raw=v.trim(),s=redactSecrets(raw).value;if(required&&!s)throw Error(name+' es obligatorio');if(s.length>max)throw Error(name+' supera el límite de '+max+' caracteres');return s};
 const redactedFields=(input,fields)=>{const out=fields.filter(k=>typeof input[k]==='string'?redactSecrets(input[k]).changed:Array.isArray(input[k])&&input[k].some(v=>typeof v==='string'&&redactSecrets(v).changed));if(input.testRun&&['date','environment','evidence'].some(k=>typeof input.testRun[k]==='string'&&redactSecrets(input.testRun[k]).changed))out.push('testRun');if(input.source&&['ref','context'].some(k=>typeof input.source[k]==='string'&&redactSecrets(input.source[k]).changed))out.push('source');return out};
 const MAX_LESSONS=500,MAX_PROPOSALS=500,MAX_PROJECT_RECORDS=150;
