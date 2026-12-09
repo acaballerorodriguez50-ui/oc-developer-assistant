@@ -39,7 +39,7 @@ export async function commit(pid,files,msg,kind='dev',expectedHeadId=null){
   const currentSeq=pr.seq===undefined?maxN:pr.seq;
   if(!Number.isSafeInteger(currentSeq)||currentSeq<0||maxN>currentSeq)throw Error('El contador de versiones del proyecto está dañado o no coincide con su historial. No se guardó nada para proteger los datos.');
   if(expectedHeadId!==null&&expectedHeadId!==pid+':'+currentSeq)throw Error('El proyecto cambió mientras se preparaba la operación. No se guardó nada; vuelve a revisar la versión más reciente.');
-  const n=currentSeq+1,s={id:pid+':'+n,pid,n,parent:n-1,ts:Date.now(),msg:String(msg).slice(0,200),kind,tree,th:t};
+  const n=currentSeq+1,s={id:pid+':'+n,pid,n,parent:n-1,ts:Date.now(),msg:redactSecrets(String(msg)).value.slice(0,200),kind,tree,th:t};
   await o.snaps.add(s);pr.seq=n;await o.projects.put(pr);return s});
   await log('info',`#${s.n} [${kind}] ${s.msg}`);return s}
  catch(e){await log('error','commit falló: '+e.message);throw e}}
