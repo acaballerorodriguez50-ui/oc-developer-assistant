@@ -87,6 +87,16 @@ test('la identidad persistente se concilia con el commit exacto y evita un segun
  assert.equal(duplicate.alreadyDone,true);assert.equal(duplicate.projectId,op.projectId);
  assert.equal((await db.all('projects')).length,1);
 });
+test('un intento antiguo no puede modificar el registro tras una recuperación y reintento',async()=>{
+ const first=await beginGitHubImport({owner:source.owner,repo:source.repo,requestedRef:source.requestedRef});
+ await db.tx(['meta'],o=>o.meta.put({...first,boot:'previous-session',t:Date.now()-360000,heartbeatAt:Date.now()-360000}));
+ const second=await beginGitHubImport({owner:source.owner,repo:source.repo,requestedRef:source.requestedRef});
+ assert.equal(second.projectId,first.projectId);assert.notEqual(second.attemptId,first.attemptId);
+ await assert.rejects(updateGitHubImport(first,{commitSha:source.commitSha}),/reemplazada/);
+ await finishGitHubImport(first,'failed',{err:'intento antiguo'}); 
+ const current=await db.get('meta',second.k);
+ assert.equal(current.attemptId,second.attemptId);assert.equal(current.st,'start');
+});
 test('la recuperación no concilia como done si cambia el commit',async()=>{
  const op=await beginGitHubImport({owner:source.owner,repo:source.repo,requestedRef:source.requestedRef});
  const wrong={...source,commitSha:'3'.repeat(40),idempotencyKey:op.idempotencyKey};
