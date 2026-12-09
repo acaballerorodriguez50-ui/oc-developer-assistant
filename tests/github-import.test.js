@@ -42,6 +42,14 @@ test('importa todos los archivos del commit fijo y conserva sus rutas',async()=>
  assert.equal(calls.filter(x=>x.url.startsWith('https://raw.githubusercontent.com/')).length,3);
 });
 
+test('informa las fases y el avance de descarga sin alterar el resultado de importación',async()=>{
+ const {fetchImpl}=makeFetch([{path:'README.md',content:'hello'},{path:'src/main.js',content:'ok'}]);
+ const events=[];const result=await fetchGitHubProject({owner,repo,fetchImpl,onProgress:event=>events.push(event)});
+ assert.deepEqual(events.map(event=>event.phase),['resolving','tree','downloading','downloading','downloading']);
+ assert.equal(events.at(-1).completed,2);assert.equal(events.at(-1).total,2);
+ assert.equal(result.fileCount,2);
+});
+
 test('rechaza árbol truncado sin descargar ni importar archivos',async()=>{
  const {fetchImpl,calls}=makeFetch([{path:'a.txt',content:'a'}],{truncated:true});
  await assert.rejects(fetchGitHubProject({owner,repo,fetchImpl}),/truncó el árbol/);
