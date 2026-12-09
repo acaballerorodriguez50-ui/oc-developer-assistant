@@ -39,3 +39,15 @@ test('la pantalla de proyectos usa tarjetas horizontales compactas y mantiene id
  assert.match(css,/\.command-hero\{min-height:104px/);
  assert.match(html,/<svg viewBox="0 0 24 24" aria-hidden="true">/);
 });
+
+test('el carrusel obliga una sola fila horizontal y permite deslizar con el pulgar',()=>{
+ assert.match(css,/#cards\{[^}]*display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important/s);
+ assert.match(css,/overflow-x:auto/);
+ assert.match(css,/scroll-snap-type:x mandatory/);
+ assert.match(css,/#cards>\.project-card,#cards>\.card\{[^}]*flex:0 0 84%!important/s);
+});
+test('los iconos de navegación y el emblema de cabecera son compactos',()=>{
+ assert.match(css,/\.nav-item svg\{width:17px;height:17px/);
+ assert.match(css,/header h1::before\{flex-basis:26px;width:26px;height:26px/);
+ assert.match(css,/\.command-hero>img\{width:36px/);
+});
