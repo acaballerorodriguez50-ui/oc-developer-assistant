@@ -29,10 +29,10 @@ test('crea proyecto y primera versión con procedencia en una sola importación'
 
 test('actualiza un proyecto GitHub en una sola transacción y conserva procedencia por snapshot',async()=>{
  const first=await beginGitHubImport({owner:source.owner,repo:source.repo,requestedRef:source.requestedRef});
- const initialSource={...source,idempotencyKey:first.idempotencyKey};
+ const initialSource={...source,fileCount:2,totalBytes:5,idempotencyKey:first.idempotencyKey};
  const initial=await importExternalProject('sample project',{'README.md':new TextEncoder().encode('v1'),'old.txt':new TextEncoder().encode('old')},initialSource,first.projectId,first);
  const next=await beginGitHubImport({owner:source.owner,repo:source.repo,requestedRef:source.requestedRef});
- const nextSource={...source,commitSha:'3'.repeat(40),treeSha:'4'.repeat(40),idempotencyKey:next.idempotencyKey};
+ const nextSource={...source,fileCount:2,totalBytes:5,commitSha:'3'.repeat(40),treeSha:'4'.repeat(40),idempotencyKey:next.idempotencyKey};
  const result=await updateExternalProject(initial.project.id,{'README.md':new TextEncoder().encode('v2'),'new.txt':new TextEncoder().encode('new')},nextSource,next);
  assert.equal(result.unchanged,false);
  assert.equal(result.project.seq,2);
@@ -54,11 +54,11 @@ test('actualiza un proyecto GitHub en una sola transacción y conserva procedenc
 
 test('una escritura fallida al actualizar revierte blobs, snapshot, contador y procedencia',async()=>{
  const first=await beginGitHubImport({owner:source.owner,repo:source.repo,requestedRef:source.requestedRef});
- const initial=await importExternalProject('sample project',{'README.md':new TextEncoder().encode('v1')},{...source,idempotencyKey:first.idempotencyKey},first.projectId,first);
+ const initial=await importExternalProject('sample project',{'README.md':new TextEncoder().encode('v1')},{...source,fileCount:1,totalBytes:2,idempotencyKey:first.idempotencyKey},first.projectId,first);
  const next=await beginGitHubImport({owner:source.owner,repo:source.repo,requestedRef:source.requestedRef});
  db.inject(3);
  await assert.rejects(updateExternalProject(initial.project.id,{'README.md':new TextEncoder().encode('v2'),'new.txt':new TextEncoder().encode('new')},
-  {...source,commitSha:'3'.repeat(40),treeSha:'4'.repeat(40),idempotencyKey:next.idempotencyKey},next),/Fallo de almacenamiento simulado|Escritura no verificada/);
+  {...source,fileCount:2,totalBytes:5,commitSha:'3'.repeat(40),treeSha:'4'.repeat(40),idempotencyKey:next.idempotencyKey},next),/Fallo de almacenamiento simulado|Escritura no verificada/);
  db.inject(0);
  const project=await db.get('projects',initial.project.id);
  assert.equal(project.seq,1);
@@ -74,7 +74,7 @@ test('rechaza una actualización si otra escritura avanzó el proyecto durante l
  const next=await beginGitHubImport({owner:source.owner,repo:source.repo,requestedRef:source.requestedRef});
  await commit(initial.project.id,{'README.md':new TextEncoder().encode('local change')},'cambio local');
  await assert.rejects(updateExternalProject(initial.project.id,{'README.md':new TextEncoder().encode('remote v2')},
-  {...source,commitSha:'3'.repeat(40),treeSha:'4'.repeat(40),idempotencyKey:next.idempotencyKey},next),/cambió desde que comenzó/);
+  {...source,fileCount:1,totalBytes:9,commitSha:'3'.repeat(40),treeSha:'4'.repeat(40),idempotencyKey:next.idempotencyKey},next),/cambió desde que comenzó/);
  assert.equal((await snaps(initial.project.id)).length,2);
  assert.equal((await db.get('projects',initial.project.id)).seq,2);
  assert.equal((await db.get('meta',next.k)).st,'start');
