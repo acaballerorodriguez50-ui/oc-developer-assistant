@@ -405,16 +405,18 @@ La revisión del código permite distinguir dos dimensiones que no deben confund
 **Estado:** parcialmente sustentado por el código fuente; no constituye una capacidad multiplataforma integral demostrada ni amplía el alcance de v0.3.1.
 
 
-### 14.7 Revisión de continuidad y decisión sobre pruebas pendientes — 9 de diciembre de 2026
+### 14.7 Revisión de continuidad y decisión sobre pruebas pendientes — fotografía histórica al 9 de diciembre de 2026
 
-**Estado de rama y alcance**
+**Nota temporal:** este apartado conserva la fotografía de la revisión realizada cuando el HEAD era `2465c77d40f73e6e33de9cd689df9e9cb622a40b`. Las referencias a tres commits y a CI #565 describen exclusivamente ese corte histórico; no representan el estado vigente del PR después del cuarto commit documental.
+
+**Estado de rama y alcance en ese corte**
 - Rama: `work/v0.3.1-baseline-certification`.
 - HEAD revisado: `2465c77d40f73e6e33de9cd689df9e9cb622a40b`.
 - Base `main`: `8d0a6a6057d690498b1cad0e205d2169e9b5d192`.
-- Comparación actual: rama 3 commits por delante, 0 por detrás; un único archivo modificado: esta matriz, con 90 líneas añadidas. No hay cambios de código funcional.
+- Comparación de GitHub en ese corte: rama 3 commits por delante, 0 por detrás; un único archivo modificado: esta matriz, con 90 líneas añadidas. No había cambios de código funcional.
 - `main` permanece intacta.
 
-**CI del HEAD actual**
+**CI del HEAD revisado en ese corte histórico**
 - GitHub Actions run #565, run ID `48331843451`, sobre `2465c77d40f73e6e33de9cd689df9e9cb622a40b`.
 - Job `validate`: completado correctamente.
 - Comprobación de sintaxis JavaScript: superada.
@@ -436,3 +438,19 @@ La revisión del código permite distinguir dos dimensiones que no deben confund
 La revisión de continuidad no encontró cambios funcionales en v0.3.1 ni un defecto reproducible que justifique modificar código o repetir pruebas físicas destructivas. La evidencia disponible es suficiente para cerrar la **revisión documental y automatizada de la línea base**, manteniendo las limitaciones anteriores visibles.
 
 Este dictamen no declara Raptor Engine v0.3.0 estable de forma global, no certifica ejecución multiplataforma, no convierte pruebas simuladas en pruebas físicas y no autoriza merge, publicación o despliegue. La rama permanece aislada y cualquier integración requiere decisión expresa.
+
+
+### 14.8 Actualización documental del estado vigente del PR — HEAD 398c817, 9 de diciembre de 2026
+
+Esta sección actualiza la fotografía histórica de 14.7 sin sustituir ni invalidar las evidencias del corte anterior.
+
+- HEAD vigente de la rama en esta actualización: `398c817b12cc26f6e11d83ac84ec1b6301105a63`.
+- PR #3 continúa abierto y sin fusionar; GitHub informa `mergeable: true`.
+- El PR contiene 4 commits, 0 por detrás de `main`, un único archivo documental modificado, 90 líneas añadidas y 0 eliminaciones.
+- El cuarto commit es posterior a la fotografía histórica de 14.7 y corresponde a una reconciliación documental. No introduce cambios de código funcional.
+- GitHub Actions #565 (run ID `48331843451`) sigue siendo evidencia válida para el HEAD histórico `2465c77`; no debe describirse como validación del HEAD vigente.
+- GitHub Actions #568 (run ID `48350623378`) se ejecutó sobre el HEAD vigente `398c817b12cc26f6e11d83ac84ec1b6301105a63` y terminó correctamente: sintaxis JavaScript superada; **111 pruebas pasadas, 0 fallidas y 0 omitidas**.
+
+**Interpretación:** CI #568 valida el estado automatizado del HEAD vigente en el entorno Node/GitHub Actions. No añade pruebas físicas Android, no resuelve las limitaciones indicadas en 14.7 y no constituye certificación global de RE.
+
+**Alcance:** esta actualización es documental. No modifica código funcional, no cambia `main`, no fusiona el PR y no autoriza publicación ni despliegue.
