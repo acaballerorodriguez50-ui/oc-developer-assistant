@@ -218,7 +218,7 @@ export async function mergeFiles(base,inc){const files=nul(),idx=new Map(),seen=
   files[name]=b}
  return{files,added,replaced,unchanged}}
 // Importación externa: proyecto, blobs y primera versión se confirman en UNA transacción.
-export async function importExternalProject(name,files,source,projectId=null){
+export async function importExternalProject(name,files,source,projectId=null,operationGuard=null){
  name=String(name||'').trim().slice(0,60);if(!name)throw Error('Nombre de proyecto vacío');
  if(!source||source.type!=='github'||typeof source.owner!=='string'||!/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38}[A-Za-z0-9])?$/.test(source.owner)||
     typeof source.repo!=='string'||!/^[A-Za-z0-9_.-]{1,100}$/.test(source.repo)||
@@ -246,7 +246,15 @@ export async function importExternalProject(name,files,source,projectId=null){
  const snapshot={id:id+':1',pid:id,n:1,parent:0,ts:now,
   msg:'Importado desde GitHub '+source.owner+'/'+source.repo+' @ '+source.commitSha.slice(0,12),
   kind:'dev',tree,th:treeHash};
- await db.tx(['blobs','projects','snaps'],async o=>{
+ const stores=['blobs','projects','snaps'];if(operationGuard)stores.push('meta');
+ await db.tx(stores,async o=>{
+  let operationRecord=null;
+  if(operationGuard){
+   operationRecord=await o.meta.get(operationGuard.k);
+   if(!operationRecord||operationRecord.op!=='github-import'||operationRecord.st!=='start'||
+      operationRecord.idempotencyKey!==operationGuard.idempotencyKey||operationRecord.attemptId!==operationGuard.attemptId)
+    throw Error('La importación perdió su turno antes de guardar el proyecto. No se guardó nada.');
+  }
   for(const hash of Object.keys(bl))if(!await o.blobs.get(hash))await o.blobs.put(bl[hash].slice(),hash);
   for(const hash of Object.keys(bl)){
    const got=await o.blobs.get(hash),expected=bl[hash];
@@ -255,6 +263,7 @@ export async function importExternalProject(name,files,source,projectId=null){
   }
   await o.projects.add(project);
   await o.snaps.add(snapshot);
+  if(operationGuard)await o.meta.put({...operationRecord,st:'done',completedAt:now,updatedAt:now,heartbeatAt:now});
  });
  await log('info','proyecto externo importado: '+source.owner+'/'+source.repo+' @ '+source.commitSha.slice(0,12));
  return{project,snapshot};
