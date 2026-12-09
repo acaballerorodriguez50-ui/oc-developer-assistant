@@ -28,6 +28,6 @@ body.welcome-active{overflow:hidden}
 .command-copy h2 span{color:var(--raptor-red)}
 .command-copy>p:last-child{max-width:430px;margin:0;color:var(--raptor-muted);font-size:14px}
 .command-hero>img{width:clamp(66px,18vw,112px);height:auto;flex:0 0 auto;opacity:.86;filter:drop-shadow(0 0 18px #cf535d33)}
-header h1::before{background-image:url("raptor-mark.svg")}
+header h1::before{background-image:url("raptor-predator-core.svg")}
 @media(max-width:380px){.welcome-stage{grid-template-columns:68px minmax(0,1fr);gap:12px;padding:18px 13px}.welcome-copy h2{font-size:15px}.welcome-copy>p:not(.welcome-kicker){font-size:12px}.welcome-signature{font-size:9px;gap:6px 10px}.command-hero{padding:17px 14px}.command-copy>p:last-child{font-size:13px}.command-hero>img{width:62px}}
 @media(prefers-reduced-motion:reduce){.predator-welcome,.welcome-emblem,.welcome-copy,.welcome-progress span{animation:none;transition:none}.welcome-emblem,.welcome-copy{opacity:1;transform:none}}

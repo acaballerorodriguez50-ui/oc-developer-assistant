@@ -109,6 +109,7 @@ test('INFO anuncia r57, incluye security.js y SKIP_WAITING solicita activar la a
   assert.ok(info.files.includes('selftest.js'));
   assert.ok(info.files.includes('security.js'));
   assert.ok(info.files.includes('welcome.js'));
+  assert.ok(info.files.includes('raptor-predator-core.svg'));
   assert.ok(info.files.includes('raptor-maskable.svg'));
   assert.ok(info.files.includes('raptor-predator-core.css'));
   h.listeners.get('message')({data:{type:'SKIP_WAITING'}});
