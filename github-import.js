@@ -26,14 +26,38 @@ async function jsonRequest(url,fetchImpl){
  catch{throw new Error('GitHub devolvió una respuesta JSON ilegible.')}
  return data;
 }
-async function rawRequest(url,fetchImpl){
+async function rawRequest(url,fetchImpl,maxBytes){
  let response;
  try{response=await fetchImpl(url,{method:'GET',redirect:'error'})}
  catch(error){throw new Error('No se pudo descargar un archivo del repositorio (red, CORS o redirección no permitida). '+(error?.message||''))}
  if(!response?.ok)throw new Error(statusError(response?.status||0));
- let bytes;
- try{bytes=new Uint8Array(await response.arrayBuffer())}
- catch{throw new Error('No se pudo leer el contenido de un archivo remoto.')}
+ const declared=response.headers?.get?.('content-length');
+ if(declared&&/^\\d+$/.test(declared)&&Number(declared)>maxBytes){
+  try{await response.body?.cancel?.()}catch{}
+  throw new Error('La descarga supera el límite permitido antes de leer el archivo.');
+ }
+ const reader=response.body?.getReader?.();
+ if(!reader)throw new Error('El navegador no permite limitar la descarga por bloques. No se importó nada.');
+ const chunks=[];let total=0;
+ try{
+  while(true){
+   const{done,value}=await reader.read();
+   if(done)break;
+   if(!(value instanceof Uint8Array))throw new Error('GitHub devolvió un bloque de descarga no válido.');
+   total+=value.byteLength;
+   if(total>maxBytes){
+    try{await reader.cancel()}catch{}
+    throw new Error('La descarga supera el límite permitido. No se importó nada.');
+   }
+   chunks.push(value);
+  }
+ }catch(error){
+  try{await reader.cancel()}catch{}
+  if(error?.message?.includes('supera el límite'))throw error;
+  throw new Error('No se pudo leer el contenido de un archivo remoto. '+(error?.message||''));
+ }
+ const bytes=new Uint8Array(total);let offset=0;
+ for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength}
  return bytes;
 }
 const gitBlobSha=async bytes=>{
@@ -96,7 +120,7 @@ export async function fetchGitHubProject({owner,repo,ref='main',fetchImpl=global
 
  const content=Object.create(null);
  await mapLimit(files,cap.concurrency,async entry=>{
-  const bytes=await rawRequest(rawUrl(owner,repo,commitSha,entry.path),fetchImpl);
+  const bytes=await rawRequest(rawUrl(owner,repo,commitSha,entry.path),fetchImpl,entry.size);
   if(bytes.length!==entry.size)throw new Error('El tamaño recibido no coincide con GitHub para «'+entry.path+'». No se importó nada.');
   if(isLfsPointer(bytes))throw new Error('«'+entry.path+'» es un puntero Git LFS. Los objetos LFS todavía no se descargan; no se importó nada.');
   if(await gitBlobSha(bytes)!==entry.sha)throw new Error('La huella Git no coincide para «'+entry.path+'». El contenido no es fiable y no se importó nada.');
