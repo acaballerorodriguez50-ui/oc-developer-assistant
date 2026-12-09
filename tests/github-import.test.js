@@ -154,12 +154,13 @@ test('importGitHubProject registra failed si la descarga no termina',async()=>{
  assert.equal(records.length,1);assert.equal(records[0].st,'failed');
  assert.equal((await db.all('projects')).length,0);
 });
-test('importGitHubProject informa trackingWarning sin ocultar una importación confirmada',async()=>{
+test('importGitHubProject confirma el registro de forma atómica sin falso trackingWarning',async()=>{
  const {fetchImpl}=makeFetch([{path:'README.md',content:'hello'}]);
- db.inject(7);
  const result=await importGitHubProject({owner,repo,ref:'main',fetchImpl});
- assert.ok(result.trackingWarning);
+ assert.equal(result.trackingWarning,null);
  assert.equal(result.project.id,result.operation.projectId);
+ const record=await db.get('meta',result.operation.k);
+ assert.equal(record.st,'done');
  assert.equal((await db.all('projects')).length,1);
  assert.equal((await db.all('snaps')).length,1);
 });
