@@ -60,6 +60,13 @@ export function lineDiff(a,b){const x=a.split('\n'),y=b.split('\n'),m=x.length,n
  const o=[];let i=0,j=0;while(i<m&&j<n){if(x[i]===y[j]){i++;j++}else if(L[i+1][j]>=L[i][j+1])o.push('- '+x[i++]);else o.push('+ '+y[j++])}
  while(i<m)o.push('- '+x[i++]);while(j<n)o.push('+ '+y[j++]);return o}
 const meta=v=>db.tx(['meta'],o=>o.meta.put(v));
+export async function beginGitHubImport({owner,repo,requestedRef}){
+ const idempotencyKey=crypto.randomUUID(),projectId=crypto.randomUUID(),now=Date.now();
+ const record={k:'github-import:'+idempotencyKey,op:'github-import',st:'start',t:now,boot:BOOT,idempotencyKey,projectId,owner,repo,requestedRef};
+ await meta(record);return record;
+}
+export async function updateGitHubImport(record,patch={}){const next={...record,...patch};await meta(next);return next}
+export async function finishGitHubImport(record,state,extra={}){await meta({...record,...extra,st:state,updatedAt:Date.now()})}
 export async function restore(pid,sid){
  const tg=await db.get('snaps',sid);if(!tg)throw Error('Versión inexistente');if(tg.pid!==pid)throw Error('Esa versión pertenece a otro proyecto: restauración rechazada');
  const l=await snaps(pid),head=l[l.length-1];if(!head)throw Error('El proyecto no tiene versiones');
@@ -77,7 +84,14 @@ export async function restore(pid,sid){
   throw e}}
 // Marca como interrumpidas las operaciones que quedaron "en curso" de una sesión anterior. Ignora las de esta sesión y las de los últimos 30 s (podrían seguir ejecutándose en otra pestaña).
 export async function recover(){const now=Date.now(),m=(await db.all('meta')).filter(x=>x.op&&x.st==='start'&&x.boot!==BOOT&&now-(x.t||0)>=30000);
- for(const x of m){await meta({...x,st:'interrupted'});await log('warn','operación interrumpida: '+x.op+' '+x.sid)}return m.length}
+ for(const x of m){
+  if(x.op==='github-import'&&typeof x.projectId==='string'){
+   const project=await db.get('projects',x.projectId),versions=project?await snaps(x.projectId):[];
+   const imported=project?.source?.type==='github'&&project.source.owner===x.owner&&project.source.repo===x.repo&&(!x.commitSha||project.source.commitSha===x.commitSha)&&versions.some(s=>s.n===1&&s.pid===x.projectId);
+   await meta({...x,st:imported?'done':'interrupted',recoveredAt:now});
+   await log(imported?'info':'warn',imported?'importación GitHub confirmada al recuperar '+x.projectId:'importación GitHub interrumpida: '+x.owner+'/'+x.repo);
+  }else{await meta({...x,st:'interrupted'});await log('warn','operación interrumpida: '+x.op+' '+x.sid)}
+ }return m.length}
 export async function verifyZip(u8){const z=unzip(u8),m=z['MANIFEST.json'];if(!m)throw Error('Falta MANIFEST.json');if(m.length>LIM.man)throw Error('Manifiesto demasiado grande');
  let man;try{man=JSON.parse(dec.decode(m))}catch{throw Error('Manifiesto ilegible')}
  if(!man||typeof man!=='object'||man.app!=='oc-assistant'||![1,FMT].includes(man.v))throw Error('Formato no compatible (v'+(man&&man.v)+')');
@@ -144,7 +158,7 @@ export async function mergeFiles(base,inc){const files=nul(),idx=new Map(),seen=
   files[name]=b}
  return{files,added,replaced,unchanged}}
 // Importación externa: proyecto, blobs y primera versión se confirman en UNA transacción.
-export async function importExternalProject(name,files,source){
+export async function importExternalProject(name,files,source,projectId=null){
  name=String(name||'').trim().slice(0,60);if(!name)throw Error('Nombre de proyecto vacío');
  if(!source||source.type!=='github'||typeof source.owner!=='string'||!/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38}[A-Za-z0-9])?$/.test(source.owner)||
     typeof source.repo!=='string'||!/^[A-Za-z0-9_.-]{1,100}$/.test(source.repo)||
@@ -162,7 +176,7 @@ export async function importExternalProject(name,files,source){
  }
  if(Number.isSafeInteger(source.fileCount)&&source.fileCount!==ks.length)throw Error('El número de archivos no coincide con el inventario remoto.');
  if(Number.isSafeInteger(source.totalBytes)&&source.totalBytes!==total)throw Error('El tamaño total no coincide con el inventario remoto.');
- const treeHash=await th(tree),id=crypto.randomUUID(),now=Date.now();
+ const treeHash=await th(tree),id=projectId||crypto.randomUUID(),now=Date.now();
  const provenance={type:'github',owner:source.owner,repo:source.repo,requestedRef:source.requestedRef,
   commitSha:source.commitSha.toLowerCase(),treeSha:source.treeSha.toLowerCase(),
   importedAt:typeof source.importedAt==='string'?source.importedAt:new Date(now).toISOString(),
