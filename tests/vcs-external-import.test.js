@@ -7,7 +7,7 @@ import {importExternalProject,summaries,snaps,read} from '../vcs.js';
 let source;
 beforeEach(()=>{
  db.use(db.TEMP+crypto.randomUUID());
- source={type:'github',owner:'sample-owner',repo:'sample-project',requestedRef:'main',commitSha:'1'.repeat(40),treeSha:'2'.repeat(40),importedAt:new Date().toISOString(),fileCount:2,totalBytes:12};
+ source={type:'github',owner:'sample-owner',repo:'sample-project',requestedRef:'main',commitSha:'1'.repeat(40),treeSha:'2'.repeat(40),importedAt:new Date().toISOString(),fileCount:2,totalBytes:13};
 });
 afterEach(async()=>{db.inject(0);await db.drop()});
 

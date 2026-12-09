@@ -9,7 +9,7 @@ export const GITHUB_IMPORT_LIMITS=Object.freeze({
 const SHA1=/^[a-f0-9]{40}$/i;
 const validOwner=v=>typeof v==='string'&&/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38}[A-Za-z0-9])?$/.test(v);
 const validRepo=v=>typeof v==='string'&&/^[A-Za-z0-9_.-]{1,100}$/.test(v);
-const validRef=v=>typeof v==='string'&&v.trim().length>0&&v.length<=255&&!/[\\r\\n]/.test(v);
+const validRef=v=>typeof v==='string'&&v.trim().length>0&&v.length<=255&&!/[\r\n]/.test(v);
 const apiBase=(owner,repo)=>API+'/repos/'+encodeURIComponent(owner)+'/'+encodeURIComponent(repo);
 const statusError=status=>status===403||status===429
  ?'GitHub limitó las consultas. Espera antes de volver a intentarlo; no se repetirán solicitudes automáticamente.'

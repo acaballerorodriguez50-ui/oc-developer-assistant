@@ -99,7 +99,7 @@ test('la activación conserva cachés vacías cuyo propietario no puede demostra
   assert.equal(h.store.has('oc-dev-0.3.0-r52'),false);
 });
 
-test('INFO anuncia r55 y SKIP_WAITING solicita activar la actualización',()=>{
+test('INFO anuncia r56 y SKIP_WAITING solicita activar la actualización',()=>{
   const h=harness();
   let info;
   h.listeners.get('message')({data:{type:'INFO'},ports:[{postMessage(value){info=value}}]});
