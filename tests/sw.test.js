@@ -119,10 +119,10 @@ test('la primera toma de control no se confunde con una actualización',()=>{
 });
 
 test('la cancelación de importaciones tiene un panel visible y accesible en la parte superior',()=>{
-  assert.match(appSource,/showImportProgress\\('Consultando GitHub'/);
+  assert.match(appSource,/showImportProgress\('Consultando GitHub'/);
   assert.match(appSource,/ghImportProgress/);
   assert.match(appSource,/ghCancelTop/);
-  assert.match(appSource,/scrollIntoView\\(\\{block:'start'\\}\\)/);
+  assert.match(appSource,/scrollIntoView\(\{block:'start'\}\)/);
   assert.match(appSource,/Archivos verificados:/);
 });
 
