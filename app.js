@@ -115,7 +115,8 @@ $('ghOpen').onclick=guard(async()=>{
     '\nArchivos: '+result.remote.fileCount+' · '+formatBytes(result.remote.totalBytes)+
     '\nCommit fijado: '+result.remote.commitSha+'\nPrimera versión creada: #1'+
     '\nTodos los archivos fueron verificados antes de guardarse.'+
-    '\nEl repositorio original no se modificó y Raptor no ejecutó su código.');
+    '\nEl repositorio original no se modificó y Raptor no ejecutó su código.'+
+    (result.trackingWarning?'\nAviso: el registro final se conciliará al volver a abrir Raptor.':''));
   }catch(uiError){
    V.log('error','importación confirmada; falló la actualización de interfaz: '+(uiError?.message||uiError));
    out('✔ Importación confirmada en el almacenamiento local. Identificador: '+result.project.id+
