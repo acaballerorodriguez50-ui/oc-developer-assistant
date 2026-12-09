@@ -75,3 +75,44 @@ body{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
 @media(max-width:380px){.command-hero{min-height:92px;padding:12px}.command-hero>img{width:48px}#cards>.project-card,#cards>.card{flex-basis:88%}}
 @media(prefers-reduced-motion:no-preference){#cards>.project-card{transition:border-color .16s ease,transform .16s ease}#cards>.project-card:active{transform:scale(.99)}}
 @media(prefers-reduced-motion:reduce){#cards{scroll-behavior:auto}#cards>.project-card{transition:none}}
+
+
+/* Carrusel táctil real: una tarjeta por vez, desplazamiento horizontal sin apilar. */
+#cards{
+ display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;
+ align-items:stretch;justify-content:flex-start;gap:10px;
+ width:100%;max-width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;
+ padding:3px 2px 10px;margin:0 0 7px;
+ scroll-snap-type:x mandatory;scroll-padding-inline:2px;
+ overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;
+ touch-action:pan-x pan-y;scrollbar-width:thin;
+}
+#cards>.project-card,#cards>.card{
+ display:flex;flex:0 0 84%!important;flex-direction:column;
+ width:84%;max-width:310px;min-width:0;height:auto;margin:0!important;
+ scroll-snap-align:start;scroll-snap-stop:always;
+}
+#cards>.project-card .dato{overflow-wrap:anywhere}
+#cards>.project-card button.big{margin-top:auto;min-height:40px;padding:8px 10px;font-size:13px}
+#cards>.card:not(.project-card){flex:0 0 84%!important}
+header h1{font-size:18px}
+header h1::before{flex-basis:26px;width:26px;height:26px;margin-right:7px}
+.command-hero{min-height:78px;padding:10px 12px;margin:3px 0 10px}
+.command-copy h2{font-size:clamp(19px,4.8vw,25px)}
+.command-copy>p:last-child{font-size:11px}
+.command-hero>img{width:36px;max-height:40px}
+.nav-item{gap:6px;min-height:42px;padding:6px 9px;font-size:12px}
+.nav-item svg{width:17px;height:17px;stroke-width:1.8}
+.bottom-nav{gap:6px;padding-top:6px;padding-bottom:calc(6px + env(safe-area-inset-bottom))}
+@media(min-width:480px){
+ #cards>.project-card,#cards>.card{flex-basis:300px!important;width:300px}
+}
+@media(max-width:380px){
+ #cards>.project-card,#cards>.card{flex-basis:86%!important;width:86%;max-width:290px}
+ .command-hero>img{width:32px}
+ header h1::before{width:24px;height:24px;flex-basis:24px}
+}
+@media(prefers-reduced-motion:reduce){
+ #cards{scroll-behavior:auto}
+ #cards>.project-card{transition:none}
+}
