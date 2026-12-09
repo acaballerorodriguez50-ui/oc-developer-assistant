@@ -1,0 +1,145 @@
+// ARP-2: importa un repositorio público completo y fijado a un commit, sin credenciales ni escritura remota.
+import {checkPath,checkCollisions,LIM} from './zip.js';
+import {importExternalProject} from './vcs.js';
+
+const API='https://api.github.com';
+export const GITHUB_IMPORT_LIMITS=Object.freeze({
+ files:200,totalBytes:25*1024*1024,fileBytes:10*1024*1024,concurrency:3
+});
+const SHA1=/^[a-f0-9]{40}$/i;
+const validOwner=v=>typeof v==='string'&&/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38}[A-Za-z0-9])?$/.test(v);
+const validRepo=v=>typeof v==='string'&&/^[A-Za-z0-9_.-]{1,100}$/.test(v);
+const validRef=v=>typeof v==='string'&&v.trim().length>0&&v.length<=255&&!/[\r\n]/.test(v);
+const apiBase=(owner,repo)=>API+'/repos/'+encodeURIComponent(owner)+'/'+encodeURIComponent(repo);
+const statusError=status=>status===403||status===429
+ ?'GitHub limitó las consultas. Espera antes de volver a intentarlo; no se repetirán solicitudes automáticamente.'
+ :status===404?'No se encontró el repositorio, la referencia o un archivo. Comprueba que el repositorio sea público y que la referencia exista.'
+ :'GitHub respondió con un error HTTP '+status+'.';
+
+async function jsonRequest(url,fetchImpl){
+ let response;
+ try{response=await fetchImpl(url,{method:'GET',headers:{Accept:'application/vnd.github+json'}})}
+ catch(error){throw new Error('No se pudo consultar GitHub (conexión o CORS). '+(error?.message||''))}
+ if(!response?.ok)throw new Error(statusError(response?.status||0));
+ let data;
+ try{data=await response.json()}
+ catch{throw new Error('GitHub devolvió una respuesta JSON ilegible.')}
+ return data;
+}
+async function rawRequest(url,fetchImpl,maxBytes){
+ let response;
+ try{response=await fetchImpl(url,{method:'GET',redirect:'error'})}
+ catch(error){throw new Error('No se pudo descargar un archivo del repositorio (red, CORS o redirección no permitida). '+(error?.message||''))}
+ if(!response?.ok)throw new Error(statusError(response?.status||0));
+ const declared=response.headers?.get?.('content-length');
+ if(declared&&/^\\d+$/.test(declared)&&Number(declared)>maxBytes){
+  try{await response.body?.cancel?.()}catch{}
+  throw new Error('La descarga supera el límite permitido antes de leer el archivo.');
+ }
+ const reader=response.body?.getReader?.();
+ if(!reader)throw new Error('El navegador no permite limitar la descarga por bloques. No se importó nada.');
+ const chunks=[];let total=0;
+ try{
+  while(true){
+   const{done,value}=await reader.read();
+   if(done)break;
+   if(!(value instanceof Uint8Array))throw new Error('GitHub devolvió un bloque de descarga no válido.');
+   total+=value.byteLength;
+   if(total>maxBytes){
+    try{await reader.cancel()}catch{}
+    throw new Error('La descarga supera el límite permitido. No se importó nada.');
+   }
+   chunks.push(value);
+  }
+ }catch(error){
+  try{await reader.cancel()}catch{}
+  if(error?.message?.includes('supera el límite'))throw error;
+  throw new Error('No se pudo leer el contenido de un archivo remoto. '+(error?.message||''));
+ }
+ const bytes=new Uint8Array(total);let offset=0;
+ for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength}
+ return bytes;
+}
+const gitBlobSha=async bytes=>{
+ if(!globalThis.crypto?.subtle)throw new Error('Este navegador no permite verificar la huella Git de los archivos.');
+ const header=new TextEncoder().encode('blob '+bytes.length+'\0'),payload=new Uint8Array(header.length+bytes.length);
+ payload.set(header);payload.set(bytes,header.length);
+ const digest=await globalThis.crypto.subtle.digest('SHA-1',payload);
+ return[...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,'0')).join('');
+};
+const rawUrl=(owner,repo,commit,path)=>'https://raw.githubusercontent.com/'+encodeURIComponent(owner)+'/'+encodeURIComponent(repo)+'/'+commit+'/'+path.split('/').map(encodeURIComponent).join('/');
+const isLfsPointer=bytes=>{
+ const head=new TextDecoder().decode(bytes.subarray(0,Math.min(bytes.length,200)));
+ return head.startsWith('version https://git-lfs.github.com/spec/v1\n');
+};
+async function mapLimit(items,limit,fn){
+ const results=new Array(items.length);let next=0,failed=null;
+ const worker=async()=>{while(!failed){const i=next++;if(i>=items.length)return;try{results[i]=await fn(items[i],i)}catch(error){failed=error;return}}};
+ await Promise.all(Array.from({length:Math.min(limit,items.length)},worker));
+ if(failed)throw failed;
+ return results;
+}
+
+export async function fetchGitHubProject({owner,repo,ref='main',fetchImpl=globalThis.fetch,limits=GITHUB_IMPORT_LIMITS}={}){
+ if(!validOwner(owner)||!validRepo(repo)||!validRef(ref))throw new Error('Indica un propietario, repositorio y referencia válidos de GitHub.');
+ if(typeof fetchImpl!=='function')throw new Error('Este navegador no dispone de conexión web.');
+ const cap={...GITHUB_IMPORT_LIMITS,...limits};
+ if(!Number.isSafeInteger(cap.files)||cap.files<1||cap.files>LIM.files||
+    !Number.isSafeInteger(cap.totalBytes)||cap.totalBytes<1||cap.totalBytes>LIM.total||
+    !Number.isSafeInteger(cap.fileBytes)||cap.fileBytes<1||cap.fileBytes>LIM.one||
+    !Number.isSafeInteger(cap.concurrency)||cap.concurrency<1||cap.concurrency>5)
+  throw new Error('Los límites de importación no son válidos.');
+
+ const base=apiBase(owner,repo);
+ const commit=await jsonRequest(base+'/commits/'+encodeURIComponent(ref),fetchImpl);
+ const commitSha=commit?.sha,treeSha=commit?.commit?.tree?.sha;
+ if(!SHA1.test(commitSha||'')||!SHA1.test(treeSha||''))throw new Error('GitHub no devolvió un commit y árbol con huellas válidas.');
+ const tree=await jsonRequest(base+'/git/trees/'+treeSha+'?recursive=1',fetchImpl);
+ if(tree?.sha&&tree.sha!==treeSha)throw new Error('El árbol recibido no coincide con el commit fijado.');
+ if(tree?.truncated===true)throw new Error('GitHub truncó el árbol del repositorio. No se importó nada porque no podemos garantizar que esté completo.');
+ if(!Array.isArray(tree?.tree))throw new Error('GitHub no devolvió una estructura de proyecto válida.');
+
+ const entries=tree.tree.filter(entry=>entry?.type!=='tree');
+ if(entries.some(entry=>entry?.type==='commit'))throw new Error('El repositorio contiene submódulos Git. Esta primera importación no los incorpora; no se creó ningún proyecto.');
+ const files=entries.filter(entry=>entry?.type==='blob');
+ if(files.length!==entries.length)throw new Error('El árbol contiene tipos de entrada que todavía no se admiten. No se importó nada.');
+ if(!files.length)throw new Error('El repositorio no contiene archivos para importar.');
+ if(files.length>cap.files)throw new Error('El repositorio supera el límite inicial de '+cap.files+' archivos. No se importó nada.');
+
+ const names=files.map(entry=>entry.path);
+ for(const entry of files){
+  checkPath(entry.path);
+  if(!['100644','100755'].includes(entry.mode))throw new Error('El archivo «'+entry.path+'» es un enlace simbólico u otro tipo especial no admitido. No se importó nada.');
+  if(!SHA1.test(entry.sha||''))throw new Error('El archivo «'+entry.path+'» no tiene una huella Git válida.');
+  if(!Number.isSafeInteger(entry.size)||entry.size<0)throw new Error('GitHub no informó un tamaño válido para «'+entry.path+'».');
+  if(entry.size>cap.fileBytes)throw new Error('El archivo «'+entry.path+'» supera el límite móvil de '+Math.round(cap.fileBytes/1048576)+' MiB.');
+ }
+ checkCollisions(names);
+ const expectedBytes=files.reduce((sum,entry)=>sum+entry.size,0);
+ if(expectedBytes>cap.totalBytes)throw new Error('El repositorio supera el límite móvil de '+Math.round(cap.totalBytes/1048576)+' MiB. No se descargó ningún archivo.');
+
+ const content=Object.create(null);
+ await mapLimit(files,cap.concurrency,async entry=>{
+  const bytes=await rawRequest(rawUrl(owner,repo,commitSha,entry.path),fetchImpl,entry.size);
+  if(bytes.length!==entry.size)throw new Error('El tamaño recibido no coincide con GitHub para «'+entry.path+'». No se importó nada.');
+  if(isLfsPointer(bytes))throw new Error('«'+entry.path+'» es un puntero Git LFS. Los objetos LFS todavía no se descargan; no se importó nada.');
+  if(await gitBlobSha(bytes)!==entry.sha)throw new Error('La huella Git no coincide para «'+entry.path+'». El contenido no es fiable y no se importó nada.');
+  content[entry.path]=bytes;
+ });
+ return{
+  owner,repo,requestedRef:ref,commitSha,treeSha,
+  files:content,fileCount:files.length,totalBytes:expectedBytes,
+  importedAt:new Date().toISOString()
+ };
+}
+
+export async function importGitHubProject(options={}){
+ const remote=await fetchGitHubProject(options);
+ const name=(remote.owner+'/'+remote.repo).slice(0,60);
+ const result=await importExternalProject(name,remote.files,{
+  type:'github',owner:remote.owner,repo:remote.repo,requestedRef:remote.requestedRef,
+  commitSha:remote.commitSha,treeSha:remote.treeSha,importedAt:remote.importedAt,
+  fileCount:remote.fileCount,totalBytes:remote.totalBytes
+ });
+ return{...result,remote};
+}
