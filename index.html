@@ -3,6 +3,7 @@
 <link rel="stylesheet" href="raptor.css"></head><body>
 <header><h1>Raptor Engine</h1><small id="net"></small></header>
 <div id="up"></div>
+<section id="ghImportProgress" class="import-progress" hidden role="status" aria-live="polite" aria-atomic="true"><strong id="ghImportTitle">Preparando importación</strong><p id="ghImportDetail">Raptor está preparando la conexión con GitHub.</p><button class="big primary" id="ghCancelTop" type="button">Cancelar importación</button></section>
 <section id="msgs" aria-live="polite" hidden><pre id="out"></pre><button class="sm" id="msgX">Cerrar mensaje</button></section>
 
 <main id="home">
@@ -20,7 +21,6 @@
   <label for="ghRef"><b>Rama, etiqueta o commit</b></label>
   <input type="text" id="ghRef" maxlength="255" value="main" autocomplete="off">
   <button class="big primary" id="ghOpen">Importar y abrir copia</button>
-  <button class="big" id="ghCancel" hidden disabled>Cancelar importación</button>
   <small class="hint">Límites iniciales para proteger el teléfono: 200 archivos, 25 MiB en total y 10 MiB por archivo. No admite submódulos ni objetos Git LFS.</small>
  </details>
  <section id="newForm" hidden>
