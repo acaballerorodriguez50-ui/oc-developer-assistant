@@ -69,15 +69,15 @@ export async function beginGitHubImport({owner,repo,requestedRef}){
   if(current?.st==='done')return{...current,alreadyDone:true};
   if(current?.st==='start'&&now-(current.heartbeatAt||current.t||0)<GITHUB_IMPORT_LEASE_MS)
    throw Error('Ya existe una importación de este repositorio y referencia en curso. Espera a que termine antes de reintentar.');
-  const projectId=current?.projectId||crypto.randomUUID();
-  const record={...(current||{}),k,op:'github-import',st:'start',t:now,heartbeatAt:now,boot:BOOT,idempotencyKey,projectId,owner,repo,requestedRef};
+  const projectId=current?.projectId||crypto.randomUUID(),attemptId=crypto.randomUUID();
+  const record={...(current||{}),k,op:'github-import',st:'start',t:now,heartbeatAt:now,boot:BOOT,idempotencyKey,projectId,attemptId,owner,repo,requestedRef};
   await o.meta.put(record);return record;
  });
 }
 export async function updateGitHubImport(record,patch={}){
  return db.tx(['meta'],async o=>{
   const current=await o.meta.get(record.k);
-  if(!current||current.idempotencyKey!==record.idempotencyKey)throw Error('No se encontró la operación de importación que se estaba actualizando.');
+  if(!current||current.idempotencyKey!==record.idempotencyKey||current.attemptId!==record.attemptId)throw Error('La operación de importación fue reemplazada por un intento más reciente.');
   if(current.st!=='start')return current;
   const now=Date.now(),next={...current,...patch,t:now,heartbeatAt:now};
   await o.meta.put(next);return next;
@@ -86,7 +86,7 @@ export async function updateGitHubImport(record,patch={}){
 export async function heartbeatGitHubImport(record){
  return db.tx(['meta'],async o=>{
   const current=await o.meta.get(record.k);
-  if(!current||current.idempotencyKey!==record.idempotencyKey||current.st!=='start')return current||null;
+  if(!current||current.idempotencyKey!==record.idempotencyKey||current.attemptId!==record.attemptId||current.st!=='start')return current||null;
   const now=Date.now(),next={...current,t:now,heartbeatAt:now};
   await o.meta.put(next);return next;
  });
@@ -95,7 +95,7 @@ export async function finishGitHubImport(record,state,extra={}){
  if(!['done','failed','interrupted'].includes(state))throw Error('Estado de importación no válido.');
  return db.tx(['meta'],async o=>{
   const current=await o.meta.get(record.k);
-  if(!current||current.idempotencyKey!==record.idempotencyKey)return null;
+  if(!current||current.idempotencyKey!==record.idempotencyKey||current.attemptId!==record.attemptId)return null;
   if(current.st==='done'&&state!=='done')return current;
   if(state==='failed'&&current.st!=='start')return current;
   const next={...current,...extra,st:state,updatedAt:Date.now(),heartbeatAt:Date.now()};
@@ -135,7 +135,7 @@ export async function recover(){
     (!x.treeSha||project.source.treeSha===x.treeSha)&&versions.some(s=>s.n===1&&s.pid===x.projectId);
    const state=await db.tx(['meta'],async o=>{
     const current=await o.meta.get(x.k);
-    if(!current||current.st!=='start'||current.boot===BOOT||
+    if(!current||current.st!=='start'||current.boot===BOOT||current.attemptId!==x.attemptId||
        now-(current.heartbeatAt||current.t||0)<GITHUB_IMPORT_LEASE_MS)return null;
     await o.meta.put({...current,st:imported?'done':'interrupted',recoveredAt:now});return imported?'done':'interrupted';
    });
