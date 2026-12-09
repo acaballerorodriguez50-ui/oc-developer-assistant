@@ -16,10 +16,11 @@ const statusError=status=>status===403||status===429
  :status===404?'No se encontró el repositorio, la referencia o un archivo. Comprueba que el repositorio sea público y que la referencia exista.'
  :'GitHub respondió con un error HTTP '+status+'.';
 
-async function jsonRequest(url,fetchImpl){
+async function jsonRequest(url,fetchImpl,signal){
  let response;
- try{response=await fetchImpl(url,{method:'GET',headers:{Accept:'application/vnd.github+json'}})}
- catch(error){throw new Error('No se pudo consultar GitHub (conexión o CORS). '+(error?.message||''))}
+ try{response=await fetchImpl(url,{method:'GET',headers:{Accept:'application/vnd.github+json'},signal})}
+ catch(error){if(signal?.aborted)throw new Error('Importación cancelada por el usuario.');throw new Error('No se pudo consultar GitHub (conexión o CORS). '+(error?.message||''))}
+ if(signal?.aborted)throw new Error('Importación cancelada por el usuario.');
  if(!response?.ok)throw new Error(statusError(response?.status||0));
  let data;
  try{data=await response.json()}
@@ -29,7 +30,8 @@ async function jsonRequest(url,fetchImpl){
 async function rawRequest(url,fetchImpl,maxBytes,signal){
  let response;
  try{response=await fetchImpl(url,{method:'GET',redirect:'error',signal})}
- catch(error){throw new Error('No se pudo descargar un archivo del repositorio (red, CORS o redirección no permitida). '+(error?.message||''))}
+ catch(error){if(signal?.aborted)throw new Error('Importación cancelada por el usuario.');throw new Error('No se pudo descargar un archivo del repositorio (red, CORS o redirección no permitida). '+(error?.message||''))}
+ if(signal?.aborted){try{await response?.body?.cancel?.()}catch{}throw new Error('Importación cancelada por el usuario.');}
  if(!response?.ok)throw new Error(statusError(response?.status||0));
  const declared=response.headers?.get?.('content-length');
  if(declared!==null&&declared!==undefined){
@@ -60,7 +62,7 @@ async function rawRequest(url,fetchImpl,maxBytes,signal){
   if(signal?.aborted)throw new Error('Descarga cancelada tras un fallo en otra solicitud.');
  }catch(error){
   try{await reader.cancel()}catch{}
-  if(error?.message?.includes('supera el límite')||error?.message?.includes('cancelada'))throw error;
+  if(signal?.aborted||error?.message?.includes('supera el límite')||error?.message?.includes('cancelada'))throw signal?.aborted?new Error('Importación cancelada por el usuario.'):error;
   throw new Error('No se pudo leer el contenido de un archivo remoto. '+(error?.message||''));
  }finally{signal?.removeEventListener('abort',cancelOnAbort)}
  const bytes=new Uint8Array(total);let offset=0;
@@ -79,14 +81,18 @@ const isLfsPointer=bytes=>{
  const head=new TextDecoder().decode(bytes.subarray(0,Math.min(bytes.length,200)));
  return head.startsWith('version https://git-lfs.github.com/spec/v1\n');
 };
-async function mapLimit(items,limit,fn){
+async function mapLimit(items,limit,fn,externalSignal){
  const results=new Array(items.length);let next=0,failed=null;const controller=new AbortController();
+ const abort=()=>{failed=new Error('Importación cancelada por el usuario.');controller.abort()};
+ if(externalSignal?.aborted)abort();else externalSignal?.addEventListener('abort',abort,{once:true});
  const worker=async()=>{while(!failed&&!controller.signal.aborted){const i=next++;if(i>=items.length)return;try{results[i]=await fn(items[i],i,controller.signal)}catch(error){if(!failed){failed=error;controller.abort(error)}return}}};
  await Promise.all(Array.from({length:Math.min(limit,items.length)},worker));
+ externalSignal?.removeEventListener('abort',abort);
+ if(externalSignal?.aborted)throw new Error('Importación cancelada por el usuario.');
  if(failed)throw failed;return results;
 }
 
-export async function fetchGitHubProject({owner,repo,ref='main',fetchImpl=globalThis.fetch,limits=GITHUB_IMPORT_LIMITS}={}){
+export async function fetchGitHubProject({owner,repo,ref='main',fetchImpl=globalThis.fetch,limits=GITHUB_IMPORT_LIMITS,signal}={}){
  if(!validOwner(owner)||!validRepo(repo)||!validRef(ref))throw new Error('Indica un propietario, repositorio y referencia válidos de GitHub.');
  if(typeof fetchImpl!=='function')throw new Error('Este navegador no dispone de conexión web.');
  const cap={...GITHUB_IMPORT_LIMITS,...limits};
@@ -97,10 +103,11 @@ export async function fetchGitHubProject({owner,repo,ref='main',fetchImpl=global
   throw new Error('Los límites de importación no son válidos.');
 
  const base=apiBase(owner,repo);
- const commit=await jsonRequest(base+'/commits/'+encodeURIComponent(ref),fetchImpl);
+ if(signal?.aborted)throw new Error('Importación cancelada por el usuario.');
+ const commit=await jsonRequest(base+'/commits/'+encodeURIComponent(ref),fetchImpl,signal);
  const commitSha=commit?.sha,treeSha=commit?.commit?.tree?.sha;
  if(!SHA1.test(commitSha||'')||!SHA1.test(treeSha||''))throw new Error('GitHub no devolvió un commit y árbol con huellas válidas.');
- const tree=await jsonRequest(base+'/git/trees/'+treeSha+'?recursive=1',fetchImpl);
+ const tree=await jsonRequest(base+'/git/trees/'+treeSha+'?recursive=1',fetchImpl,signal);
  if(tree?.sha&&tree.sha!==treeSha)throw new Error('El árbol recibido no coincide con el commit fijado.');
  if(tree?.truncated===true)throw new Error('GitHub truncó el árbol del repositorio. No se importó nada porque no podemos garantizar que esté completo.');
  if(!Array.isArray(tree?.tree))throw new Error('GitHub no devolvió una estructura de proyecto válida.');
@@ -131,7 +138,8 @@ export async function fetchGitHubProject({owner,repo,ref='main',fetchImpl=global
   if(isLfsPointer(bytes))throw new Error('«'+entry.path+'» es un puntero Git LFS. Los objetos LFS todavía no se descargan; no se importó nada.');
   if(await gitBlobSha(bytes)!==entry.sha)throw new Error('La huella Git no coincide para «'+entry.path+'». El contenido no es fiable y no se importó nada.');
   content[entry.path]=bytes;
- });
+ },signal);
+ if(signal?.aborted)throw new Error('Importación cancelada por el usuario.');
  return{
   owner,repo,requestedRef:ref,commitSha,treeSha,
   files:content,fileCount:files.length,totalBytes:expectedBytes,
@@ -140,13 +148,18 @@ export async function fetchGitHubProject({owner,repo,ref='main',fetchImpl=global
 }
 
 export async function importGitHubProject(options={}){
+ const signal=options.signal;
+ if(signal?.aborted)throw new Error('Importación cancelada por el usuario.');
  const operation=await beginGitHubImport({owner:options.owner,repo:options.repo,requestedRef:options.ref||'main'});
  if(operation.alreadyDone)throw new Error('Este repositorio y referencia ya se importaron. Abre el proyecto existente; no se creó un duplicado. Identificador: '+operation.projectId);
  let tracked=operation;
  const heartbeat=setInterval(()=>{heartbeatGitHubImport(tracked).catch(()=>{})},15000);
  try{
-  const remote=await fetchGitHubProject(options);
+  const remote=await fetchGitHubProject({...options,signal});
+  if(signal?.aborted)throw new Error('Importación cancelada por el usuario.');
   tracked=await updateGitHubImport(operation,{commitSha:remote.commitSha,treeSha:remote.treeSha});
+  if(signal?.aborted)throw new Error('Importación cancelada por el usuario.');
+  options.onPhase?.('saving');
   const name=(remote.owner+'/'+remote.repo).slice(0,60);
   const result=await importExternalProject(name,remote.files,{type:'github',owner:remote.owner,repo:remote.repo,requestedRef:remote.requestedRef,commitSha:remote.commitSha,treeSha:remote.treeSha,idempotencyKey:operation.idempotencyKey,importedAt:remote.importedAt,fileCount:remote.fileCount,totalBytes:remote.totalBytes},operation.projectId,tracked);
   let trackingWarning=null;
@@ -154,7 +167,9 @@ export async function importGitHubProject(options={}){
   catch(error){trackingWarning=String(error?.message||error).slice(0,160)}
   return{...result,remote,operation:tracked,trackingWarning};
  }catch(error){
-  await finishGitHubImport(tracked,'failed',{failedAt:Date.now(),err:String(error?.message||error).slice(0,200)}).catch(()=>{});
+  const cancelled=signal?.aborted||String(error?.message||'').includes('Importación cancelada');
+  await finishGitHubImport(tracked,cancelled?'interrupted':'failed',{failedAt:Date.now(),err:cancelled?'Cancelada por el usuario':String(error?.message||error).slice(0,200)}).catch(()=>{});
+  if(cancelled)throw new Error('Importación cancelada por el usuario. No se creó ningún proyecto ni versión.');
   throw error;
  }finally{clearInterval(heartbeat)}
 }

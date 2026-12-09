@@ -1,5 +1,5 @@
 import*as V from './vcs.js';import{importGitHubProject}from'./github-import.js';import{run}from './selftest.js';import{analyzeSnapshot,formatBytes,classifyFile}from'./analyzer.js';import{preparePatch}from'./patch.js';import{initLearningPanel}from'./learning-ui.js';import{ensureInitialLessons,saveLesson}from'./learning.js';import{redactSecrets}from'./security.js';
-const VER='0.3.0',$=i=>document.getElementById(i),out=m=>{const safe=redactSecrets(m||'').value;$('out').textContent=safe;$('msgs').hidden=!safe;if(safe)$('msgs').scrollIntoView({block:'nearest'})};let pid=null,busy=false,seq=0,pendingPatch=null;
+const VER='0.3.0',$=i=>document.getElementById(i),out=m=>{const safe=redactSecrets(m||'').value;$('out').textContent=safe;$('msgs').hidden=!safe;if(safe)$('msgs').scrollIntoView({block:'nearest'})};let pid=null,busy=false,seq=0,pendingPatch=null,importController=null;
 const dl=(blob,name)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name.replace(/[\\/:*?"<>|\x00-\x1f]/g,'_');a.hidden=true;document.body.append(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(a.href)},6e4)};
 const guard=f=>async(...a)=>{if(busy)return out('Espera un momento: hay otra operación en curso.');busy=true;if($('patchReject'))$('patchReject').disabled=true;try{await f(...a)}catch(e){const m=e?.message||'error inesperado';out(/El proyecto cambió mientras se preparaba la operación/.test(m)?'Otra pestaña guardó cambios mientras preparabas esta operación. No se sobrescribió nada. Revisa la versión más reciente y repite la operación.':'No se pudo completar: '+m);V.log('error',m)}finally{busy=false;if($('patchReject'))$('patchReject').disabled=false}};
 addEventListener('raptor-db-versionchange',()=>{const box=$('up');box.className='warn';box.replaceChildren(D('strong','','Raptor se ha actualizado en otra pestaña. Recarga esta pestaña para continuar.'),document.createTextNode(' '));const b=D('button','sm','Recargar ahora');b.onclick=requestTabReload;box.append(b)});
@@ -106,9 +106,10 @@ $('ghOpen').onclick=guard(async()=>{
  const proposedName=(owner+'/'+repo).slice(0,60);
  if((await V.summaries()).some(s=>same(s.name)===same(proposedName)))
   return out('Ya existe un proyecto con el nombre «'+proposedName+'». No se importó nada para evitar confusiones.');
- $('ghOpen').disabled=true;out('Consultando GitHub, descargando archivos y verificando sus huellas. No cierres esta pestaña…');
+ $('ghOpen').disabled=true;$('ghCancel').hidden=false;$('ghCancel').disabled=false;
+ importController=new AbortController();out('Consultando GitHub, descargando archivos y verificando sus huellas. Puedes cancelar mientras se descargan.');
  try{
-  const result=await importGitHubProject({owner,repo,ref});
+  const result=await importGitHubProject({owner,repo,ref,signal:importController.signal,onPhase:phase=>{if(phase==='saving'){$('ghCancel').disabled=true;out('Archivos verificados. Guardando el proyecto en una operación atómica; ya no se puede cancelar en esta fase.');}}});
   try{
    $('ghImportPanel').open=false;await renderHome(result.project.id);await status();
    out('✔ Proyecto importado como copia independiente: '+result.project.name+
@@ -123,8 +124,12 @@ $('ghOpen').onclick=guard(async()=>{
     '\nLa vista no pudo actualizarse: '+(uiError?.message||'error de interfaz')+
     '. Vuelve a «Mis proyectos» o recarga la aplicación; no repitas la importación.');
   }
- }finally{$('ghOpen').disabled=false}
+ }catch(error){
+  if(importController?.signal.aborted||String(error?.message||'').includes('Importación cancelada')){out('Importación cancelada. No se creó ningún proyecto ni versión. Tus proyectos anteriores permanecen intactos.');await renderHome();}
+  else throw error;
+ }finally{importController=null;$('ghCancel').hidden=true;$('ghCancel').disabled=false;$('ghOpen').disabled=false}
 });
+$('ghCancel').onclick=()=>{if(!importController||importController.signal.aborted||$('ghCancel').disabled)return;importController.abort();$('ghCancel').disabled=true;out('Cancelación solicitada. Esperando a que se detengan las descargas…')};
 
 $('msgX').onclick=()=>out('');
 $('pe').onclick=guard(async()=>{const r=await requestProtection();out(r.state==='yes'?'Listo: Chrome concedió la protección del almacenamiento.':r.state==='no'?'Chrome no concedió la protección. Instala la app desde el menú ⋮ y vuelve a intentarlo.':r.state==='unsupported'?'Este navegador no ofrece la protección de almacenamiento.':'No se pudo solicitar la protección: '+r.message);await status()});
