@@ -108,3 +108,17 @@ button.danger{color:#ffdfe2;border-color:#87343d;background:#35191d}
 #historyPanel{margin-top:14px}
 #historyPanel>section{margin:4px 0}
 .card .dato{margin:5px 0}
+
+/* PREDATOR CORE — bienvenida no modal: la aplicación sigue disponible debajo. */
+.predator-welcome{position:relative;isolation:isolate;display:grid;grid-template-columns:76px minmax(0,1fr) auto;align-items:center;gap:14px;max-width:720px;margin:0 auto 14px;padding:15px 12px;border:1px solid #39434a;border-left:3px solid var(--raptor-red);border-radius:13px;background:radial-gradient(ellipse at 8% 50%,#3a171d 0%,#171d20 42%,#101519 100%);box-shadow:0 8px 26px #0005;overflow:hidden;animation:predator-arrive .65s ease-out both}
+.welcome-emblem{position:relative;width:70px;height:70px;border:2px solid var(--raptor-red);border-radius:18px;background:#090b0d;clip-path:polygon(14% 0,86% 0,100% 14%,100% 86%,86% 100%,14% 100%,0 86%,0 14%);display:grid;place-items:center;box-shadow:0 0 20px #e3344233}
+.welcome-emblem:before{content:"";width:38px;height:46px;background:var(--raptor-red);clip-path:polygon(0 0,75% 0,100% 22%,100% 62%,70% 75%,100% 100%,57% 100%,30% 79%,30% 100%,0 100%);transform:skew(-5deg)}
+.welcome-emblem:after{content:"";position:absolute;width:16px;height:5px;top:27px;left:36px;background:var(--raptor-cyan);transform:skew(-28deg);box-shadow:0 0 9px #36d6b066}
+.welcome-copy{min-width:0}
+.welcome-kicker{margin:0 0 4px;color:var(--raptor-cyan);font-size:11px;font-weight:800;letter-spacing:.19em}
+.welcome-copy h2{margin:0 0 5px;font-size:clamp(15px,3.7vw,19px);line-height:1.25;letter-spacing:.005em}
+.welcome-copy>p:last-child{margin:0;color:var(--raptor-muted);font-size:13px;line-height:1.4}
+.welcome-skip{align-self:start;min-height:36px;padding:5px 9px;margin:0;background:#20282d;border-color:#46545b;color:#dbe5e8;font-size:12px}
+@keyframes predator-arrive{0%{opacity:0;transform:translateY(-8px);filter:brightness(.65)}65%{opacity:1;transform:translateY(1px)}100%{opacity:1;transform:translateY(0);filter:brightness(1)}}
+@media(max-width:420px){.predator-welcome{grid-template-columns:54px minmax(0,1fr) auto;gap:10px;padding:12px 9px}.welcome-emblem{width:52px;height:52px;border-radius:13px}.welcome-emblem:before{transform:scale(.78);}.welcome-emblem:after{top:20px;left:27px;width:13px}.welcome-copy h2{font-size:15px}.welcome-copy>p:last-child{font-size:12px}.welcome-skip{font-size:11px;padding:4px 7px}}
+@media(prefers-reduced-motion:reduce){.predator-welcome{animation:none}}
