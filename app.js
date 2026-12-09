@@ -45,7 +45,7 @@ const nver=n=>`${n} ${n===1?'versión':'versiones'}`,narch=n=>`${n} ${n===1?'arc
 const KIND={dev:'normal',stable:'estable',restore:'punto de restauración'};
 const same=n=>n.normalize('NFC').toLowerCase();
 // ---- Navegación: «Mis proyectos» ⇄ «Trabajo del proyecto». pid = proyecto abierto (null en «Mis proyectos») ----
-const show=v=>{$('home').hidden=v!=='home';$('work').hidden=v!=='work';scrollTo(0,0)};
+const show=v=>{$('home').hidden=v!=='home';$('work').hidden=v!=='work';$('bottomNav').hidden=v!=='home';scrollTo(0,0)};
 const setZone=zone=>{
  if(pid)return;
  const dev=zone==='development';
