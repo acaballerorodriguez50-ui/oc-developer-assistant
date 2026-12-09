@@ -92,7 +92,7 @@ async function mapLimit(items,limit,fn,externalSignal){
  if(failed)throw failed;return results;
 }
 
-export async function fetchGitHubProject({owner,repo,ref='main',fetchImpl=globalThis.fetch,limits=GITHUB_IMPORT_LIMITS,signal}={}){
+export async function fetchGitHubProject({owner,repo,ref='main',fetchImpl=globalThis.fetch,limits=GITHUB_IMPORT_LIMITS,signal,onProgress}={}){
  if(!validOwner(owner)||!validRepo(repo)||!validRef(ref))throw new Error('Indica un propietario, repositorio y referencia válidos de GitHub.');
  if(typeof fetchImpl!=='function')throw new Error('Este navegador no dispone de conexión web.');
  const cap={...GITHUB_IMPORT_LIMITS,...limits};
@@ -104,9 +104,11 @@ export async function fetchGitHubProject({owner,repo,ref='main',fetchImpl=global
 
  const base=apiBase(owner,repo);
  if(signal?.aborted)throw new Error('Importación cancelada por el usuario.');
+ onProgress?.({phase:'resolving'});
  const commit=await jsonRequest(base+'/commits/'+encodeURIComponent(ref),fetchImpl,signal);
  const commitSha=commit?.sha,treeSha=commit?.commit?.tree?.sha;
  if(!SHA1.test(commitSha||'')||!SHA1.test(treeSha||''))throw new Error('GitHub no devolvió un commit y árbol con huellas válidas.');
+ onProgress?.({phase:'tree'});
  const tree=await jsonRequest(base+'/git/trees/'+treeSha+'?recursive=1',fetchImpl,signal);
  if(tree?.sha&&tree.sha!==treeSha)throw new Error('El árbol recibido no coincide con el commit fijado.');
  if(tree?.truncated===true)throw new Error('GitHub truncó el árbol del repositorio. No se importó nada porque no podemos garantizar que esté completo.');
@@ -131,13 +133,15 @@ export async function fetchGitHubProject({owner,repo,ref='main',fetchImpl=global
  const expectedBytes=files.reduce((sum,entry)=>sum+entry.size,0);
  if(expectedBytes>cap.totalBytes)throw new Error('El repositorio supera el límite móvil de '+Math.round(cap.totalBytes/1048576)+' MiB. No se descargó ningún archivo.');
 
- const content=Object.create(null);
+ const content=Object.create(null);let completed=0;
+ onProgress?.({phase:'downloading',completed,total:files.length});
  await mapLimit(files,cap.concurrency,async (entry,index,signal)=>{
   const bytes=await rawRequest(rawUrl(owner,repo,commitSha,entry.path),fetchImpl,entry.size,signal);
   if(bytes.length!==entry.size)throw new Error('El tamaño recibido no coincide con GitHub para «'+entry.path+'». No se importó nada.');
   if(isLfsPointer(bytes))throw new Error('«'+entry.path+'» es un puntero Git LFS. Los objetos LFS todavía no se descargan; no se importó nada.');
   if(await gitBlobSha(bytes)!==entry.sha)throw new Error('La huella Git no coincide para «'+entry.path+'». El contenido no es fiable y no se importó nada.');
-  content[entry.path]=bytes;
+  content[entry.path]=bytes;completed++;
+  onProgress?.({phase:'downloading',completed,total:files.length,path:entry.path});
  },signal);
  if(signal?.aborted)throw new Error('Importación cancelada por el usuario.');
  return{
