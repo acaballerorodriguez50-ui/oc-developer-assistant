@@ -93,3 +93,18 @@ pre{white-space:pre-wrap;word-break:break-word;font-size:13px;max-height:50vh;ov
 .import-progress strong{display:block;color:var(--raptor-text);font-size:16px}
 .import-progress p{color:var(--raptor-muted);margin:5px 0 10px;font-size:14px;overflow-wrap:anywhere}
 .import-progress button{margin:4px 0 0}
+
+/* Interfaz simplificada: menos texto simultáneo y acciones secundarias agrupadas. */
+.card-more{margin:8px 0;padding:2px 10px;background:#101619;border-color:#26343a}
+.card-more summary{min-height:38px;font-size:13px;color:var(--raptor-muted)}
+.card-actions{display:flex;justify-content:flex-end;margin-top:5px}
+button.danger{color:#ffdfe2;border-color:#87343d;background:#35191d}
+.trash-card{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--raptor-line)}
+.trash-card:first-child{border-top:0}
+.trash-card strong{flex:1 1 140px;overflow-wrap:anywhere}
+.trash-card small{flex:1 1 100%;color:var(--raptor-muted)}
+#projectTools{margin:8px 0;background:#101619}
+#projectTools .acc small{display:none}
+#historyPanel{margin-top:14px}
+#historyPanel>section{margin:4px 0}
+.card .dato{margin:5px 0}

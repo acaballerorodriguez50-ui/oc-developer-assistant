@@ -10,6 +10,7 @@
  <h2>Mis proyectos</h2>
  <p class="hint">Aquí están tus proyectos. Cada uno tiene sus propios archivos y versiones, y no se mezclan con los demás.</p>
  <div id="cards"></div>
+ <details id="trashPanel" hidden><summary>Papelera</summary><p class="hint">Los proyectos aquí se pueden restaurar. Sus archivos y versiones se conservan.</p><div id="trashCards"></div></details>
  <button class="big primary" id="newBtn">＋ Crear proyecto</button>
  <details id="ghImportPanel">
   <summary>＋ Abrir proyecto desde GitHub</summary>
@@ -43,13 +44,14 @@
  <h2 id="wname"></h2><p id="wsum" class="dato"></p><p id="wsum2" class="hint"></p>
  <div id="bk"></div>
  <section>
-  <div class="acc"><button class="big primary" id="im">Añadir archivos</button><small>Elige archivos de tu teléfono. Se guarda una versión nueva; la anterior no se pierde.</small></div>
-  <div class="acc"><button class="big" id="iz">Recuperar desde copia ZIP</button><small>Usa un archivo ZIP que hiciste con esta aplicación para traer su contenido a este proyecto.</small></div>
-  <div class="acc"><button class="big" id="vf">Comprobar copia guardada</button><small>Elige el ZIP que descargaste para confirmar que está bien. Hasta entonces la copia no cuenta como segura.</small></div>
-  <div class="acc"><button class="big" id="cmp">Comparar dos versiones</button><small>Marca dos versiones de la lista y toca aquí para ver qué cambió.</small></div>
-  <div class="acc"><button class="big" id="analyze">Analizar archivos del proyecto</button><small>Reconoce los tipos de archivo y señala patrones que conviene revisar. No ejecuta el código.</small></div>
-  <div class="acc"><button class="big" id="browse">Explorar archivos del proyecto</button><small>Consulta los archivos de la última versión y abre los que se puedan leer como texto.</small></div>
-  <section id="patchEditor">
+  <div class="acc"><button class="big primary" id="im">Añadir archivos</button><small>Guarda una nueva versión sin perder las anteriores.</small></div>
+  <details id="projectTools"><summary>Más herramientas del proyecto</summary>
+   <div class="acc"><button class="big" id="iz">Recuperar desde copia ZIP</button></div>
+   <div class="acc"><button class="big" id="vf">Comprobar copia guardada</button></div>
+   <div class="acc"><button class="big" id="cmp">Comparar dos versiones</button></div>
+   <div class="acc"><button class="big" id="analyze">Analizar archivos del proyecto</button></div>
+   <div class="acc"><button class="big" id="browse">Explorar archivos del proyecto</button></div>
+   <section id="patchEditor">
    <h3>Preparar un cambio seguro</h3>
    <p class="hint">Modifica un fragmento de un archivo de texto. Raptor mostrará la diferencia y no guardará nada hasta que aceptes.</p>
    <label for="patchFile"><b>Archivo</b></label>
@@ -65,14 +67,13 @@
     <button class="big primary" id="patchAccept">Aceptar y guardar como nueva versión</button>
     <button class="big" id="patchReject">Rechazar propuesta</button>
    </section>
-  </section>
+   </section>
+  </details>
   <section id="fileBrowser" hidden><h3>Archivos del proyecto</h3><div id="fileList"></div><pre id="fileContent">Selecciona un archivo para consultarlo.</pre></section>
   <section id="analysis" hidden><h3>Informe de análisis</h3><pre id="analysisOut"></pre></section>
   <section id="learningPanel" aria-label="Aprendizaje de Raptor"></section>
   <input id="fi" type="file" multiple hidden><input id="zi" type="file" accept=".zip,application/zip,application/x-zip-compressed" hidden><input id="vi" type="file" accept=".zip,application/zip,application/x-zip-compressed" hidden>
  </section>
- <h3>Historial de versiones</h3>
- <p class="hint">Aquí puedes consultar los cambios guardados en este proyecto, revisar sus versiones, compararlas y recuperar estados anteriores. Cada vez que guardas cambios se crea una versión.</p>
- <section id="ls"></section>
+ <details id="historyPanel"><summary>Historial de versiones</summary><p class="hint">Consulta, compara o recupera versiones anteriores. Cada guardado crea una versión nueva.</p><section id="ls"></section></details>
 </main>
 <script type="module" src="app.js"></script></body></html>

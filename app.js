@@ -47,18 +47,42 @@ const same=n=>n.normalize('NFC').toLowerCase();
 // ---- Navegación: «Mis proyectos» ⇄ «Trabajo del proyecto». pid = proyecto abierto (null en «Mis proyectos») ----
 const show=v=>{$('home').hidden=v!=='home';$('work').hidden=v!=='work';scrollTo(0,0)};
 const refresh=()=>pid?renderWork():renderHome();
-async function renderHome(newId){const my=++seq,ss=await V.summaries(),items=[];if(my!==seq)return;
- if(!ss.length){const d=D('div','card');d.append(D('h2','','Todavía no tienes ningún proyecto'),D('p','dato mut','Pulsa «Crear proyecto» para empezar. Después podrás añadir sus archivos y guardar versiones.'));items.push(d)}
- for(const s of ss){const bs=s.versions?s.backup:null;if(my!==seq)return;
-  const c=D('article','card'+(s.id===newId?' nuevo':'')),b=D('button','big primary',s.invalidProject?'Proyecto no disponible':'Abrir proyecto');b.disabled=!!s.invalidProject;b.setAttribute('aria-label',s.invalidProject?'Proyecto con identificador inválido':'Abrir proyecto '+s.name);
-  c.append(D('h2','',s.invalidProject?'Proyecto con identificador dañado':s.name),D('p','dato',s.versions?`${nver(s.versions)} · ${narch(s.files)} en la última`:'Aún no tiene versiones'),
-   D('p','dato',s.last?'Última actividad: '+when(s.last):s.created?'Creado: '+fmt(s.created)+' · sin actividad todavía':'Sin actividad todavía'));
-  if(s.source?.type==='github')c.append(D('p','dato','Origen: GitHub '+s.source.owner+'/'+s.source.repo+' · commit '+s.source.commitSha.slice(0,12)));
-  if(s.invalidProject)c.append(D('p','dato warn','⚠ No se puede abrir este proyecto porque su identificador está dañado. No se ha modificado ni eliminado.'));
-  if(s.invalidVersions)c.append(D('p','dato warn','⚠ '+s.invalidVersions+' registro(s) de versión dañados o incoherentes; no se cuentan como versiones válidas.'));
-  if(bs){let label;if(!bs.verN)label='⚠ Sin copia de seguridad comprobada';else if(V.needsBackup(bs))label='⚠ Copia comprobada hasta la versión #'+bs.verN+'; la actual es la #'+bs.head+'. Falta una copia al día.';else if(bs.head===bs.verN)label='✔ Copia comprobada hasta la versión más reciente (#'+bs.verN+')';else label='Copia comprobada hasta la versión #'+bs.verN+'; hay cambios posteriores hasta la #'+bs.head+'.';c.append(D('p','dato mut',label));if(bs.invalid)c.append(D('p','dato warn','⚠ '+bs.invalid+' registro(s) de copia dañados o incoherentes fueron ignorados.'))}
-  c.append(b);if(!s.invalidProject)c.onclick=safe(()=>openProject(s.id));items.push(c)}
- $('cards').replaceChildren(...items);if(newId){const n=$('cards').querySelector('.nuevo');if(n)n.scrollIntoView({block:'center'})}}
+async function renderHome(newId){
+ const my=++seq,all=await V.summaries({includeArchived:true}),ss=all.filter(s=>!s.archived),trash=all.filter(s=>s.archived),items=[];
+ if(my!==seq)return;
+ if(!ss.length){const d=D('div','card');d.append(D('h2','','Todavía no tienes proyectos activos'),D('p','dato mut','Crea un proyecto o restaura uno desde la papelera.'));items.push(d)}
+ for(const s of ss){
+  if(my!==seq)return;
+  const c=D('article','card'+(s.id===newId?' nuevo':'')),b=D('button','big primary',s.invalidProject?'Proyecto no disponible':'Abrir proyecto');
+  b.disabled=!!s.invalidProject;b.setAttribute('aria-label',s.invalidProject?'Proyecto con identificador inválido':'Abrir proyecto '+s.name);
+  c.append(D('h2','',s.invalidProject?'Proyecto con identificador dañado':s.name),D('p','dato',s.versions?nver(s.versions)+' · '+narch(s.files):'Todavía sin archivos'));
+  if(s.invalidProject)c.append(D('p','dato warn','Este proyecto tiene un identificador dañado. No se puede abrir.'));
+  if(s.invalidVersions)c.append(D('p','dato warn','Hay '+s.invalidVersions+' registros de versión que requieren revisión.'));
+  const more=D('details','card-more');more.append(D('summary','','Detalles del proyecto'));more.onclick=e=>e.stopPropagation();
+  if(s.last)more.append(D('p','dato mut','Última actividad: '+when(s.last)));
+  else if(s.created)more.append(D('p','dato mut','Creado: '+fmt(s.created)));
+  if(s.source?.type==='github')more.append(D('p','dato mut','Origen: GitHub '+s.source.owner+'/'+s.source.repo));
+  if(s.versions&&s.backup){const bs=s.backup;more.append(D('p','dato mut',!bs.verN?'Sin copia comprobada':V.needsBackup(bs)?'Copia pendiente de actualizar':'Copia comprobada hasta #'+bs.verN))}
+  c.append(more,b);if(!s.invalidProject)c.onclick=safe(()=>openProject(s.id));
+  const archive=D('button','sm danger','Mover a papelera');
+  archive.onclick=async event=>{
+   event.stopPropagation();if(busy)return out('Espera a que termine la operación actual.');
+   const backup=s.backup?.verN,warning=backup?'La última copia comprobada es la versión #'+backup+'.':'Este proyecto no tiene una copia de seguridad comprobada.';
+   if(!confirm('Mover «'+s.name+'» a la papelera?\\n\\n'+warning+'\\n\\nNo se borrarán sus archivos ni versiones. Podrás restaurarlo después desde la papelera.'))return;
+   await guard(async()=>{await V.archiveProject(s.id);out('Proyecto movido a la papelera. Sus versiones y archivos siguen guardados y puedes restaurarlo.');await renderHome()})();
+  };
+  const actions=D('div','card-actions');actions.append(archive);c.append(actions);items.push(c);
+ }
+ $('cards').replaceChildren(...items);
+ const trashPanel=$('trashPanel'),trashCards=$('trashCards');trashCards.replaceChildren();
+ for(const s of trash){
+  const card=D('article','trash-card'),name=D('strong','',s.name),meta=D('small','',s.versions?nver(s.versions)+' · '+narch(s.files):'Sin versiones'),restore=D('button','sm','Restaurar');
+  restore.onclick=()=>guard(async()=>{await V.restoreProject(s.id);out('Proyecto restaurado. Sus archivos y versiones vuelven a Mis proyectos.');await renderHome()})();
+  card.append(name,meta,restore);trashCards.append(card);
+ }
+ trashPanel.hidden=!trash.length;
+ if(newId){const n=$('cards').querySelector('.nuevo');if(n)n.scrollIntoView({block:'center'})}
+}
 async function openProject(id,fromPop){if(busy)return out('Espera un momento: hay otra operación en curso.');
  busy=true;try{pid=id;++seq;out('');clearPatchReview();$('fileBrowser').hidden=true;$('fileList').replaceChildren();$('fileContent').textContent='Selecciona un archivo para consultarlo.';$('analysis').hidden=true;$('analysisOut').textContent='';$('patchFind').value='';$('patchReplace').value='';for(const e of['wname','wsum','wsum2','bk','ls'])$(e).replaceChildren(); // nada del proyecto anterior queda a la vista
   if(!fromPop)history.pushState({v:'work',id},'');show('work');await renderWork()
