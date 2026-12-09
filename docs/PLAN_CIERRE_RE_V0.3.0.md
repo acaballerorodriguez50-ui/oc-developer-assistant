@@ -127,3 +127,53 @@ No bloquean por sí solas el cierre de un prototipo v0.3.0:
 - Modificar `main`, fusionar, publicar o desplegar: requiere autorización específica y separada.
 
 **Dictamen actual:** Raptor Engine v0.3.0 tiene una base automatizada sólida y un alcance suficientemente definido. Está listo para una validación física final controlada, pero todavía no debe declararse estable.
+
+---
+
+## 9. Addendum de validación física y referencia candidata — 9 de diciembre de 2026
+
+Este addendum actualiza y prevalece sobre las secciones anteriores que identifican el commit 84b5d8f9f4d4120380161ec98c897fca1fbc56d3 como referencia física vigente. Ese commit queda como antecedente histórico, no como la candidata final.
+
+### Referencia candidata vigente
+- Rama: work/re-v0.3.0-idb-atomicity-contract.
+- Commit físico probado: 37a7bd200bdb043099b8d9a687a8e2a877bdbbd2.
+- PR de revisión: #2, abierto en borrador contra main; no fusionado.
+- Base de producción protegida: main en 714d7e86cd3649cd16c2cab37e5fe1254dfa934f.
+
+### CI de la candidata y del PR
+- Push CI #545, run 48206948908: éxito; 111 pruebas automatizadas pasadas, 0 fallidas y 0 omitidas.
+- CI de PR #2, run #546, run ID 48216243974: job validate completado con success; instalación, sintaxis y suite automatizada completadas.
+- La suite automatizada se ejecutó en CI; no equivale a una auditoría formal exhaustiva ni a pruebas físicas de todos los escenarios.
+
+### Evidencia física comunicada por el usuario en Samsung Galaxy A05
+- Autodiagnóstico: **111 superadas, 0 fallidas, 1 aviso, 0 no comprobadas**.
+- Service Worker activo, caché oc-dev-0.3.0-r53, 16 recursos.
+- Almacenamiento persistente concedido y persistencia tras cerrar/reabrir confirmada.
+- Apertura en frío sin conexión confirmada: se cerró la pestaña, se activó modo avión y se abrió una pestaña nueva usando el enlace exacto del commit; la aplicación cargó y permitió entrar al proyecto.
+- Learning Engine: una experiencia conservó sus campos después de cerrar y reabrir.
+- ZIP: archivo descargado comprobado íntegro y coincidente con la versión #7; copia recuperada correctamente y registrada como versión #8.
+- El aviso del autodiagnóstico corresponde a una segunda base temporal que no se eliminó para no interrumpir otra pestaña/prueba. La conservación fue deliberada y protectora.
+
+### Limitaciones que siguen abiertas
+- No se ha probado una escritura concurrente real desde dos pestañas distintas partiendo de la misma versión base.
+- No se ha provocado almacenamiento físicamente lleno ni apagado real del dispositivo durante una escritura.
+- No se ha certificado rendimiento con proyectos grandes en el Galaxy A05.
+- La aplicación no informó estar instalada como PWA; la apertura offline sí quedó demostrada con el Service Worker y la caché observados.
+- Sincronización remota/Git y agente autónomo general no forman parte de las capacidades implementadas.
+
+### Revisión de transacciones
+Se revisaron puntos de uso de db.tx() en app.js, vcs.js, learning.js, learning-ui.js, db.js y zip.js. En los caminos inspeccionados no se encontró espera de operaciones externas (red, archivos o criptografía) dentro de las transacciones. Esta es una revisión dirigida de los puntos examinados, no una auditoría formal exhaustiva de todos los caminos posibles.
+
+### Diferencia respecto a main
+La comparación GitHub entre main y la candidata informa:
+- merge base: 714d7e86cd3649cd16c2cab37e5fe1254dfa934f;
+- 606 commits en el historial de la rama desde esa base;
+- 78 archivos con cambios reportados por el endpoint de comparación;
+- 0 commits de main por delante de la candidata.
+
+Los 606 son commits del historial, no 606 archivos ni 606 cambios funcionales independientes. El cambio de v0.2.1 a v0.3.0 sí es amplio e incluye interfaz, análisis, aprendizaje, preparación de cambios, ARP, protección y pruebas. Antes de integrar debe revisarse el diff completo y comprobar que todos esos cambios corresponden al alcance documentado. El número por sí solo no demuestra un problema, pero tampoco debe ignorarse.
+
+### Dictamen actualizado
+La candidata dispone de evidencia automatizada y física sustancial, incluida apertura offline y ciclo ZIP físico. No se han demostrado defectos críticos en las pruebas comunicadas. Permanecen escenarios extremos y concurrencia entre pestañas sin probar.
+
+**Estado recomendado: apta para revisión final de integración, condicionada a reconciliar el diff amplio y mantener explícitas las limitaciones. No es todavía una declaración de versión estable.** PR #2 permanece en borrador. No fusionar, publicar ni modificar main sin autorización expresa posterior.
