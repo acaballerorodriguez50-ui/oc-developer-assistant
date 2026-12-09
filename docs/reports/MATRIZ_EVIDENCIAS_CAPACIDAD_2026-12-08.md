@@ -346,3 +346,46 @@ Se creó un prototipo aislado, no integrado en la navegación principal de Rapto
 **CI integral superada:** GitHub Actions ejecución #459, run [48134784459](https://github.com/acaballerorodriguez50-ui/oc-developer-assistant/actions/runs/48134784459), commit de código `6d7e0c4bc7f25069a3659139bfd4120d92b8fd40`: comprobación de sintaxis superada y **101 pruebas pasadas, 0 fallidas, 0 omitidas**. El benchmark Unicode MEM pasó. Las pruebas ARP cubrieron resolución de referencia a commit/árbol, lectura selectiva y verificación Git blob SHA, límite de 1 MiB, hash incorrecto, árbol truncado, límite de tres archivos, cobertura de no seleccionados y medición HEAD simulada.
 
 **Alcance de la evidencia:** CI usa Node 22 y respuestas HTTP simuladas. No demuestra conexión real a GitHub desde navegador, CORS, encabezados Content-Length reales, ahorro de transferencia, consumo de memoria ni rendimiento en Android. La prueba física del prototipo en Galaxy A05 sigue pendiente.
+
+
+## 14. Certificación de línea base v0.3.1 — corte inicial, 9 de diciembre de 2026
+
+**Alcance:** revisión documental y estática de solo lectura del repositorio. No se ejecutó código en Android ni se modificó `main`.
+
+### 14.1 Referencia integrada y código funcional
+
+- HEAD de `main`: `8d0a6a6057d690498b1cad0e205d2169e9b5d192`.
+- Código funcional previamente probado: `37a7bd200bdb043099b8d9a687a8e2a877bdbbd2`.
+- La comparación de GitHub entre ambas referencias informa 11 commits de diferencia y únicamente cuatro archivos documentales modificados: `PERFIL_EVOLUTIVO_RAPTOR_ENGINE.md`, `REGISTRO_MAESTRO_PROYECTO.md`, `docs/PLAN_CIERRE_RE_V0.3.0.md` y `docs/reports/CONSOLIDACION_RE_V0.3.0_2026-12-08.md`. No aparecen archivos de código funcional en esa comparación.
+- La comparación entre el código funcional probado y el head documental del PR integrado (`96b5e7fd303174fbb78c2b0a962f1485ebbc770d`) también contiene únicamente cambios documentales.
+- La CI #561 (run `48219341996`) sobre el head `96b5e7f` terminó con éxito. El log confirma sintaxis superada y **111 pruebas pasadas, 0 fallidas**. Las etapas de preparación, dependencias, sintaxis y pruebas terminaron correctamente.
+
+### 14.2 Identidad de la aplicación y caché declarada
+
+- `package.json`: versión `0.3.0`; scripts de validación `npm run check` y `npm test`. No declara un paso de empaquetado o compilación de bundle; la aplicación utiliza módulos JavaScript estáticos.
+- `app.js`: `VER='0.3.0'`.
+- `sw.js`: `VER='0.3.0'`, caché `oc-dev-0.3.0-r53` y lista declarada de 16 recursos.
+- La revisión confirma coherencia de las etiquetas de versión y de la lista de recursos en el código fuente. No inspecciona el contenido real de Cache Storage del teléfono ni demuestra que una instalación concreta haya descargado byte por byte esos mismos recursos.
+
+### 14.3 Componentes experimentales y límites de integración
+
+- ARP-1 conserva `arp-github.js`, `arp-poc.js`, `arp-poc.html` y pruebas automatizadas. La página experimental no está enlazada desde `index.html`; `app.js` no importa el adaptador y `sw.js` no incluye esos archivos en su caché. **ARP-1 está versionado, pero no forma parte del flujo funcional de la aplicación principal.**
+- ARP-1 solo se probó con repositorios públicos y lectura selectiva limitada. La prueba física documentada inventarió 15 entradas y leyó/verificó/analizó tres archivos; la medición del ZIP no pudo completarse por CORS/red. No demuestra inspección completa de repositorios ni funciona con el repositorio privado PERSONAL-3D-WORLD.
+- `zip.js` mantiene el importador de copias propias: ZIP sin compresión (método 0), validación del manifiesto y controles de rutas, colisiones, límites e integridad. No es un importador genérico de ZIP de GitHub. No debilitar este contrato para aceptar archivos externos.
+
+### 14.4 Evidencia física y pruebas pendientes: interpretación correcta
+
+- Autodiagnóstico Android comunicado: **111 superadas, 0 fallidas, 1 aviso y 0 no comprobadas**. El aviso corresponde a bases temporales antiguas que no se eliminaron para no interrumpir otras pestañas/pruebas.
+- El usuario confirmó por separado persistencia entre sesiones, apertura en frío sin conexión y ciclo físico de copia ZIP: copia descargada verificada contra versión #7 y recuperación como versión #8. Estas observaciones son evidencia manual del usuario, no resultados ejecutados por CI.
+- La prueba manual de dos pestañas mostró convergencia visible del historial y conservación de tres archivos, pero no identificó qué pestaña creó cada versión ni demostró escrituras realmente solapadas o rechazo por conflicto. Estado: **parcial**.
+- La lista `NOT_CHECKED` de `selftest.js` describe lo que el autodiagnóstico no ejecuta; no invalida por sí sola pruebas manuales separadas. Incluye escenarios de almacenamiento físicamente lleno, apagado real durante escritura, coincidencia byte a byte entre caché y publicación, concurrencia real de dos pestañas y sincronización Git/remota. Algunos puntos (offline y ZIP físico) sí tienen evidencia manual separada; otros siguen pendientes.
+
+### 14.5 Estado de la certificación inicial
+
+**Comprobado documentalmente:** referencia de `main`, identidad de versión declarada, coherencia del código funcional respecto al commit probado, CI #561 con 111/111, lista de recursos del Service Worker y separación de ARP-1 respecto de la aplicación principal.
+
+**Parcial:** concurrencia física entre pestañas; correspondencia entre código fuente y caché realmente instalada en el dispositivo.
+
+**Pendiente/no demostrado:** almacenamiento físicamente lleno, apagado real durante escritura y rendimiento con proyectos grandes en el Galaxy A05. La comparación byte a byte de Cache Storage con los recursos publicados tampoco está acreditada por esta revisión.
+
+**Decisión de alcance:** no se justifica repetir ahora las 111 pruebas Android ni modificar código por rutina. La siguiente acción de v0.3.1 debe limitarse a cerrar las discrepancias documentales que afecten la identificación de la referencia y decidir si alguna comprobación física pendiente cambia una decisión real. No se declara estabilidad global ni se habilita todavía la inspección general de ZIP externos.
