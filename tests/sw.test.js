@@ -57,7 +57,7 @@ async function dispatch(h,name,event={}) {
 test('una instalación fallida elimina una caché nueva incompleta',async()=>{
   const h=harness({failPath:'/app/manifest.json'});
   await assert.rejects(dispatch(h,'install'),/simulated cache installation failure/);
-  assert.equal(h.store.has('oc-dev-0.3.0-r59'),false);
+  assert.equal(h.store.has('oc-dev-0.3.0-r60'),false);
 });
 
 test('una instalación fallida no elimina una caché que ya existía',async()=>{
