@@ -302,8 +302,8 @@ test('selftest.js usa un único criterio de propiedad de cachés antiguas',()=>{
 });
 
 // Mutaciones: sin la condición length>0 las pruebas anteriores deben fallar.
-const helperSource=selftestSource.split('\\n').find(l=>l.startsWith('export const isOwnedLegacyCache='));
-const buildHelper=src=>runInNewContext('('+src.replace('export const isOwnedLegacyCache=','').replace(/;\\s*$/,'')+')',{URL});
+const helperSource=selftestSource.split('\n').find(l=>l.startsWith('export const isOwnedLegacyCache='));
+const buildHelper=src=>runInNewContext('('+src.replace('export const isOwnedLegacyCache=','').replace(/;\s*$/,'')+')',{URL});
 
 test('la prueba del autodiagnóstico detecta una regresión que elimina length>0',()=>{
   assert.ok(helperSource&&helperSource.includes('requests.length>0&&'));
