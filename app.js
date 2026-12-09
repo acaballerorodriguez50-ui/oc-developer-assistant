@@ -53,7 +53,7 @@ const show=v=>{
 };
 $('navProjects').onclick=()=>goHome();
 $('navWork').onclick=()=>{if(!pid)return out('Abre primero un proyecto desde «Mis proyectos».');show('work');$('wname').scrollIntoView({block:'start'})};
-$('navTools').onclick=async()=>{if(pid)await goHome();$('tools').open=true;$('tools').scrollIntoView({block:'start'})};
+$('navTools').onclick=async()=>{if(pid)await goHome();$('navProjects').setAttribute('aria-pressed','false');$('navTools').setAttribute('aria-pressed','true');$('tools').open=true;$('tools').scrollIntoView({block:'start'})};
 const refresh=()=>pid?renderWork():renderHome();
 async function renderHome(newId){
  const my=++seq,all=await V.summaries({includeArchived:true}),ss=all.filter(s=>!s.archived),trash=all.filter(s=>s.archived),items=[];
