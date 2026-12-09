@@ -204,3 +204,7 @@ En el proyecto temporal «Prueba A», ambas pestañas partieron de la versión #
 
 ### Dictamen sincronizado
 La candidata sigue siendo apta condicionalmente para una decisión de integración, con las limitaciones anteriores explícitas. El PR #2 permanece abierto en borrador. No se fusionó, publicó ni declaró estable v0.3.0. `main` permanece intacta.
+
+
+### Nota de actualización de comparación — head 612
+Tras esta sincronización documental, la comparación exacta del head vigente con `main` informa **612 commits de historial y 78 archivos cambiados**. El número anterior de 609 correspondía al head documental previo; los tres commits posteriores también son exclusivamente documentales. El desglose de los 78 archivos no cambia. Esta nota prevalece sobre cualquier cifra anterior dentro del historial del documento.
