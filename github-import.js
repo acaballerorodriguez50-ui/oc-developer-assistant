@@ -1,6 +1,6 @@
 // ARP-2: importa un repositorio público completo y fijado a un commit, sin credenciales ni escritura remota.
 import {checkPath,checkCollisions,LIM} from './zip.js';
-import {importExternalProject} from './vcs.js';
+import {importExternalProject,beginGitHubImport,updateGitHubImport,finishGitHubImport} from './vcs.js';
 
 const API='https://api.github.com';
 export const GITHUB_IMPORT_LIMITS=Object.freeze({
@@ -26,18 +26,28 @@ async function jsonRequest(url,fetchImpl){
  catch{throw new Error('GitHub devolvió una respuesta JSON ilegible.')}
  return data;
 }
-async function rawRequest(url,fetchImpl,maxBytes){
+async function rawRequest(url,fetchImpl,maxBytes,signal){
  let response;
- try{response=await fetchImpl(url,{method:'GET',redirect:'error'})}
+ try{response=await fetchImpl(url,{method:'GET',redirect:'error',signal})}
  catch(error){throw new Error('No se pudo descargar un archivo del repositorio (red, CORS o redirección no permitida). '+(error?.message||''))}
  if(!response?.ok)throw new Error(statusError(response?.status||0));
  const declared=response.headers?.get?.('content-length');
- if(declared&&/^\\d+$/.test(declared)&&Number(declared)>maxBytes){
-  try{await response.body?.cancel?.()}catch{}
-  throw new Error('La descarga supera el límite permitido antes de leer el archivo.');
+ if(declared!==null&&declared!==undefined){
+  const value=String(declared).trim();
+  if(!/^\d+$/.test(value)||!Number.isSafeInteger(Number(value))){
+   try{await response.body?.cancel?.()}catch{}
+   throw new Error('GitHub informó un Content-Length no válido. No se importó nada.');
+  }
+  if(Number(value)>maxBytes){
+   try{await response.body?.cancel?.()}catch{}
+   throw new Error('La descarga supera el límite permitido antes de leer el archivo.');
+  }
  }
  const reader=response.body?.getReader?.();
  if(!reader)throw new Error('El navegador no permite limitar la descarga por bloques. No se importó nada.');
+ const cancelOnAbort=()=>{reader.cancel().catch(()=>{})};
+ if(signal?.aborted){await cancelOnAbort();throw new Error('Descarga cancelada tras un fallo en otra solicitud.')}
+ signal?.addEventListener('abort',cancelOnAbort,{once:true});
  const chunks=[];let total=0;
  try{
   while(true){
@@ -45,17 +55,15 @@ async function rawRequest(url,fetchImpl,maxBytes){
    if(done)break;
    if(!(value instanceof Uint8Array))throw new Error('GitHub devolvió un bloque de descarga no válido.');
    total+=value.byteLength;
-   if(total>maxBytes){
-    try{await reader.cancel()}catch{}
-    throw new Error('La descarga supera el límite permitido. No se importó nada.');
-   }
+   if(total>maxBytes){try{await reader.cancel()}catch{}throw new Error('La descarga supera el límite permitido. No se importó nada.')}
    chunks.push(value);
   }
+  if(signal?.aborted)throw new Error('Descarga cancelada tras un fallo en otra solicitud.');
  }catch(error){
   try{await reader.cancel()}catch{}
-  if(error?.message?.includes('supera el límite'))throw error;
+  if(error?.message?.includes('supera el límite')||error?.message?.includes('cancelada'))throw error;
   throw new Error('No se pudo leer el contenido de un archivo remoto. '+(error?.message||''));
- }
+ }finally{signal?.removeEventListener('abort',cancelOnAbort)}
  const bytes=new Uint8Array(total);let offset=0;
  for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength}
  return bytes;
@@ -73,11 +81,10 @@ const isLfsPointer=bytes=>{
  return head.startsWith('version https://git-lfs.github.com/spec/v1\n');
 };
 async function mapLimit(items,limit,fn){
- const results=new Array(items.length);let next=0,failed=null;
- const worker=async()=>{while(!failed){const i=next++;if(i>=items.length)return;try{results[i]=await fn(items[i],i)}catch(error){failed=error;return}}};
+ const results=new Array(items.length);let next=0,failed=null;const controller=new AbortController();
+ const worker=async()=>{while(!failed&&!controller.signal.aborted){const i=next++;if(i>=items.length)return;try{results[i]=await fn(items[i],i,controller.signal)}catch(error){if(!failed){failed=error;controller.abort(error)}return}}};
  await Promise.all(Array.from({length:Math.min(limit,items.length)},worker));
- if(failed)throw failed;
- return results;
+ if(failed)throw failed;return results;
 }
 
 export async function fetchGitHubProject({owner,repo,ref='main',fetchImpl=globalThis.fetch,limits=GITHUB_IMPORT_LIMITS}={}){
@@ -119,8 +126,8 @@ export async function fetchGitHubProject({owner,repo,ref='main',fetchImpl=global
  if(expectedBytes>cap.totalBytes)throw new Error('El repositorio supera el límite móvil de '+Math.round(cap.totalBytes/1048576)+' MiB. No se descargó ningún archivo.');
 
  const content=Object.create(null);
- await mapLimit(files,cap.concurrency,async entry=>{
-  const bytes=await rawRequest(rawUrl(owner,repo,commitSha,entry.path),fetchImpl,entry.size);
+ await mapLimit(files,cap.concurrency,async (entry,index,signal)=>{
+  const bytes=await rawRequest(rawUrl(owner,repo,commitSha,entry.path),fetchImpl,entry.size,signal);
   if(bytes.length!==entry.size)throw new Error('El tamaño recibido no coincide con GitHub para «'+entry.path+'». No se importó nada.');
   if(isLfsPointer(bytes))throw new Error('«'+entry.path+'» es un puntero Git LFS. Los objetos LFS todavía no se descargan; no se importó nada.');
   if(await gitBlobSha(bytes)!==entry.sha)throw new Error('La huella Git no coincide para «'+entry.path+'». El contenido no es fiable y no se importó nada.');
@@ -134,12 +141,16 @@ export async function fetchGitHubProject({owner,repo,ref='main',fetchImpl=global
 }
 
 export async function importGitHubProject(options={}){
- const remote=await fetchGitHubProject(options);
- const name=(remote.owner+'/'+remote.repo).slice(0,60);
- const result=await importExternalProject(name,remote.files,{
-  type:'github',owner:remote.owner,repo:remote.repo,requestedRef:remote.requestedRef,
-  commitSha:remote.commitSha,treeSha:remote.treeSha,importedAt:remote.importedAt,
-  fileCount:remote.fileCount,totalBytes:remote.totalBytes
- });
- return{...result,remote};
+ const operation=await beginGitHubImport({owner:options.owner,repo:options.repo,requestedRef:options.ref||'main'});let tracked=operation;
+ try{
+  const remote=await fetchGitHubProject(options);
+  tracked=await updateGitHubImport(operation,{commitSha:remote.commitSha,treeSha:remote.treeSha});
+  const name=(remote.owner+'/'+remote.repo).slice(0,60);
+  const result=await importExternalProject(name,remote.files,{type:'github',owner:remote.owner,repo:remote.repo,requestedRef:remote.requestedRef,commitSha:remote.commitSha,treeSha:remote.treeSha,importedAt:remote.importedAt,fileCount:remote.fileCount,totalBytes:remote.totalBytes},operation.projectId);
+  await finishGitHubImport(tracked,'done',{completedAt:Date.now()});
+  return{...result,remote,operation:tracked};
+ }catch(error){
+  await finishGitHubImport(tracked,'failed',{failedAt:Date.now(),err:String(error?.message||error).slice(0,200)}).catch(()=>{});
+  throw error;
+ }
 }
