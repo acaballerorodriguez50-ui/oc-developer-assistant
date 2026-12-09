@@ -255,3 +255,16 @@ En Samsung Galaxy A05 el usuario comunicó 111 comprobaciones superadas, 0 falli
 Estas pruebas elevan la confianza en las capacidades observadas en ese entorno, pero no convierten las categorías INT, PER, MEM, ING, ADA, INTG y AUT en puntuaciones certificadas. Siguen sin demostrarse concurrencia real entre dos pestañas, almacenamiento físicamente lleno, apagado real durante escritura y rendimiento con proyectos grandes. El aviso de la base temporal ajena se conserva como limitación/precaución; no debe interpretarse como fallo funcional.
 
 La revisión dirigida de usos de db.tx() no encontró esperas externas dentro de las transacciones examinadas; no fue una auditoría formal exhaustiva. La versión 0.3.0 continúa sin declararse estable ni fusionada. main permanece en 714d7e86cd3649cd16c2cab37e5fe1254dfa934f. El PR #2 está abierto en borrador.
+
+
+### Addendum de sincronización de evaluación — 9 dic 2026
+
+La referencia de código funcional probada sigue siendo `37a7bd200bdb043099b8d9a687a8e2a877bdbbd2`. El head documental vigente del PR #2 es `b176ca7ad6a52e7ac3441c2a158133a98467f2a2`; entre ambos se incorporaron tres commits exclusivamente documentales, sin cambios funcionales.
+
+La CI del PR para el head documental (run #551, `48216454116`) terminó con éxito. El conteo 111/111 corresponde a la ejecución automatizada anterior #545 y no debe atribuirse al run #551 sin su log detallado. El autodiagnóstico físico Android fue otro proceso distinto: 111 superadas, 0 fallidas, 1 aviso y 0 no comprobadas.
+
+La comparación actual con `main` informa 609 commits de historial y 78 archivos cambiados. Los 609 son commits acumulados, no archivos. Los 78 se desglosan en 43 documentos, 13 pruebas, 21 archivos de código/configuración y un ZIP de apoyo. La revisión de código fue dirigida, no exhaustiva de todos los archivos.
+
+Prueba física de dos pestañas en «Prueba A»: ambas partieron de #1; el historial terminó en #3 y ambas vistas mostraron los tres archivos `955t.jpg`, `951t.jpg` y `952t.jpg`. Se clasifica **parcialmente superada**: confirma conservación y convergencia visible, pero no identifica qué pestaña creó #2/#3 ni demuestra detección de conflicto o carrera de escrituras solapadas.
+
+No se ha autorizado merge ni publicación. `main` sigue intacta y v0.3.0 no se declara estable.
