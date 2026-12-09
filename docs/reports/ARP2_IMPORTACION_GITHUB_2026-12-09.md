@@ -29,6 +29,7 @@ Pasar de leer archivos elegidos individualmente (ARP-1) a incorporar un reposito
 - No modifica el repositorio remoto.
 - No ejecuta, compila ni instala el proyecto.
 - No importa ZIP genéricos ni repositorios privados.
+- No conserva permisos ejecutables POSIX; el almacenamiento actual conserva rutas y bytes, no metadatos de modo Git.
 - La descarga requiere conexión y CORS funcional en el navegador.
 
 Estos límites son una primera frontera de seguridad y rendimiento para el dispositivo móvil; no representan soporte universal de repositorios.
