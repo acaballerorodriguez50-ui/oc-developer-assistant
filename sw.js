@@ -15,9 +15,25 @@ self.addEventListener('activate',e=>e.waitUntil((async()=>{
  for(const k of await caches.keys())if(k!==C&&(k.startsWith(PFX)||OLD.includes(k))&&await ours(k))await caches.delete(k);
  await clients.claim()
 })()));
-self.addEventListener('message',e=>{const d=e.data||{};
+self.addEventListener('message',e=>{const d=e.data||{},port=e.ports&&e.ports[0];
  if(d.type==='SKIP_WAITING')self.skipWaiting();
- else if(d.type==='INFO'&&e.ports&&e.ports[0])e.ports[0].postMessage({ver:VER,cache:C,files:F})
+ else if(d.type==='INFO'&&port)port.postMessage({ver:VER,cache:C,files:F});
+ else if(d.type==='CHECK_CACHE'&&port)e.waitUntil((async()=>{
+  const result={type:'CACHE_CHECK_RESULT',ver:VER,cache:C,total:F.length,found:0,missing:[],unreadable:[],entries:[]};
+  try{
+   const c=await caches.open(C);
+   for(const path of F){
+    try{
+     const response=await c.match(new Request(new URL(path,S)));
+     if(!response){result.missing.push(path);continue}
+     const bytes=await response.clone().arrayBuffer();
+     if(!response.ok)result.unreadable.push(path+' (HTTP '+response.status+')');
+     else{result.found++;result.entries.push({path,bytes:bytes.byteLength})}
+    }catch(error){result.unreadable.push(path+' ('+(error&&error.message||'error de lectura')+')')}
+   }
+  }catch(error){result.unreadable.push('No se pudo abrir la caché: '+(error&&error.message||'error'))}
+  port.postMessage(result)
+ })())
 });
 self.addEventListener('fetch',e=>{
  const r=e.request,u=new URL(r.url);if(r.method!=='GET'||!inScope(u))return;
