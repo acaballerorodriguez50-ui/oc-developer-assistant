@@ -1,10 +1,10 @@
 // Versiones. Las instantáneas son inmutables (solo se añaden); "estable" es una marca aparte que no se puede quitar.
-import*as db from './db.js';import{zip,unzip,checkPath,checkCollisions,keyOf,nul,LIM}from './zip.js';
+import*as db from './db.js';import{redactSecrets}from'./security.js';import{zip,unzip,checkPath,checkCollisions,keyOf,nul,LIM}from './zip.js';
 const enc=new TextEncoder(),dec=new TextDecoder(),FMT=2,own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k),BOOT=crypto.randomUUID(),isHash=h=>typeof h==='string'&&/^[0-9a-f]{64}$/.test(h);
 const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
 export const sha=async b=>hex(await crypto.subtle.digest('SHA-256',b));
 export const th=t=>sha(enc.encode(JSON.stringify(Object.keys(t).sort().map(k=>[k,t[k]]))));
-export const log=(lv,m)=>db.tx(['log'],o=>o.log.add({t:Date.now(),lv,m:String(m).slice(0,300)})).catch(()=>{});
+export const log=(lv,m)=>{const safe=redactSecrets(m).value;return db.tx(['log'],o=>o.log.add({t:Date.now(),lv,m:safe.slice(0,300)})).catch(()=>{})};
 export const logs=async n=>(await db.all('log')).slice(-n);
 export const projects=()=>db.all('projects');
 // Permite al autodiagnóstico verificar que usa exactamente la misma base seleccionada.
@@ -39,7 +39,7 @@ export async function commit(pid,files,msg,kind='dev',expectedHeadId=null){
   const currentSeq=pr.seq===undefined?maxN:pr.seq;
   if(!Number.isSafeInteger(currentSeq)||currentSeq<0||maxN>currentSeq)throw Error('El contador de versiones del proyecto está dañado o no coincide con su historial. No se guardó nada para proteger los datos.');
   if(expectedHeadId!==null&&expectedHeadId!==pid+':'+currentSeq)throw Error('El proyecto cambió mientras se preparaba la operación. No se guardó nada; vuelve a revisar la versión más reciente.');
-  const n=currentSeq+1,s={id:pid+':'+n,pid,n,parent:n-1,ts:Date.now(),msg:String(msg).slice(0,200),kind,tree,th:t};
+  const n=currentSeq+1,s={id:pid+':'+n,pid,n,parent:n-1,ts:Date.now(),msg:redactSecrets(String(msg)).value.slice(0,200),kind,tree,th:t};
   await o.snaps.add(s);pr.seq=n;await o.projects.put(pr);return s});
   await log('info',`#${s.n} [${kind}] ${s.msg}`);return s}
  catch(e){await log('error','commit falló: '+e.message);throw e}}
