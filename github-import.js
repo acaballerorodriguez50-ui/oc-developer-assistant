@@ -147,8 +147,10 @@ export async function importGitHubProject(options={}){
   tracked=await updateGitHubImport(operation,{commitSha:remote.commitSha,treeSha:remote.treeSha});
   const name=(remote.owner+'/'+remote.repo).slice(0,60);
   const result=await importExternalProject(name,remote.files,{type:'github',owner:remote.owner,repo:remote.repo,requestedRef:remote.requestedRef,commitSha:remote.commitSha,treeSha:remote.treeSha,importedAt:remote.importedAt,fileCount:remote.fileCount,totalBytes:remote.totalBytes},operation.projectId);
-  await finishGitHubImport(tracked,'done',{completedAt:Date.now()});
-  return{...result,remote,operation:tracked};
+  let trackingWarning=null;
+  try{await finishGitHubImport(tracked,'done',{completedAt:Date.now()})}
+  catch(error){trackingWarning=String(error?.message||error).slice(0,160)}
+  return{...result,remote,operation:tracked,trackingWarning};
  }catch(error){
   await finishGitHubImport(tracked,'failed',{failedAt:Date.now(),err:String(error?.message||error).slice(0,200)}).catch(()=>{});
   throw error;
