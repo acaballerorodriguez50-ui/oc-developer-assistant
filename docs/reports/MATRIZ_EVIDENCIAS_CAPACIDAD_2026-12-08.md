@@ -440,17 +440,13 @@ La revisión de continuidad no encontró cambios funcionales en v0.3.1 ni un def
 Este dictamen no declara Raptor Engine v0.3.0 estable de forma global, no certifica ejecución multiplataforma, no convierte pruebas simuladas en pruebas físicas y no autoriza merge, publicación o despliegue. La rama permanece aislada y cualquier integración requiere decisión expresa.
 
 
-### 14.8 Actualización documental del estado vigente del PR — HEAD 398c817, 9 de diciembre de 2026
+### 14.8 Reconciliación de evidencias y secuencia de commits — 9 de diciembre de 2026
 
-Esta sección actualiza la fotografía histórica de 14.7 sin sustituir ni invalidar las evidencias del corte anterior.
+Esta sección separa los resultados de CI por el commit exacto que validó cada ejecución. Los identificadores de un corte anterior no deben describirse como validación del HEAD posterior.
 
-- HEAD vigente de la rama en esta actualización: `398c817b12cc26f6e11d83ac84ec1b6301105a63`.
-- PR #3 continúa abierto y sin fusionar; GitHub informa `mergeable: true`.
-- El PR contiene 4 commits, 0 por detrás de `main`, un único archivo documental modificado, 90 líneas añadidas y 0 eliminaciones.
-- El cuarto commit es posterior a la fotografía histórica de 14.7 y corresponde a una reconciliación documental. No introduce cambios de código funcional.
-- GitHub Actions #565 (run ID `48331843451`) sigue siendo evidencia válida para el HEAD histórico `2465c77`; no debe describirse como validación del HEAD vigente.
-- GitHub Actions #568 (run ID `48350623378`) se ejecutó sobre el HEAD vigente `398c817b12cc26f6e11d83ac84ec1b6301105a63` y terminó correctamente: sintaxis JavaScript superada; **111 pruebas pasadas, 0 fallidas y 0 omitidas**.
+- **CI #568**, run ID `48350623378`: ejecutada sobre `398c817b12cc26f6e11d83ac84ec1b6301105a63`; completada correctamente, sintaxis JavaScript superada y **111 pruebas pasadas, 0 fallidas, 0 omitidas**.
+- Después se actualizó esta matriz para distinguir la fotografía histórica de 14.7 y añadir esta reconciliación. Ese commit documental fue `3e4bbc686cb2c410789a82184cadbd6a442310b7`.
+- **CI #569**, run ID `48352439813`: ejecutada sobre `3e4bbc686cb2c410789a82184cadbd6a442310b7`; completada correctamente. El job `validate` terminó con éxito, la comprobación de sintaxis JavaScript pasó y la suite registró **111 pruebas pasadas, 0 fallidas y 0 omitidas**.
+- La corrección de esta sección constituye un nuevo ajuste exclusivamente documental. No se atribuyen a su commit los resultados de CI #568 o #569; la validación del commit resultante se identifica por separado en la descripción actualizada del PR, una vez que GitHub Actions la complete.
 
-**Interpretación:** CI #568 valida el estado automatizado del HEAD vigente en el entorno Node/GitHub Actions. No añade pruebas físicas Android, no resuelve las limitaciones indicadas en 14.7 y no constituye certificación global de RE.
-
-**Alcance:** esta actualización es documental. No modifica código funcional, no cambia `main`, no fusiona el PR y no autoriza publicación ni despliegue.
+**Alcance y protección:** las modificaciones de esta etapa se limitan a la matriz documental y a la descripción del PR. No se modifican archivos de código funcional ni `main`. El PR permanece abierto y sin fusionar. Las limitaciones físicas registradas en 14.7 siguen vigentes; estas ejecuciones CI no las sustituyen ni certifican estabilidad global o ejecución multiplataforma.
