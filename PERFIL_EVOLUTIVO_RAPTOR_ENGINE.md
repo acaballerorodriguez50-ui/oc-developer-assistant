@@ -268,3 +268,7 @@ La comparación actual con `main` informa 609 commits de historial y 78 archivos
 Prueba física de dos pestañas en «Prueba A»: ambas partieron de #1; el historial terminó en #3 y ambas vistas mostraron los tres archivos `955t.jpg`, `951t.jpg` y `952t.jpg`. Se clasifica **parcialmente superada**: confirma conservación y convergencia visible, pero no identifica qué pestaña creó #2/#3 ni demuestra detección de conflicto o carrera de escrituras solapadas.
 
 No se ha autorizado merge ni publicación. `main` sigue intacta y v0.3.0 no se declara estable.
+
+
+### Nota de actualización de comparación — head 612
+Tras esta sincronización documental, la comparación exacta del head vigente con `main` informa **612 commits de historial y 78 archivos cambiados**. El número anterior de 609 correspondía al head documental previo; los tres commits posteriores también son exclusivamente documentales. El desglose de los 78 archivos no cambia. Esta nota prevalece sobre cualquier cifra anterior dentro del historial del documento.
