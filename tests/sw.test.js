@@ -58,11 +58,11 @@ async function dispatch(h,name,event={}) {
 test('una instalación fallida elimina una caché nueva incompleta',async()=>{
   const h=harness({failPath:'/app/manifest.json'});
   await assert.rejects(dispatch(h,'install'),/simulated cache installation failure/);
-  assert.equal(h.store.has('oc-dev-0.3.0-r59'),false);
+  assert.equal(h.store.has('oc-dev-0.3.0-r60'),false);
 });
 
 test('una instalación fallida no elimina una caché que ya existía',async()=>{
-  const name='oc-dev-0.3.0-r59';
+  const name='oc-dev-0.3.0-r60';
   const previous='https://raptor.test/app/previous-index.html';
   const h=harness({existing:{[name]:[previous]},failPath:'/app/manifest.json'});
   await assert.rejects(dispatch(h,'install'),/simulated cache installation failure/);
@@ -71,7 +71,7 @@ test('una instalación fallida no elimina una caché que ya existía',async()=>{
 });
 
 test('la activación conserva su caché, limpia cachés antiguas propias y respeta otro ámbito',async()=>{
-  const current='oc-dev-0.3.0-r59';
+  const current='oc-dev-0.3.0-r60';
   const h=harness({existing:{
     [current]:['https://raptor.test/app/index.html'],
     'oc-dev-0.3.0-r52':['https://raptor.test/app/selftest.js'],
@@ -104,7 +104,7 @@ test('INFO anuncia r59, incluye security.js y SKIP_WAITING solicita activar la a
   const h=harness();
   let info;
   h.listeners.get('message')({data:{type:'INFO'},ports:[{postMessage(value){info=value}}]});
-  assert.equal(info.cache,'oc-dev-0.3.0-r59');
+  assert.equal(info.cache,'oc-dev-0.3.0-r60');
   assert.equal(info.ver,'0.3.0');
   assert.ok(info.files.includes('index.html'));
   assert.ok(info.files.includes('selftest.js'));
@@ -342,4 +342,15 @@ test('la navegación separa Desarrollo y Control sin mostrar importaciones no im
   assert.match(appSource,/const setZone=zone=>/);
   assert.match(appSource,/\$\('navDevelopment'\)\.onclick/);
   assert.match(appSource,/\$\('navControl'\)\.onclick/);
+});
+
+
+test('las herramientas de Control explican su efecto y esperan confirmación antes de ejecutarse',()=>{
+  for(const id of ['toolIntro','toolIntroTitle','toolIntroText','toolIntroNote','toolIntroCancel','toolIntroContinue'])assert.ok(readFileSyncForNavigation.includes('id="'+id+'"'),id);
+  assert.match(appSource,/function openToolIntro\(key\)/);
+  assert.match(appSource,/\$\('toolIntroContinue'\)\.onclick=guard\(async\(\)=>/);
+  assert.match(appSource,/\$\('toolIntroCancel'\)\.onclick=closeToolIntro/);
+  for(const id of ['pe','tt','cp','lg'])assert.match(appSource,new RegExp("\\$\\('"+id+"'\\)\\.onclick=\\(\\)=>openToolIntro"));
+  assert.match(appSource,/No cambia, elimina ni reescribe archivos o versiones de tus proyectos/);
+  assert.match(appSource,/No se envía nada automáticamente/);
 });
