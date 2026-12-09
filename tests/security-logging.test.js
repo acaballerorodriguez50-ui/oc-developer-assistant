@@ -2,7 +2,8 @@ import 'fake-indexeddb/auto';
 import {beforeEach,afterEach,test} from 'node:test';
 import assert from 'node:assert/strict';
 import * as db from '../db.js';
-import {log,logs} from '../vcs.js';
+import {log,logs,newProject,commit,makeBackup} from '../vcs.js';
+import {unzip} from '../zip.js';
 import {redactSecrets} from '../security.js';
 
 let activeDb;
@@ -28,4 +29,19 @@ test('vcs.log redacta secretos antes de persistirlos en IndexedDB',async()=>{
  assert.ok(!message.includes(github));
  assert.ok(!message.includes(api));
  assert.ok(!message.includes('abcdefghijklmnopqrstuvwxyz123456'));
+});
+
+
+test('vcs.commit redacta el mensaje de instantánea y el manifiesto ZIP',async()=>{
+ const secret='ghp_abcdefghijklmnopqrstuvwxyz1234567890';
+ const project=await newProject('prueba de redacción');
+ const snap=await commit(project.id,{'README.md':new TextEncoder().encode('contenido de prueba')},'Token '+secret);
+ const stored=await db.get('snaps',snap.id);
+ assert.ok(stored.msg.includes('REDACTADO'));
+ assert.ok(!stored.msg.includes(secret));
+ const backup=await makeBackup(snap.id);
+ const entries=unzip(new Uint8Array(await backup.blob.arrayBuffer()));
+ const manifest=JSON.parse(new TextDecoder().decode(entries['MANIFEST.json']));
+ assert.ok(manifest.msg.includes('REDACTADO'));
+ assert.ok(!manifest.msg.includes(secret));
 });
