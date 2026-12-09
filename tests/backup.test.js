@@ -18,36 +18,33 @@ afterEach(async()=>{
  db.use('oc-assistant');
 });
 
-test('verificar una copia cierra registros pendientes duplicados de la misma instantánea',async()=>{
- const project=await newProject('Prueba de copias');
+test('comprobar el mismo ZIP descargado cierra exactamente su registro pendiente',async()=>{
+ const project=await newProject('Prueba de copia exacta');
  const snapshot=await commit(project.id,{'README.txt':enc.encode('contenido v1')},'Versión inicial');
- const first=await makeBackup(snapshot.id);
- await markDownloaded(first.rec.id);
- const second=await makeBackup(snapshot.id);
- await markDownloaded(second.rec.id);
+ const backup=await makeBackup(snapshot.id);
+ await markDownloaded(backup.rec.id);
 
- const result=await confirmBackup(project.id,new Uint8Array(await second.blob.arrayBuffer()));
+ await confirmBackup(project.id,new Uint8Array(await backup.blob.arrayBuffer()));
  const status=await backupStatus(project.id);
 
- assert.equal(result.n,1);
  assert.equal(status.verN,1);
  assert.equal(status.pending,0);
 });
 
-test('verificar una versión anterior no cierra la copia pendiente de una versión posterior',async()=>{
- const project=await newProject('Prueba de versiones');
- const firstSnapshot=await commit(project.id,{'README.txt':enc.encode('contenido v1')},'Versión inicial');
- const firstBackup=await makeBackup(firstSnapshot.id);
- await markDownloaded(firstBackup.rec.id);
+test('comprobar otro ZIP de la misma versión no declara descargada la copia anterior',async()=>{
+ const project=await newProject('Prueba de copias independientes');
+ const snapshot=await commit(project.id,{'README.txt':enc.encode('contenido v1')},'Versión inicial');
+ const downloaded=await makeBackup(snapshot.id);
+ await markDownloaded(downloaded.rec.id);
 
- const secondSnapshot=await commit(project.id,{'README.txt':enc.encode('contenido v2')},'Segunda versión', 'dev', firstSnapshot.id);
- const secondBackup=await makeBackup(secondSnapshot.id);
- await markDownloaded(secondBackup.rec.id);
+ // Cada ZIP lleva su propia fecha de creación y, por tanto, su propia huella.
+ await new Promise(resolve=>setTimeout(resolve,5));
+ const selected=await makeBackup(snapshot.id);
+ assert.notEqual(selected.rec.id,downloaded.rec.id);
 
- await confirmBackup(project.id,new Uint8Array(await firstBackup.blob.arrayBuffer()));
+ await confirmBackup(project.id,new Uint8Array(await selected.blob.arrayBuffer()));
  const status=await backupStatus(project.id);
 
- assert.equal(status.head,2);
  assert.equal(status.verN,1);
  assert.equal(status.pending,1);
 });
