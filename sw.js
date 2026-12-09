@@ -2,7 +2,7 @@
 // Todas las operaciones quedan limitadas al alcance de ESTA instalación.
 // No consulta ni elimina cachés pertenecientes a otras aplicaciones del mismo origen.
 // Incrementa rN cuando cambie cualquier recurso de F: un mismo nombre de caché nunca debe identificar contenidos distintos.
-const VER='0.3.0',PFX='oc-dev-',C=PFX+VER+'-r54',OLD=['oc-v1','oc-v2'];
+const VER='0.3.0',PFX='oc-dev-',C=PFX+VER+'-r55',OLD=['oc-v1','oc-v2'];
 const S=new URL(self.registration.scope),F=['./','index.html','manifest.json','app.js','db.js','vcs.js','zip.js','selftest.js','analyzer.js','patch.js','learning.js','learning-ui.js','raptor-mark.svg','raptor.css','icon-192.png','icon-512.png'];
 const inScope=u=>u.origin===S.origin&&u.pathname.startsWith(S.pathname);
 const ours=async n=>{const ks=await(await caches.open(n)).keys();return ks.length>0&&ks.every(r=>inScope(new URL(r.url)))};
