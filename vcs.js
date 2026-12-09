@@ -11,6 +11,9 @@ export const projects=()=>db.all('projects');
 export const dbName=()=>db.dbName();
 export const dbInstance=()=>db.instanceId();
 export async function newProject(name){name=String(name||'').trim().slice(0,60);if(!name)throw Error('Nombre vacío');const p={id:crypto.randomUUID(),name,created:Date.now(),seq:0};await db.tx(['projects'],o=>o.projects.put(p));await log('info','proyecto: '+name);return p}
+// Papelera reversible: no borra versiones, copias, lecciones ni archivos.
+export async function archiveProject(pid){const p=await db.tx(['projects'],async o=>{const row=await o.projects.get(pid);if(!row||row.id!==pid)throw Error('Proyecto no encontrado. No se modificó ningún dato.');if(!row.archivedAt){row.archivedAt=Date.now();await o.projects.put(row)}return row});await log('info','proyecto movido a papelera: '+p.name);return p}
+export async function restoreProject(pid){const p=await db.tx(['projects'],async o=>{const row=await o.projects.get(pid);if(!row||row.id!==pid)throw Error('Proyecto no encontrado. No se modificó ningún dato.');if(row.archivedAt){delete row.archivedAt;await o.projects.put(row)}return row});await log('info','proyecto restaurado desde papelera: '+p.name);return p}
 export const snaps=async pid=>(await db.tx(['snaps'],o=>o.snaps.byP(pid),'readonly')).sort((a,b)=>(Number.isSafeInteger(a?.n)?a.n:Number.MAX_SAFE_INTEGER)-(Number.isSafeInteger(b?.n)?b.n:Number.MAX_SAFE_INTEGER));
 export async function inspectSnapshot(s,pid,allowLegacy=false){
  if(!s||typeof s!=='object'||s.pid!==pid||typeof pid!=='string'||!pid||!Number.isSafeInteger(s.n)||s.n<1||s.id!==pid+':'+s.n)return{ok:false,files:0,th:null};
@@ -271,7 +274,7 @@ export async function importExternalProject(name,files,source,projectId=null,ope
 // Resumen de cada proyecto para «Mis proyectos». Solo lectura: no cambia el esquema ni escribe nada.
 // versions = nº de versiones; last = fecha de la última versión (null si no hay ninguna: no se inventa);
 // files = archivos de la última versión. Tolera datos antiguos sin nombre, sin fecha o sin árbol.
-export async function summaries(){const ps=await projects(),all=await db.all('snaps'),backups=await db.all('backups'),by=new Map(),projectIds=new Set(ps.filter(p=>typeof p?.id==='string'&&p.id).map(p=>p.id));
+export async function summaries({includeArchived=false}={}){const allProjects=await projects(),ps=allProjects.filter(p=>includeArchived||!p.archivedAt),all=await db.all('snaps'),backups=await db.all('backups'),by=new Map(),projectIds=new Set(allProjects.filter(p=>typeof p?.id==='string'&&p.id).map(p=>p.id));
  for(const s of all){const owners=new Set();
   if(typeof s?.pid==='string'&&projectIds.has(s.pid))owners.add(s.pid);
   if(typeof s?.id==='string'){const cut=s.id.lastIndexOf(':'),fromId=cut>0?s.id.slice(0,cut):'';if(projectIds.has(fromId))owners.add(fromId)}
@@ -281,5 +284,5 @@ export async function summaries(){const ps=await projects(),all=await db.all('sn
  for(const p of ps){const l=(by.get(p.id)||[]).sort((a,b)=>(Number.isSafeInteger(a?.n)?a.n:Number.MAX_SAFE_INTEGER)-(Number.isSafeInteger(b?.n)?b.n:Number.MAX_SAFE_INTEGER)),checked=[];
   for(const s of l)checked.push({s,check:await inspectSnapshot(s,p.id,true)});
   const good=checked.filter(x=>x.check.ok),h=good[good.length-1];
-  const b=backups.filter(x=>x?.pid===p.id||(typeof x?.sid==='string'&&x.sid.startsWith(p.id+':'))||(typeof x?.id==='string'&&x.id.startsWith(p.id+':'))),backup=backupStatusFrom(p.id,b,checked);out.push({id:p.id,source:p.source&&p.source.type==='github'?{...p.source}:null,invalidProject:typeof p.id!=='string'||!p.id.trim(),name:typeof p.name==='string'&&p.name.trim()?p.name:'Sin nombre',created:Number.isFinite(p.created)?p.created:null,versions:good.length,invalidVersions:checked.length-good.length,files:h?h.check.files:0,last:h&&Number.isFinite(h.s.ts)?h.s.ts:null,backup})}
+  const b=backups.filter(x=>x?.pid===p.id||(typeof x?.sid==='string'&&x.sid.startsWith(p.id+':'))||(typeof x?.id==='string'&&x.id.startsWith(p.id+':'))),backup=backupStatusFrom(p.id,b,checked);out.push({id:p.id,archived:!!p.archivedAt,archivedAt:p.archivedAt||null,source:p.source&&p.source.type==='github'?{...p.source}:null,invalidProject:typeof p.id!=='string'||!p.id.trim(),name:typeof p.name==='string'&&p.name.trim()?p.name:'Sin nombre',created:Number.isFinite(p.created)?p.created:null,versions:good.length,invalidVersions:checked.length-good.length,files:h?h.check.files:0,last:h&&Number.isFinite(h.s.ts)?h.s.ts:null,backup})}
  return out.sort((a,b)=>(b.last||b.created||0)-(a.last||a.created||0))}
