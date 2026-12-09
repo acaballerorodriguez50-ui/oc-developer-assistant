@@ -122,3 +122,11 @@ button.danger{color:#ffdfe2;border-color:#87343d;background:#35191d}
 @keyframes predator-arrive{0%{opacity:0;transform:translateY(-8px);filter:brightness(.65)}65%{opacity:1;transform:translateY(1px)}100%{opacity:1;transform:translateY(0);filter:brightness(1)}}
 @media(max-width:420px){.predator-welcome{grid-template-columns:54px minmax(0,1fr) auto;gap:10px;padding:12px 9px}.welcome-emblem{width:52px;height:52px;border-radius:13px}.welcome-emblem:before{transform:scale(.78);}.welcome-emblem:after{top:20px;left:27px;width:13px}.welcome-copy h2{font-size:15px}.welcome-copy>p:last-child{font-size:12px}.welcome-skip{font-size:11px;padding:4px 7px}}
 @media(prefers-reduced-motion:reduce){.predator-welcome{animation:none}}
+
+/* Navegación Predator Core: acceso directo a las secciones reales. */
+.raptor-nav{position:sticky;top:0;z-index:20;display:flex;gap:7px;overflow-x:auto;overscroll-behavior-x:contain;margin:0 -2px 12px;padding:7px 2px;background:#090b0df2;border:0;border-bottom:1px solid var(--raptor-line);border-radius:0;scrollbar-width:none}
+.raptor-nav::-webkit-scrollbar{display:none}
+.raptor-nav button{flex:1 0 auto;min-height:42px;padding:7px 12px;margin:0;border:1px solid #34434a;border-radius:8px;background:#11171b;color:var(--raptor-muted);font-size:13px;font-weight:650;white-space:nowrap}
+.raptor-nav button[aria-pressed="true"]{background:#32191e;border-color:var(--raptor-red);color:#fff}
+.raptor-nav button:disabled{opacity:.38}
+@media(min-width:560px){.raptor-nav{justify-content:flex-start}.raptor-nav button{flex:0 0 auto;min-width:145px}}
