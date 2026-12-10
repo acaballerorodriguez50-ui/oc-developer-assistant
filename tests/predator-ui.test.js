@@ -6,25 +6,26 @@ const [html,css,welcome,sw]=await Promise.all(['index.html','raptor-predator-cor
 const manifest=JSON.parse(await read('manifest.json'));
 const app=await read('app.js');
 const mainCss=await read('raptor.css');
-test('la bienvenida es una pantalla completa con el emblema y el crédito del creador',()=>{
+test('la bienvenida conserva su contenido visual y la firma original',()=>{
  assert.match(html,/id="predatorWelcome"/);
  assert.match(html,/<img class="welcome-emblem" src="raptor-predator-core\.svg"/);
  assert.match(html,/TU TALLER DIGITAL/);
  assert.match(html,/Piensa en grande\. Trabaja con calma\. Construye algo extraordinario\./);
  assert.match(html,/Raptor mantiene tus proyectos organizados y protegidos mientras tú te concentras en crear\./);
- assert.match(html,/CREADO POR CARLOS ALEJANDRO CABALLERO RODRÍGUES/);
+ assert.match(html,/<span>RAPTOR ENGINE<\/span><span>PREDATOR CORE<\/span>/);
  assert.match(css,/\.predator-welcome\{position:fixed/);
  assert.match(css,/\.welcome-stage\{[^}]*grid-template-columns:/s);
  assert.match(css,/@media\(max-width:380px\)/);
 });
-test('la bienvenida se puede omitir, respeta movimiento reducido y solo se muestra una vez',()=>{
+test('la bienvenida conserva su duración, salida y control de movimiento reducido',()=>{
  assert.match(html,/id="welcomeSkip"/);
  assert.match(welcome,/addEventListener\('click',close/);
  assert.match(welcome,/prefers-reduced-motion: reduce/);
- assert.match(welcome,/reduced\?300:1850/);
- assert.match(welcome,/raptor:welcome-seen/);
- assert.match(welcome,/localStorage\.getItem/);
- assert.match(welcome,/panel\.hidden=true/);
+ assert.match(welcome,/reduced\?900:4300/);
+ assert.doesNotMatch(welcome,/localStorage\.getItem/);
+ assert.match(css,/animation:raptor-progress 1\.85s linear both/);
+ assert.doesNotMatch(css,/repeating-linear-gradient\(0deg/);
+ assert.match(css,/transition:opacity \.28s ease/);
 });
 test('favicon y manifiesto usan el mismo emblema Raptor',()=>{
  assert.match(html,/rel="icon" type="image\/svg\+xml" href="raptor-predator-core\.svg"/);
@@ -64,9 +65,4 @@ test('la interfaz ofrece papelera reversible y navegación inferior',()=>{
  assert.match(mainCss,/button\[aria-current="page"\]/);
  assert.match(app,/V\.archiveProject/);
  assert.match(app,/V\.restoreProject/);
-});
-test('la bienvenida evita el efecto de líneas de televisión y sincroniza la barra con 1.85 segundos',()=>{
- assert.match(css,/animation:raptor-progress 1\.85s linear both/);
- assert.doesNotMatch(css,/repeating-linear-gradient\(0deg/);
- assert.match(css,/transition:opacity \.28s ease/);
 });
