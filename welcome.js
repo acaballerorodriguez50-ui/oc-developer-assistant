@@ -1,7 +1,7 @@
 const panel=document.getElementById('predatorWelcome');
 const skip=document.getElementById('welcomeSkip');
 if(panel&&skip){
- const seenKey='raptor:welcome-seen';
+ const seenKey='raptor:welcome-seen-v2';
  let seen=false;
  try{
   seen=localStorage.getItem(seenKey)==='1';
