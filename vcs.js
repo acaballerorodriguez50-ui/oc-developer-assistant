@@ -311,6 +311,8 @@ export async function updateExternalProject(projectId,files,source,operationGuar
      project.source.owner?.toLowerCase()!==source.owner.toLowerCase()||
      project.source.repo?.toLowerCase()!==source.repo.toLowerCase())
    throw Error('El proyecto existente no coincide con el repositorio de origen. No se modificó.');
+  if(!/^[a-f0-9]{40}$/i.test(project.source.commitSha||'')||! /^[a-f0-9]{40}$/i.test(project.source.treeSha||''))
+   throw Error('La procedencia GitHub guardada no es válida. No se modificó el proyecto.');
   if(project.archivedAt)throw Error('El proyecto está en la papelera. Restáuralo antes de actualizarlo; no se restauró automáticamente.');
   const snapshots=await o.snaps.byP(projectId);
   const maxN=snapshots.reduce((m,s)=>Number.isSafeInteger(s?.n)&&s.n>m?s.n:m,0);
@@ -328,7 +330,9 @@ export async function updateExternalProject(projectId,files,source,operationGuar
    typeof project.source.commitSha==='string'&&latest.source.commitSha?.toLowerCase()===project.source.commitSha.toLowerCase()&&
    typeof project.source.treeSha==='string'&&latest.source.treeSha?.toLowerCase()===project.source.treeSha.toLowerCase();
   const legacyInitial=seq===1&&!latest.source;
-  const localChanges=!(sourceMatches||legacyInitial);
+  if(latest.source&&!sourceMatches)
+   throw Error('La procedencia de la última versión no coincide con el proyecto. No se modificó la copia.');
+  const localChanges=!latest.source&&seq>1;
   if(localChanges&&!allowLocalChanges)
    throw Error('El proyecto contiene cambios locales posteriores a su última importación GitHub. No se sustituyó la versión actual.');
   if(project.source.commitSha===provenance.commitSha){
