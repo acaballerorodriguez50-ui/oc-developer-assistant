@@ -1,4 +1,4 @@
-import*as V from './vcs.js';import{importGitHubProject}from'./github-import.js';import{run}from './selftest.js';import{analyzeSnapshot,formatBytes,classifyFile}from'./analyzer.js';import{preparePatch}from'./patch.js';import{initLearningPanel}from'./learning-ui.js';import{ensureInitialLessons,saveLesson}from'./learning.js';import{redactSecrets}from'./security.js';
+import*as V from './vcs.js';import{importGitHubProject,findGitHubNameConflict}from'./github-import.js';import{run}from './selftest.js';import{analyzeSnapshot,formatBytes,classifyFile}from'./analyzer.js';import{preparePatch}from'./patch.js';import{initLearningPanel}from'./learning-ui.js';import{ensureInitialLessons,saveLesson}from'./learning.js';import{redactSecrets}from'./security.js';
 const VER='0.3.0',$=i=>document.getElementById(i),out=m=>{const safe=redactSecrets(m||'').value;$('out').textContent=safe;$('msgs').hidden=!safe;if(safe)$('msgs').scrollIntoView({block:'nearest'})};let pid=null,busy=false,seq=0,pendingPatch=null,importController=null;
 const dl=(blob,name)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name.replace(/[\\/:*?"<>|\x00-\x1f]/g,'_');a.hidden=true;document.body.append(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(a.href)},6e4)};
 const guard=f=>async(...a)=>{if(busy)return out('Espera un momento: hay otra operación en curso.');busy=true;if($('patchReject'))$('patchReject').disabled=true;try{await f(...a)}catch(e){const m=e?.message||'error inesperado';out(/El proyecto cambió mientras se preparaba la operación/.test(m)?'Otra pestaña guardó cambios mientras preparabas esta operación. No se sobrescribió nada. Revisa la versión más reciente y repite la operación.':'No se pudo completar: '+m);V.log('error',m)}finally{busy=false;if($('patchReject'))$('patchReject').disabled=false}};
@@ -140,8 +140,9 @@ $('ghOpen').onclick=guard(async()=>{
  try{
   const summaries=await V.summaries();
   if(controller.signal.aborted)throw new Error('Importación cancelada por el usuario.');
-  if(summaries.some(s=>same(s.name)===same(proposedName))){
-   out('Ya existe un proyecto con el nombre «'+proposedName+'». No se importó nada para evitar confusiones.');
+  const nameConflict=findGitHubNameConflict(summaries,proposedName,owner,repo);
+  if(nameConflict){
+   out('Ya existe otro proyecto con el nombre «'+proposedName+'». No se importó nada para evitar confusiones. El proyecto existente permanece intacto.');
    return;
   }
   showImportProgress('Conectando con GitHub','Resolviendo la referencia y fijando el commit que se va a importar.',true);
@@ -156,12 +157,21 @@ $('ghOpen').onclick=guard(async()=>{
   });
   try{
    $('ghImportPanel').open=false;await renderHome(result.project.id);await status();
-   out('✔ Proyecto importado como copia independiente: '+result.project.name+
-    '\nArchivos: '+result.remote.fileCount+' · '+formatBytes(result.remote.totalBytes)+
-    '\nCommit fijado: '+result.remote.commitSha+'\nPrimera versión creada: #1'+
-    '\nTodos los archivos fueron verificados antes de guardarse.'+
-    '\nEl repositorio original no se modificó y Raptor no ejecutó su código.'+
-    (result.trackingWarning?'\nAviso: el registro final se conciliará al volver a abrir Raptor.':''));
+   if(result.unchanged){
+    out('✔ Este proyecto ya estaba actualizado: '+result.project.name+
+     '\nCommit confirmado: '+result.remote.commitSha+
+     '\nNo se descargaron archivos ni se creó otra versión.'+
+     '\nLa copia local y el repositorio original permanecen intactos.');
+   }else{
+    const version=result.snapshot?.n||result.project.seq||1;
+    out('✔ Proyecto importado como copia independiente: '+result.project.name+
+     '\nArchivos: '+result.remote.fileCount+' · '+formatBytes(result.remote.totalBytes)+
+     '\nCommit fijado: '+result.remote.commitSha+
+     '\n'+(version===1?'Primera versión creada: #1':'Nueva versión creada: #'+version)+
+     '\nTodos los archivos fueron verificados antes de guardarse.'+
+     '\nEl repositorio original no se modificó y Raptor no ejecutó su código.'+
+     (result.trackingWarning?'\nAviso: el registro final se conciliará al volver a abrir Raptor.':''));
+   }
   }catch(uiError){
    V.log('error','importación confirmada; falló la actualización de interfaz: '+(uiError?.message||uiError));
    out('✔ Importación confirmada en el almacenamiento local. Identificador: '+result.project.id+
