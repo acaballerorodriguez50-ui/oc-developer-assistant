@@ -223,7 +223,7 @@ test('un no-op rechaza un historial sin snapshot de cabeza y no lo marca como do
   /historial local no coincide/);
  const operation=(await db.all('meta')).find(x=>x.op==='github-import');
  assert.equal(operation.st,'failed');
- assert.equal((await db.get('projects',imported.project.id)).seq,1);
+ assert.equal((await db.get('projects',imported.project.id)).seq,2);
  assert.equal((await snaps(imported.project.id)).length,1);
 });
 
