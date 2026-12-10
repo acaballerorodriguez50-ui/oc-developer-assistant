@@ -1,5 +1,5 @@
 import*as V from './vcs.js';import{importGitHubProject,findGitHubNameConflict}from'./github-import.js';import{run}from './selftest.js';import{analyzeSnapshot,formatBytes,classifyFile}from'./analyzer.js';import{preparePatch}from'./patch.js';import{initLearningPanel}from'./learning-ui.js';import{ensureInitialLessons,saveLesson}from'./learning.js';import{redactSecrets}from'./security.js';
-const VER='0.3.0',$=i=>document.getElementById(i),out=m=>{const safe=redactSecrets(m||'').value;$('out').textContent=safe;$('msgs').hidden=!safe;if(safe)$('msgs').scrollIntoView({block:'nearest'})};let pid=null,busy=false,seq=0,pendingPatch=null,importController=null;
+const VER='0.3.0',$=i=>document.getElementById(i);let lastDiagnostic='';const out=(m,diagnostic=false)=>{const safe=redactSecrets(m||'').value;$('out').textContent=safe;$('msgs').hidden=!safe;$('copyDiagnostic').hidden=!diagnostic;if(diagnostic)lastDiagnostic=safe;if(safe)$('msgs').scrollIntoView({block:'nearest'})};let pid=null,busy=false,seq=0,pendingPatch=null,importController=null;
 const dl=(blob,name)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name.replace(/[\\/:*?"<>|\x00-\x1f]/g,'_');a.hidden=true;document.body.append(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(a.href)},6e4)};
 const guard=f=>async(...a)=>{if(busy)return out('Espera un momento: hay otra operación en curso.');busy=true;if($('patchReject'))$('patchReject').disabled=true;try{await f(...a)}catch(e){const m=e?.message||'error inesperado';out(/El proyecto cambió mientras se preparaba la operación/.test(m)?'Otra pestaña guardó cambios mientras preparabas esta operación. No se sobrescribió nada. Revisa la versión más reciente y repite la operación.':'No se pudo completar: '+m);V.log('error',m)}finally{busy=false;if($('patchReject'))$('patchReject').disabled=false}};
 addEventListener('raptor-db-versionchange',()=>{const box=$('up');box.className='warn';box.replaceChildren(D('strong','','Raptor se ha actualizado en otra pestaña. Recarga esta pestaña para continuar.'),document.createTextNode(' '));const b=D('button','sm','Recargar ahora');b.onclick=requestTabReload;box.append(b)});
@@ -46,10 +46,10 @@ const KIND={dev:'normal',stable:'estable',restore:'punto de restauración'};
 const same=n=>n.normalize('NFC').toLowerCase();
 const VIEW_KEY='raptor:last-view',LAST_PROJECT_KEY='raptor:last-project';
 function persistView(view,id=null){
- try{localStorage.setItem(VIEW_KEY,JSON.stringify(view==='work'&&id?{v:'work',id}:{v:'home'}));if(view==='work'&&id)localStorage.setItem(LAST_PROJECT_KEY,id)}catch{}
+ try{localStorage.setItem(VIEW_KEY,JSON.stringify(view==='work'&&id?{v:'work',id}:{v:view==='tools'?'tools':'home'}));if(view==='work'&&id)localStorage.setItem(LAST_PROJECT_KEY,id)}catch{}
 }
-// ---- Navegación: «Mis proyectos» ⇄ «Trabajo del proyecto». pid = proyecto abierto (null en «Mis proyectos») ----
-const show=v=>{$('home').hidden=v!=='home';$('work').hidden=v!=='work';for(const [id,active] of [['navProjects',v==='home'],['navWork',v==='work']]){const b=$(id);if(b)b.setAttribute('aria-current',active?'page':'false')}scrollTo(0,0)};
+// Navegación principal: Proyectos → Herramientas → Trabajo.
+const show=v=>{$('home').hidden=v!=='home';$('toolsScreen').hidden=v!=='tools';$('work').hidden=v!=='work';for(const [id,active] of [['navProjects',v==='home'],['navTools',v==='tools'],['navWork',v==='work']]){const b=$(id);if(b)b.setAttribute('aria-current',active?'page':'false')}scrollTo(0,0)};
 const refresh=()=>pid?renderWork():renderHome();
 async function renderHome(newId){
  const my=++seq,ss=await V.summaries(),items=[];if(my!==seq)return;
@@ -118,11 +118,11 @@ $('navWork').onclick=safe(async()=>{
 });
 $('navTools').onclick=safe(async()=>{
  if(busy)return out('Espera un momento: hay una operación en curso.');
- if(pid)await goHome();
- $('tools').open=true;$('tools').scrollIntoView({behavior:'smooth',block:'start'});
+ persistView('tools');history.pushState({v:'tools'},'');show('tools');
 });
 async function restoreLastView(){
  let saved=null;try{saved=JSON.parse(localStorage.getItem(VIEW_KEY)||'null')}catch{}
+ if(saved?.v==='tools'){pid=null;persistView('tools');history.replaceState({v:'tools'},'');show('tools');return}
  if(saved?.v==='work'&&typeof saved.id==='string'&&(await V.summaries()).some(item=>item.id===saved.id)){
   pid=saved.id;persistView('work',pid);history.replaceState({v:'work',id:pid},'');show('work');await renderWork();return;
  }
@@ -321,7 +321,8 @@ $('cmp').onclick=guard(async()=>{const ids=[...document.querySelectorAll('#ls in
  const fa=await V.read(a.id),fb=await V.read(b.id),D=new TextDecoder();for(const p of d.modified){let x;try{x=V.lineDiff(D.decode(fa[p]),D.decode(fb[p]))}catch{}t+=`\n== ${p} ==\n`+(x?x.slice(0,200).join('\n'):'(binario o muy grande: sin diff de líneas)')}out(t)});
 $('tt').onclick=guard(async()=>{out('Ejecutando…');const r=await run({ver:VER}),c=k=>r.rows.filter(x=>x[1]===k).length,ic={ok:'✔',fail:'✘',warn:'⚠',skip:'○'};
  out(`Raptor Engine v${VER} · ${new Date().toISOString()}\n${navigator.userAgent}\nSW: ${navigator.serviceWorker?.controller?'activo':'no activo'} · Instalada: ${matchMedia('(display-mode: standalone)').matches?'sí':'no'}\n`+r.rows.map(([a,o,d])=>`${ic[o]} ${a}${d?' — '+d:''}`).join('\n')+
-  `\nResumen: ${c('ok')} superadas · ${c('fail')} FALLIDAS · ${c('warn')} avisos · ${c('skip')} NO comprobadas (de ${r.rows.length})\n(✔ superada · ✘ fallida · ⚠ aviso · ○ no comprobada)\n${r.marker?'\n'+r.marker+'\n':''}\nNO comprobado por este autodiagnóstico:\n- `+r.notChecked.join('\n- '));await refresh()});
+  `\nResumen: ${c('ok')} superadas · ${c('fail')} FALLIDAS · ${c('warn')} avisos · ${c('skip')} NO comprobadas (de ${r.rows.length})\n(✔ superada · ✘ fallida · ⚠ aviso · ○ no comprobada)\n${r.marker?'\n'+r.marker+'\n':''}\nNO comprobado por este autodiagnóstico:\n- `+r.notChecked.join('\n- '),true);await refresh()});
+$('copyDiagnostic').onclick=safe(async()=>{if(!lastDiagnostic)return;await navigator.clipboard.writeText(lastDiagnostic);$('copyDiagnostic').textContent='Autodiagnóstico copiado';});
 $('cp').onclick=guard(async()=>{await navigator.clipboard.writeText($('out').textContent);out($('out').textContent+'\n\n(Copiado: pégalo en el chat)')});
 $('lg').onclick=guard(async()=>out((await V.logs(40)).map(x=>`${new Date(x.t).toLocaleTimeString()} ${x.lv} ${x.m}`).join('\n')||'El registro está vacío'));
 if('serviceWorker'in navigator){
