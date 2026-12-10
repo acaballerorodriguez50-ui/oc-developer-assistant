@@ -132,7 +132,9 @@ $('back').onclick=safe(()=>{if(history.state&&history.state.v==='work')history.b
 addEventListener('popstate',e=>safe(async()=>{
  const state=e.state;
  if(busy){history.pushState({v:'work',id:pid},'');return out('Espera un momento: hay otra operación en curso.')}
- if(state&&state.v==='work'&&state.id)await openProject(state.id,true);else await goHome();
+ if(state&&state.v==='work'&&state.id)await openProject(state.id,true);
+ else if(state&&state.v==='tools'){persistView('tools');show('tools')}
+ else await goHome();
 })());
 history.replaceState({v:'home'},'');
 async function renderWork(){const my=++seq,id=pid;$('fileBrowser').hidden=true;$('fileList').replaceChildren();$('fileContent').textContent='Selecciona un archivo para consultarlo.';$('analysis').hidden=true;$('analysisOut').textContent='';const ss=(await V.summaries()).find(x=>x.id===id);if(my!==seq||pid!==id)return;
@@ -323,7 +325,6 @@ $('tt').onclick=guard(async()=>{out('Ejecutando…');const r=await run({ver:VER}
  out(`Raptor Engine v${VER} · ${new Date().toISOString()}\n${navigator.userAgent}\nSW: ${navigator.serviceWorker?.controller?'activo':'no activo'} · Instalada: ${matchMedia('(display-mode: standalone)').matches?'sí':'no'}\n`+r.rows.map(([a,o,d])=>`${ic[o]} ${a}${d?' — '+d:''}`).join('\n')+
   `\nResumen: ${c('ok')} superadas · ${c('fail')} FALLIDAS · ${c('warn')} avisos · ${c('skip')} NO comprobadas (de ${r.rows.length})\n(✔ superada · ✘ fallida · ⚠ aviso · ○ no comprobada)\n${r.marker?'\n'+r.marker+'\n':''}\nNO comprobado por este autodiagnóstico:\n- `+r.notChecked.join('\n- '),true);await refresh()});
 $('copyDiagnostic').onclick=safe(async()=>{if(!lastDiagnostic)return;await navigator.clipboard.writeText(lastDiagnostic);$('copyDiagnostic').textContent='Autodiagnóstico copiado';});
-$('cp').onclick=guard(async()=>{await navigator.clipboard.writeText($('out').textContent);out($('out').textContent+'\n\n(Copiado: pégalo en el chat)')});
 $('lg').onclick=guard(async()=>out((await V.logs(40)).map(x=>`${new Date(x.t).toLocaleTimeString()} ${x.lv} ${x.m}`).join('\n')||'El registro está vacío'));
 if('serviceWorker'in navigator){
  let hasController=Boolean(navigator.serviceWorker.controller);
