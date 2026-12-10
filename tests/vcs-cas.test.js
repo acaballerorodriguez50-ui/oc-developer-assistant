@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { beforeEach, afterEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as db from '../db.js';
-import { newProject, commit, snaps, read, makeBackup, importZip } from '../vcs.js';
+import { newProject, commit, snaps, read, makeBackup, importZip, archiveProject, restoreProject, summaries } from '../vcs.js';
 
 let project;
 let initial;
@@ -107,4 +107,24 @@ test('importZip rechaza una cabeza obsoleta y conserva la versión concurrente',
     new TextDecoder().decode(current['a.txt']),
     'newer concurrent state'
   );
+});
+
+test('archivar un proyecto lo oculta de la lista activa sin borrar sus versiones y permite restaurarlo', async () => {
+  const before = await snaps(project.id);
+  await archiveProject(project.id);
+
+  assert.equal((await summaries()).some(item => item.id === project.id), false);
+  const archived = await summaries(true);
+  assert.equal(archived.find(item => item.id === project.id)?.archived, true);
+  assert.equal((await snaps(project.id)).length, before.length);
+
+  await restoreProject(project.id);
+  assert.equal((await summaries()).some(item => item.id === project.id), true);
+  assert.equal((await snaps(project.id)).length, before.length);
+});
+
+test('archivar o restaurar un proyecto inexistente no modifica otros proyectos', async () => {
+  await assert.rejects(archiveProject('missing-project'), /no existe/);
+  await assert.rejects(restoreProject('missing-project'), /no existe/);
+  assert.equal((await summaries()).some(item => item.id === project.id), true);
 });
