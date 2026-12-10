@@ -336,16 +336,16 @@ test('la prueba de coherencia detecta una regresión que elimina length>0 en sw.
 // Estas comprobaciones son estáticas: no sustituyen la instalación real en Chrome.
 const indexSource = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const deploySource = await readFile(new URL('../.github/workflows/deploy-pages.yml', import.meta.url), 'utf8');
-const cacheFilesMatch = swSource.match(/,F=(\\[[^\\]]+\\])/);
+const cacheFilesMatch = swSource.match(/,F=(\[[^\]]+\])/);
 assert.ok(cacheFilesMatch, 'no se pudo leer la lista de recursos del Service Worker');
 const cachedFiles = JSON.parse(cacheFilesMatch[1].replace(/'/g, '"'));
 
 function staticImports(source) {
   const found = [];
-  const pattern = /\\b(?:import|export)\\s+(?:[^'"]*?\\s+from\\s+)?['"]([^'"]+)['"]/g;
+  const pattern = /\b(?:import|export)\s+(?:[^'"]*?\s+from\s+)?['"]([^'"]+)['"]/g;
   for (const match of source.matchAll(pattern)) {
     const specifier = match[1];
-    if (specifier.startsWith('.') && /\\.(?:js|mjs|cjs)$/.test(specifier)) found.push(specifier);
+    if (specifier.startsWith('.') && /\.(?:js|mjs|cjs)$/.test(specifier)) found.push(specifier);
   }
   return found;
 }
@@ -353,7 +353,7 @@ function staticImports(source) {
 async function reachableModules() {
   const pending = [];
   const visited = new Set();
-  for (const match of indexSource.matchAll(/<script\\b[^>]*type=["']module["'][^>]*src=["']([^"']+)["']/gi)) {
+  for (const match of indexSource.matchAll(/<script\b[^>]*type=["']module["'][^>]*src=["']([^"']+)["']/gi)) {
     pending.push(new URL(match[1], new URL('../index.html', import.meta.url)));
   }
   while (pending.length) {
@@ -370,7 +370,7 @@ async function reachableModules() {
 test('todos los módulos JavaScript estáticos alcanzables desde index.html están en la caché offline', async () => {
   const reachable = await reachableModules();
   for (const file of reachable) {
-    assert.ok(cachedFiles.includes(file), `${file} se importa desde la aplicación pero falta en la caché del Service Worker`);
+    assert.ok(cachedFiles.includes(file), \`\${file} se importa desde la aplicación pero falta en la caché del Service Worker\`);
   }
 });
 
@@ -379,18 +379,18 @@ test('todos los recursos declarados en la caché del Service Worker existen en e
     if (file === './') continue;
     await assert.doesNotReject(
       readFile(new URL('../' + (file.startsWith('./') ? file.slice(2) : file), import.meta.url)),
-      `falta el recurso declarado en la caché: ${file}`
+      \`falta el recurso declarado en la caché: \${file}\`
     );
   }
 });
 
 test('todos los recursos de la caché offline se incluyen en la copia de GitHub Pages', () => {
-  const copyLine = deploySource.split('\\n').find(line => /^\\s*cp\\s/.test(line));
+  const copyLine = deploySource.split('\n').find(line => /^\s*cp\s/.test(line));
   assert.ok(copyLine, 'no se encontró el comando cp que prepara GitHub Pages');
-  const copied = new Set(copyLine.trim().split(/\\s+/).slice(1, -1));
+  const copied = new Set(copyLine.trim().split(/\s+/).slice(1, -1));
   for (const file of cachedFiles) {
     if (file === './') continue;
-    assert.ok(copied.has(file.replace(/^\\.\\//, '')), `${file} está en la caché pero no se copia a GitHub Pages`);
+    assert.ok(copied.has(file.replace(/^\.\//, '')), \`\${file} está en la caché pero no se copia a GitHub Pages\`);
   }
 });
 
@@ -399,6 +399,6 @@ test('los cambios de github-import.js activan el workflow de GitHub Pages', () =
 });
 
 test('la copia de GitHub Pages incluye github-import.js', () => {
-  const copyLine = deploySource.split('\\n').find(line => /^\\s*cp\\s/.test(line));
-  assert.ok(copyLine && copyLine.trim().split(/\\s+/).includes('github-import.js'));
+  const copyLine = deploySource.split('\n').find(line => /^\s*cp\s/.test(line));
+  assert.ok(copyLine && copyLine.trim().split(/\s+/).includes('github-import.js'));
 });
