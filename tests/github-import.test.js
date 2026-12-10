@@ -217,14 +217,14 @@ test('una referencia ya importada con el mismo commit no descarga blobs ni crea 
 test('un no-op rechaza un historial sin snapshot de cabeza y no lo marca como done',async()=>{
  const first=makeFetch([{path:'README.md',content:'hello'}]);
  const imported=await importGitHubProject({owner,repo,ref:'main',fetchImpl:first.fetchImpl});
- await db.tx(['snaps'],o=>o.snaps.delete(imported.project.id+':1'));
+ await db.tx(['projects'],async o=>{const project=await o.projects.get(imported.project.id);project.seq=2;await o.projects.put(project)});
  const repeat=makeFetch([{path:'README.md',content:'hello'}]);
  await assert.rejects(importGitHubProject({owner,repo,ref:'main',fetchImpl:repeat.fetchImpl}),
   /historial local no coincide/);
  const operation=(await db.all('meta')).find(x=>x.op==='github-import');
  assert.equal(operation.st,'failed');
  assert.equal((await db.get('projects',imported.project.id)).seq,1);
- assert.equal((await snaps(imported.project.id)).length,0);
+ assert.equal((await snaps(imported.project.id)).length,1);
 });
 
 test('una rama avanzada actualiza el mismo proyecto con snapshot inmutable y procedencia por versión',async()=>{
