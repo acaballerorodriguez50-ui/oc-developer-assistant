@@ -34,8 +34,8 @@ test('la caché incluye los recursos visuales y la nueva bienvenida',()=>{
 
 
 test('la bienvenida elimina las líneas de televisión y conserva el fondo Predator',()=>{
- assert.doesNotMatch(css,/repeating-linear-gradient\\(0deg/);
- assert.match(css,/radial-gradient\\(ellipse at 18% 48%/);
+ assert.ok(!css.includes('repeating-linear-gradient(0deg'));
+ assert.ok(css.includes('radial-gradient(ellipse at 18% 48%'));
 });
 test('el botón de copiar autodiagnóstico acompaña al informe y copia el texto completo',()=>{
  assert.ok(html.includes('id="copyDiagnostic" type="button" hidden>Copiar autodiagnóstico'));
@@ -46,14 +46,14 @@ test('el botón de copiar autodiagnóstico acompaña al informe y copia el texto
  assert.ok(!html.includes('id="cp"'));
 });
 test('la papelera permite apartar y restaurar proyectos sin destruir su historial',()=>{
- assert.match(html,/id="trashPanel"/);assert.match(html,/id="trashCards"/);
- assert.match(app,/V\\.archiveProject/);assert.match(app,/V\\.restoreProject/);
- assert.match(mainCss,/button\\.danger/);
+ assert.ok(html.includes('id="trashPanel"'));assert.ok(html.includes('id="trashCards"'));
+ assert.ok(app.includes('V.archiveProject'));assert.ok(app.includes('V.restoreProject'));
+ assert.ok(mainCss.includes('button.danger'));
 });
 test('la navegación inferior separa Proyectos, Herramientas y Trabajo',()=>{
  const nav=html.slice(html.indexOf('<nav id="bottomNav"'),html.indexOf('</nav>'));
  assert.ok(nav.indexOf('navProjects')<nav.indexOf('navTools'));assert.ok(nav.indexOf('navTools')<nav.indexOf('navWork'));
  assert.ok(html.includes('<main id="toolsScreen" hidden>'));
- assert.match(mainCss,/#bottomNav\\s*\\{/);
+ assert.ok(mainCss.includes('#bottomNav{'));
  assert.ok(app.includes("show('tools')"));assert.ok(app.includes("persistView('tools')"));
 });
