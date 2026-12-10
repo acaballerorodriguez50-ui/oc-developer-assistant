@@ -342,14 +342,31 @@ const cachedFiles = JSON.parse(cacheFilesMatch[1].replace(/'/g, '"'));
 
 function staticImports(source) {
   const found = [];
-  const pattern = /\b(?:import|export)\s+(?:[^'"]*?\s+from\s+)?['"]([^'"]+)['"]/g;
+  // Acepta imports/reexports compactados y las importaciones laterales.
+  // No confunde import() dinámico con una importación estática.
+  const pattern = /\b(?:import|export)\s*(?:[^'";]*?\bfrom\s*)?(['"])([^'"]+)\1/g;
   for (const match of source.matchAll(pattern)) {
-    const specifier = match[1];
+    const specifier = match[2];
     if (specifier.startsWith('.') && /\.(?:js|mjs|cjs)$/.test(specifier)) found.push(specifier);
   }
   return found;
 }
 
+test('el detector reconoce imports compactados y reexportaciones sin confundir import() dinámico', () => {
+  const source = [
+    "import*as V from'./vcs.js';",
+    "import{importGitHubProject,findGitHubNameConflict}from'./github-import.js';",
+    "export{shared}from'./shared.js';",
+    "import'./side-effect.js';",
+    "const lazy=import('./lazy.js');"
+  ].join('');
+  assert.deepEqual(staticImports(source), [
+    './vcs.js',
+    './github-import.js',
+    './shared.js',
+    './side-effect.js'
+  ]);
+});
 async function reachableModules() {
   const pending = [];
   const visited = new Set();
