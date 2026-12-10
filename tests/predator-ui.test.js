@@ -22,7 +22,7 @@ test('la bienvenida se puede omitir, respeta movimiento reducido y solo se muest
  assert.match(welcome,/addEventListener\('click',close/);
  assert.match(welcome,/prefers-reduced-motion: reduce/);
  assert.match(welcome,/reduced\?1200:3200/);
- assert.match(welcome,/raptor:welcome-seen/);
+ assert.match(welcome,/raptor:welcome-seen-v2/);
  assert.match(welcome,/localStorage\.getItem/);
  assert.match(welcome,/panel\.hidden=true/);
 });
