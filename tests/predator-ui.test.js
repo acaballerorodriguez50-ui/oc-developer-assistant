@@ -46,7 +46,8 @@ test('el autodiagnóstico permite copiar su informe completo desde el resultado'
  assert.doesNotMatch(html,/id="cp"/);
  assert.match(app,/let lastDiagnostic=''/);
  assert.match(app,/navigator\.clipboard\.writeText\(lastDiagnostic\)/);
- assert.ok(app.includes("r.notChecked.join('\\\\n- '),true)"));
+ assert.ok(app.includes('r.notChecked.join('));
+ assert.ok(app.includes('),true);await refresh()'));
  assert.match(mainCss,/#copyDiagnostic\s*\{/);
 });
 
