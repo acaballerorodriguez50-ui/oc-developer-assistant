@@ -18,7 +18,7 @@ test('la bienvenida se puede omitir, respeta movimiento reducido y se cierra sol
  assert.match(html,/id="welcomeSkip"/);
  assert.match(welcome,/addEventListener\('click',close/);
  assert.match(welcome,/prefers-reduced-motion: reduce/);
- assert.match(welcome,/reduced\?900:4300/);
+ assert.match(welcome,/reduced\?300:1850/);\n assert.match(welcome,/raptor:welcome-seen/);\n assert.match(welcome,/localStorage\.getItem/);\n assert.match(welcome,/panel\.hidden=true/);
 });
 test('favicon y manifiesto usan el mismo emblema Raptor',()=>{
  assert.match(html,/rel="icon" type="image\/svg\+xml" href="raptor-predator-core\.svg"/);
@@ -28,4 +28,18 @@ test('favicon y manifiesto usan el mismo emblema Raptor',()=>{
 test('la caché incluye los recursos visuales y la nueva bienvenida',()=>{
  assert.match(sw,/C=PFX\+VER\+'-r\d+'/);
  for(const file of ['welcome.js','raptor-predator-core.svg','raptor-maskable.svg','raptor-predator-core-192.png','raptor-predator-core-512.png','raptor-predator-core.css'])assert.ok(sw.includes("'"+file+"'"),file);
+});
+
+test('la interfaz ofrece papelera reversible y navegación inferior',()=>{
+ assert.match(html,/id="trashPanel"/);
+ assert.match(html,/id="trashCards"/);
+ assert.match(html,/id="bottomNav"/);
+ for(const id of ['navProjects','navWork','navTools'])assert.ok(html.includes('id="'+id+'"'),id);
+ assert.match(css,/#bottomNav\\s*\\{/);
+ assert.match(css,/button\\[aria-current="page"\\]/);
+});
+test('la bienvenida evita el efecto de líneas de televisión y sincroniza la barra con 1.85 segundos',()=>{
+ assert.match(css,/animation:raptor-progress 1\\.85s linear both/);
+ assert.doesNotMatch(css,/repeating-linear-gradient\\(0deg/);
+ assert.match(css,/transition:opacity \\.28s ease/);
 });
