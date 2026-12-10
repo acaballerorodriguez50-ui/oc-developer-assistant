@@ -20,12 +20,12 @@ if(panel&&skip){
    document.body.classList.remove('welcome-active');
    panel.classList.add('is-closing');
    const finish=()=>{panel.hidden=true;panel.removeEventListener('transitionend',onEnd)};
-   const onEnd=e=>{if(e.target===panel)finish()};
+   const onEnd=e=>{if(e.target===panel&&e.propertyName==='opacity')finish()};
    panel.addEventListener('transitionend',onEnd);
-   timer=window.setTimeout(finish,620);
+   timer=window.setTimeout(finish,760);
   };
   skip.addEventListener('click',close,{once:true});
   const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  timer=window.setTimeout(close,reduced?1200:3000);
+  timer=window.setTimeout(close,reduced?1200:3100);
  }
 }
