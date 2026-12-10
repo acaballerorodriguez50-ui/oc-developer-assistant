@@ -26,6 +26,6 @@ if(panel&&skip){
   };
   skip.addEventListener('click',close,{once:true});
   const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  timer=window.setTimeout(close,reduced?1200:3200);
+  timer=window.setTimeout(close,reduced?1200:3000);
  }
 }
