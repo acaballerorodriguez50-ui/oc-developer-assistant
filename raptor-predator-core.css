@@ -17,7 +17,7 @@ body.welcome-active{overflow:hidden}
 .welcome-skip{position:absolute;top:max(16px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));z-index:2;min-height:42px;padding:7px 15px;margin:0;border:1px solid #526168;border-radius:9px;background:#1c252bdc;color:var(--raptor-text);font-size:13px;font-weight:650}
 .welcome-skip:focus-visible{outline:3px solid var(--raptor-cyan);outline-offset:3px}
 .welcome-progress{position:absolute;left:0;right:0;bottom:0;height:3px;background:#ffffff12}
-.welcome-progress span{display:block;width:100%;height:100%;transform-origin:left;background:linear-gradient(90deg,var(--raptor-red),var(--raptor-cyan));animation:raptor-progress 3.2s linear both}
+.welcome-progress span{display:block;width:100%;height:100%;transform-origin:left;background:linear-gradient(90deg,var(--raptor-red),var(--raptor-cyan));animation:raptor-progress 3s linear both}
 @keyframes raptor-emblem-arrive{0%{opacity:0;transform:scale(.72) rotate(-9deg);filter:drop-shadow(0 0 0 transparent)}70%{opacity:1;transform:scale(1.04) rotate(1deg)}100%{opacity:1;transform:scale(1) rotate(0);filter:drop-shadow(0 0 16px #cf535d55)}}
 @keyframes raptor-copy-arrive{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:translateX(0)}}
 @keyframes raptor-progress{from{transform:scaleX(0)}to{transform:scaleX(1)}}
