@@ -329,7 +329,6 @@ export async function updateExternalProject(projectId,files,source,operationGuar
    latest.source.repo?.toLowerCase()===project.source.repo?.toLowerCase()&&
    typeof project.source.commitSha==='string'&&latest.source.commitSha?.toLowerCase()===project.source.commitSha.toLowerCase()&&
    typeof project.source.treeSha==='string'&&latest.source.treeSha?.toLowerCase()===project.source.treeSha.toLowerCase();
-  const legacyInitial=seq===1&&!latest.source;
   if(latest.source&&!sourceMatches)
    throw Error('La procedencia de la última versión no coincide con el proyecto. No se modificó la copia.');
   const localChanges=!latest.source&&seq>1;
