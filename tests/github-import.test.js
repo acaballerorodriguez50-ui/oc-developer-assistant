@@ -3,7 +3,7 @@ import {beforeEach,afterEach,test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import * as db from '../db.js';
-import {fetchGitHubProject,importGitHubProject,GITHUB_IMPORT_LIMITS} from '../github-import.js';
+import {fetchGitHubProject,importGitHubProject,findGitHubNameConflict,GITHUB_IMPORT_LIMITS} from '../github-import.js';
 import {snaps,read} from '../vcs.js';
 
 const owner='sample-owner',repo='sample-project',commitSha='1'.repeat(40),treeSha='2'.repeat(40);
@@ -183,6 +183,23 @@ test('cancelar una importación durante la descarga no crea proyecto ni versión
  const records=(await db.all('meta')).filter(x=>x.op==='github-import');
  assert.equal(records.length,1);assert.equal(records[0].st,'interrupted');
  assert.equal((await db.all('projects')).length,0);assert.equal((await db.all('snaps')).length,0);
+});
+
+test('la comprobación de nombre permite el mismo repositorio GitHub para consultar si el commit cambió',()=>{
+ const summaries=[{name:'octocat/Hello-World',source:{type:'github',owner:'octocat',repo:'Hello-World',commitSha:'7fd1'}}];
+ assert.equal(findGitHubNameConflict(summaries,'octocat/Hello-World','octocat','Hello-World'),null);
+});
+
+test('la comprobación de nombre bloquea otro repositorio o un proyecto sin procedencia GitHub',()=>{
+ const github=[{name:'octocat/Hello-World',source:{type:'github',owner:'someone-else',repo:'Hello-World'}}];
+ const local=[{name:'octocat/Hello-World',source:null}];
+ assert.equal(findGitHubNameConflict(github,'octocat/Hello-World','octocat','Hello-World'),github[0]);
+ assert.equal(findGitHubNameConflict(local,'octocat/Hello-World','octocat','Hello-World'),local[0]);
+});
+
+test('la identidad del repositorio no depende de mayúsculas ni de normalización Unicode del nombre',()=>{
+ const summaries=[{name:'OCTOCAT/hello-world',source:{type:'github',owner:'OCTOCAT',repo:'HELLO-WORLD'}}];
+ assert.equal(findGitHubNameConflict(summaries,'octocat/Hello-World','octocat','hello-world'),null);
 });
 
 test('una referencia ya importada con el mismo commit no descarga blobs ni crea otra versión',async()=>{
