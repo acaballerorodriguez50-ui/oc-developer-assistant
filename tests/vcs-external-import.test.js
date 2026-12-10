@@ -74,7 +74,7 @@ test('una actualización exige autorización si ya existen cambios locales y con
   {...source,fileCount:1,totalBytes:2,idempotencyKey:first.idempotencyKey},first.projectId,first);
  const local=await commit(initial.project.id,{'README.md':new TextEncoder().encode('local')},'cambio local','dev',initial.snapshot.id);
  const next=await beginGitHubImport({owner:source.owner,repo:source.repo,requestedRef:source.requestedRef});
- const nextSource={...source,fileCount:1,totalBytes:2,commitSha:'3'.repeat(40),treeSha:'4'.repeat(40),idempotencyKey:next.idempotencyKey};
+ const nextSource={...source,fileCount:1,totalBytes:6,commitSha:'3'.repeat(40),treeSha:'4'.repeat(40),idempotencyKey:next.idempotencyKey};
  await assert.rejects(updateExternalProject(initial.project.id,{'README.md':new TextEncoder().encode('remote')},nextSource,next),/cambios locales/);
  assert.equal((await db.get('projects',initial.project.id)).seq,2);
  assert.equal((await db.get('meta',next.k)).st,'start');
