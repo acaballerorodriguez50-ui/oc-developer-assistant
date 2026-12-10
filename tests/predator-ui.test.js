@@ -65,7 +65,7 @@ test('la interfaz ofrece papelera reversible y navegación inferior',()=>{
  assert.match(app,/V\.archiveProject/);
  assert.match(app,/V\.restoreProject/);
 });
-test('la bienvenida evita el efecto de líneas de televisión y sincroniza la barra con 1.85 segundos',()=>{
+test('la bienvenida evita el efecto de líneas de televisión y mantiene una duración cómoda',()=>{
  assert.match(css,/animation:raptor-progress 3\.2s linear both/);
  assert.doesNotMatch(css,/repeating-linear-gradient\(0deg/);
  assert.match(css,/transition:opacity \.55s ease/);
