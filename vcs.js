@@ -67,13 +67,17 @@ const GITHUB_IMPORT_LEASE_MS=300000;
 const githubImportKey=({owner,repo,requestedRef})=>'github-import:'+encodeURIComponent(String(owner).toLowerCase()+'/'+String(repo).toLowerCase()+'@'+String(requestedRef));
 export async function beginGitHubImport({owner,repo,requestedRef}){
  const now=Date.now(),k=githubImportKey({owner,repo,requestedRef}),idempotencyKey=k.slice('github-import:'.length);
- return db.tx(['meta'],async o=>{
+ return db.tx(['meta','projects'],async o=>{
   const current=await o.meta.get(k);
-  if(current?.st==='done')return{...current,alreadyDone:true};
   if(current?.st==='start'&&now-(current.heartbeatAt||current.t||0)<GITHUB_IMPORT_LEASE_MS)
    throw Error('Ya existe una importación de este repositorio y referencia en curso. Espera a que termine antes de reintentar.');
   const projectId=current?.projectId||crypto.randomUUID(),attemptId=crypto.randomUUID();
-  const record={...(current||{}),k,op:'github-import',st:'start',t:now,heartbeatAt:now,boot:BOOT,idempotencyKey,projectId,attemptId,owner,repo,requestedRef};
+  const existing=await o.projects.get(projectId);
+  if(existing&&existing.source?.type!=='github')throw Error('El identificador reservado pertenece a un proyecto que no procede de GitHub.');
+  if(existing&&(existing.source.owner?.toLowerCase()!==String(owner).toLowerCase()||existing.source.repo?.toLowerCase()!==String(repo).toLowerCase()))
+   throw Error('El proyecto reservado pertenece a otro repositorio. No se modificó.');
+  const baseHeadId=existing?projectId+':'+(Number.isSafeInteger(existing.seq)?existing.seq:0):null;
+  const record={...(current||{}),k,op:'github-import',st:'start',t:now,heartbeatAt:now,boot:BOOT,idempotencyKey,projectId,attemptId,owner,repo,requestedRef,baseHeadId};
   await o.meta.put(record);return record;
  });
 }
@@ -135,7 +139,8 @@ export async function recover(){
     (!project?.source?.idempotencyKey&&legacyKey);
    const imported=project?.source?.type==='github'&&project.source.owner===x.owner&&project.source.repo===x.repo&&
     operationMatches&&(!x.commitSha||project.source.commitSha===x.commitSha)&&
-    (!x.treeSha||project.source.treeSha===x.treeSha)&&versions.some(s=>s.n===1&&s.pid===x.projectId);
+    (!x.treeSha||project.source.treeSha===x.treeSha)&&versions.some(s=>s.pid===x.projectId&&
+     (s.source?.commitSha===project.source.commitSha||(s.n===1&&!s.source)));
    const state=await db.tx(['meta'],async o=>{
     const current=await o.meta.get(x.k);
     if(!current||current.st!=='start'||current.boot===BOOT||current.attemptId!==x.attemptId||
@@ -248,7 +253,7 @@ export async function importExternalProject(name,files,source,projectId=null,ope
  const project={id,name,created:now,seq:1,source:provenance};
  const snapshot={id:id+':1',pid:id,n:1,parent:0,ts:now,
   msg:'Importado desde GitHub '+source.owner+'/'+source.repo+' @ '+source.commitSha.slice(0,12),
-  kind:'dev',tree,th:treeHash};
+  kind:'dev',tree,th:treeHash,source:provenance};
  const stores=['blobs','projects','snaps'];if(operationGuard)stores.push('meta');
  await db.tx(stores,async o=>{
   let operationRecord=null;
@@ -271,6 +276,85 @@ export async function importExternalProject(name,files,source,projectId=null,ope
  await log('info','proyecto externo importado: '+source.owner+'/'+source.repo+' @ '+source.commitSha.slice(0,12));
  return{project,snapshot};
 }
+
+/**
+ * Actualiza una copia GitHub existente. La instantánea, blobs, procedencia,
+ * contador y estado final del intento se confirman en una sola transacción.
+ * Los snapshots anteriores conservan su árbol y su procedencia originales.
+ */
+export async function updateExternalProject(projectId,files,source,operationGuard){
+ if(typeof projectId!=='string'||!projectId||!operationGuard)throw Error('Falta la identidad del proyecto o la protección del intento.');
+ if(!source||source.type!=='github'||typeof source.owner!=='string'||!/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38}[A-Za-z0-9])?$/.test(source.owner)||
+    typeof source.repo!=='string'||!/^[A-Za-z0-9_.-]{1,100}$/.test(source.repo)||
+    typeof source.requestedRef!=='string'||!source.requestedRef.trim()||source.requestedRef.length>255||
+    !/^[a-f0-9]{40}$/i.test(source.commitSha||'')||!/^[a-f0-9]{40}$/i.test(source.treeSha||''))
+  throw Error('La procedencia GitHub no es válida o no está fijada a un commit.');
+ const names=Object.keys(files||{});if(!names.length)throw Error('El proyecto externo no contiene archivos.');
+ if(names.length>LIM.files)throw Error('Demasiados archivos para actualizar.');
+ for(const path of names)checkPath(path);checkCollisions(names);
+ const tree=nul(),bl=nul();let total=0;
+ for(const path of names){
+  const bytes=files[path];if(!(bytes instanceof Uint8Array))throw Error('Contenido no válido: '+path);
+  if(bytes.length>LIM.one||(total+=bytes.length)>LIM.total)throw Error('El proyecto supera los límites de almacenamiento.');
+  const hash=await sha(bytes);tree[path]=hash;bl[hash]=bytes;
+ }
+ if(Number.isSafeInteger(source.fileCount)&&source.fileCount!==names.length)throw Error('El número de archivos no coincide con el inventario remoto.');
+ if(Number.isSafeInteger(source.totalBytes)&&source.totalBytes!==total)throw Error('El tamaño total no coincide con el inventario remoto.');
+ const treeHash=await th(tree),now=Date.now();
+ const provenance={type:'github',owner:source.owner,repo:source.repo,requestedRef:source.requestedRef,
+  commitSha:source.commitSha.toLowerCase(),treeSha:source.treeSha.toLowerCase(),
+  importedAt:typeof source.importedAt==='string'?source.importedAt:new Date(now).toISOString(),
+  ...(typeof source.idempotencyKey==='string'?{idempotencyKey:source.idempotencyKey}:{}),
+  fileCount:names.length,totalBytes:total};
+ let saved;
+ await db.tx(['blobs','projects','snaps','meta'],async o=>{
+  const operation=await o.meta.get(operationGuard.k);
+  if(!operation||operation.op!=='github-import'||operation.st!=='start'||
+     operation.idempotencyKey!==operationGuard.idempotencyKey||operation.attemptId!==operationGuard.attemptId)
+   throw Error('La actualización perdió su turno antes de guardar. No se modificó el proyecto.');
+  if(operation.projectId!==projectId||operation.owner?.toLowerCase()!==source.owner.toLowerCase()||
+     operation.repo?.toLowerCase()!==source.repo.toLowerCase())
+   throw Error('La operación no corresponde al proyecto GitHub solicitado.');
+  const project=await o.projects.get(projectId);
+  if(!project||project.id!==projectId||project.source?.type!=='github'||
+     project.source.owner?.toLowerCase()!==source.owner.toLowerCase()||
+     project.source.repo?.toLowerCase()!==source.repo.toLowerCase())
+   throw Error('El proyecto existente no coincide con el repositorio de origen. No se modificó.');
+  if(project.archivedAt)throw Error('El proyecto está en la papelera. Restáuralo antes de actualizarlo; no se restauró automáticamente.');
+  const snapshots=await o.snaps.byP(projectId);
+  const maxN=snapshots.reduce((m,s)=>Number.isSafeInteger(s?.n)&&s.n>m?s.n:m,0);
+  const seq=project.seq===undefined?maxN:project.seq;
+  if(!Number.isSafeInteger(seq)||seq<1||maxN!==seq)
+   throw Error('El historial o el contador de versiones no es coherente. No se guardó la actualización.');
+  const expected=projectId+':'+seq;
+  if(operation.baseHeadId!==expected)
+   throw Error('El proyecto cambió desde que comenzó la actualización. No se guardó nada; vuelve a intentarlo.');
+  if(project.source.commitSha===provenance.commitSha){
+   const latest=snapshots.find(s=>s.id===expected);
+   saved={unchanged:true,project,snapshot:latest||null};
+   operation.st='done';operation.completedAt=now;operation.updatedAt=now;operation.heartbeatAt=now;
+   await o.meta.put(operation);return;
+  }
+  for(const hash of Object.keys(bl))if(!await o.blobs.get(hash))await o.blobs.put(bl[hash].slice(),hash);
+  for(const hash of Object.keys(bl)){
+   const got=await o.blobs.get(hash),expectedBytes=bl[hash];
+   if(!got||got.byteLength!==expectedBytes.length)throw Error('Escritura no verificada durante la actualización.');
+   const actual=new Uint8Array(got);for(let i=0;i<expectedBytes.length;i++)if(actual[i]!==expectedBytes[i])throw Error('Escritura no verificada durante la actualización.');
+  }
+  const n=seq+1,snapshot={id:projectId+':'+n,pid:projectId,n,parent:seq,ts:now,
+   msg:'Actualizado desde GitHub '+source.owner+'/'+source.repo+' @ '+source.commitSha.slice(0,12),
+   kind:'dev',tree,th:treeHash,source:provenance};
+  await o.snaps.add(snapshot);
+  project.seq=n;project.source=provenance;await o.projects.put(project);
+  operation.st='done';operation.completedAt=now;operation.updatedAt=now;operation.heartbeatAt=now;
+  await o.meta.put(operation);
+  saved={unchanged:false,project,snapshot};
+ });
+ await log('info',saved.unchanged?'GitHub sin cambios: '+source.owner+'/'+source.repo:
+  'proyecto GitHub actualizado a #'+saved.snapshot.n+' desde '+source.commitSha.slice(0,12));
+ return saved;
+}
+
 // Resumen de cada proyecto para «Mis proyectos». Solo lectura: no cambia el esquema ni escribe nada.
 // versions = nº de versiones; last = fecha de la última versión (null si no hay ninguna: no se inventa);
 // files = archivos de la última versión. Tolera datos antiguos sin nombre, sin fecha o sin árbol.
