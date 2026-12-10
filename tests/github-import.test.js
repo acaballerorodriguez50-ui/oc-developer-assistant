@@ -214,6 +214,19 @@ test('una referencia ya importada con el mismo commit no descarga blobs ni crea 
  assert.equal(repeat.calls.filter(x=>x.url.startsWith('https://raw.githubusercontent.com/')).length,0);
 });
 
+test('un no-op rechaza un historial sin snapshot de cabeza y no lo marca como done',async()=>{
+ const first=makeFetch([{path:'README.md',content:'hello'}]);
+ const imported=await importGitHubProject({owner,repo,ref:'main',fetchImpl:first.fetchImpl});
+ await db.tx(['snaps'],o=>o.snaps.delete(imported.project.id+':1'));
+ const repeat=makeFetch([{path:'README.md',content:'hello'}]);
+ await assert.rejects(importGitHubProject({owner,repo,ref:'main',fetchImpl:repeat.fetchImpl}),
+  /historial local no coincide/);
+ const operation=(await db.all('meta')).find(x=>x.op==='github-import');
+ assert.equal(operation.st,'failed');
+ assert.equal((await db.get('projects',imported.project.id)).seq,1);
+ assert.equal((await snaps(imported.project.id)).length,0);
+});
+
 test('una rama avanzada actualiza el mismo proyecto con snapshot inmutable y procedencia por versión',async()=>{
  const first=makeFetch([{path:'README.md',content:'v1'},{path:'remove.txt',content:'retirar'}]);
  const initial=await importGitHubProject({owner,repo,ref:'main',fetchImpl:first.fetchImpl});
