@@ -68,5 +68,5 @@ test('la interfaz ofrece papelera reversible y navegación inferior',()=>{
 test('la bienvenida evita el efecto de líneas de televisión y mantiene una duración cómoda',()=>{
  assert.match(css,/animation:raptor-progress 3\.1s linear both/);
  assert.doesNotMatch(css,/repeating-linear-gradient\(0deg/);
- assert.match(css,/transition:opacity \.55s ease/);
+ assert.match(css,/transition:opacity \.7s ease,visibility 0s linear \.7s/);
 });
