@@ -22,10 +22,10 @@ if(panel&&skip){
    const finish=()=>{panel.hidden=true;panel.removeEventListener('transitionend',onEnd)};
    const onEnd=e=>{if(e.target===panel)finish()};
    panel.addEventListener('transitionend',onEnd);
-   timer=window.setTimeout(finish,340);
+   timer=window.setTimeout(finish,620);
   };
   skip.addEventListener('click',close,{once:true});
   const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  timer=window.setTimeout(close,reduced?300:1850);
+  timer=window.setTimeout(close,reduced?1200:3200);
  }
 }
