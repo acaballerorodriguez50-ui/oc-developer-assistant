@@ -195,8 +195,7 @@ export async function importGitHubProject(options={}){
     latest.source.repo?.toLowerCase()===existing.source.repo?.toLowerCase()&&
     typeof existing.source.commitSha==='string'&&latest.source.commitSha?.toLowerCase()===existing.source.commitSha.toLowerCase()&&
     typeof existing.source.treeSha==='string'&&latest.source.treeSha?.toLowerCase()===existing.source.treeSha.toLowerCase();
-   const legacyInitial=seq===1&&!latest.source;
-   if(latest.source&&!sourceMatches)
+    if(latest.source&&!sourceMatches)
     throw new Error('La procedencia de la última versión no coincide con el proyecto. No se intentó actualizar.');
    localChanges=!latest.source&&seq>1;
    const integrity=await inspectSnapshot(latest,operation.projectId);
