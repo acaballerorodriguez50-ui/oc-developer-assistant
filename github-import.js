@@ -1,6 +1,6 @@
 // ARP-2: importa un repositorio público completo y fijado a un commit, sin credenciales ni escritura remota.
 import {checkPath,checkCollisions,LIM} from './zip.js';
-import {importExternalProject,updateExternalProject,projects,snaps,beginGitHubImport,updateGitHubImport,heartbeatGitHubImport,finishGitHubImport} from './vcs.js';
+import {importExternalProject,updateExternalProject,projects,snaps,read,inspectSnapshot,beginGitHubImport,updateGitHubImport,heartbeatGitHubImport,finishGitHubImport} from './vcs.js';
 
 const API='https://api.github.com';
 
@@ -181,9 +181,24 @@ export async function importGitHubProject(options={}){
   if(signal?.aborted)throw new Error('Importación cancelada por el usuario.');
   tracked=await updateGitHubImport(operation,{commitSha:remote.commitSha,treeSha:remote.treeSha});
   if(remote.unchanged){
-   const completed=await finishGitHubImport(tracked,'done',{completedAt:Date.now(),unchanged:true});
+   // No confirmar un no-op si el historial local no representa la cabeza declarada.
    const history=await snaps(operation.projectId);
-   return{project:existing,snapshot:history[history.length-1]||null,remote,operation:completed||tracked,unchanged:true,trackingWarning:null};
+   const seq=existing?.seq,headId=operation.projectId+':'+seq;
+   const latest=history.find(snapshot=>snapshot.id===headId);
+   const maxN=history.reduce((max,snapshot)=>Number.isSafeInteger(snapshot?.n)&&snapshot.n>max?snapshot.n:max,0);
+   if(!Number.isSafeInteger(seq)||seq<1||maxN!==seq||!latest||
+      existing.source?.type!=='github'||
+      existing.source.owner?.toLowerCase()!==remote.owner.toLowerCase()||
+      existing.source.repo?.toLowerCase()!==remote.repo.toLowerCase()||
+      existing.source.commitSha?.toLowerCase()!==remote.commitSha.toLowerCase()||
+      existing.source.treeSha?.toLowerCase()!==remote.treeSha.toLowerCase())
+    throw new Error('El historial local no coincide con la versión GitHub registrada. No se confirmó la operación ni se modificó el proyecto.');
+   const integrity=await inspectSnapshot(latest,operation.projectId);
+   if(!integrity.ok)throw new Error('La última versión guardada no supera la comprobación de integridad. No se confirmó la operación ni se modificó el proyecto.');
+   await read(latest.id);
+   const completed=await finishGitHubImport(tracked,'done',{completedAt:Date.now(),unchanged:true});
+   if(!completed||completed.st!=='done')throw new Error('No se pudo confirmar el estado de la importación sin cambios.');
+   return{project:existing,snapshot:latest,remote,operation:completed,unchanged:true,trackingWarning:null};
   }
   if(signal?.aborted)throw new Error('Importación cancelada por el usuario.');
   options.onPhase?.('saving');
