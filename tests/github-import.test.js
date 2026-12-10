@@ -42,6 +42,14 @@ test('importa todos los archivos del commit fijo y conserva sus rutas',async()=>
  assert.equal(calls.filter(x=>x.url.startsWith('https://raw.githubusercontent.com/')).length,3);
 });
 
+test('informa las fases y el avance de descarga sin alterar el resultado de importación',async()=>{
+ const {fetchImpl}=makeFetch([{path:'README.md',content:'hello'},{path:'src/main.js',content:'ok'}]);
+ const events=[];const result=await fetchGitHubProject({owner,repo,fetchImpl,onProgress:event=>events.push(event)});
+ assert.deepEqual(events.map(event=>event.phase),['resolving','tree','downloading','downloading','downloading']);
+ assert.equal(events.at(-1).completed,2);assert.equal(events.at(-1).total,2);
+ assert.equal(result.fileCount,2);
+});
+
 test('rechaza árbol truncado sin descargar ni importar archivos',async()=>{
  const {fetchImpl,calls}=makeFetch([{path:'a.txt',content:'a'}],{truncated:true});
  await assert.rejects(fetchGitHubProject({owner,repo,fetchImpl}),/truncó el árbol/);
@@ -164,6 +172,18 @@ test('importGitHubProject confirma el registro de forma atómica sin falso track
  assert.equal((await db.all('projects')).length,1);
  assert.equal((await db.all('snaps')).length,1);
 });
+test('cancelar una importación durante la descarga no crea proyecto ni versión parcial',async()=>{
+ const controller=new AbortController(),{fetchImpl}=makeFetch([{path:'README.md',content:'hello'}]);
+ const cancelling=async(url,options)=>{
+  if(url.startsWith('https://raw.githubusercontent.com/')){controller.abort();return rawResponse('hello')}
+  return fetchImpl(url,options);
+ };
+ await assert.rejects(importGitHubProject({owner,repo,ref:'main',fetchImpl:cancelling,signal:controller.signal}),/Importación cancelada/);
+ const records=(await db.all('meta')).filter(x=>x.op==='github-import');
+ assert.equal(records.length,1);assert.equal(records[0].st,'interrupted');
+ assert.equal((await db.all('projects')).length,0);assert.equal((await db.all('snaps')).length,0);
+});
+
 test('reintentar una importación ya completada no crea un proyecto duplicado',async()=>{
  const {fetchImpl}=makeFetch([{path:'README.md',content:'hello'}]);
  await importGitHubProject({owner,repo,ref:'main',fetchImpl});
