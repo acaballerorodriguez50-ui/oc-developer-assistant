@@ -21,8 +21,8 @@ test('la bienvenida se puede omitir, respeta movimiento reducido y solo se muest
  assert.match(html,/id="welcomeSkip"/);
  assert.match(welcome,/addEventListener\('click',close/);
  assert.match(welcome,/prefers-reduced-motion: reduce/);
- assert.match(welcome,/reduced\?300:1850/);
- assert.match(welcome,/raptor:welcome-seen/);
+ assert.match(welcome,/reduced\?1200:3100/);
+ assert.match(welcome,/raptor:welcome-seen-v2/);
  assert.match(welcome,/localStorage\.getItem/);
  assert.match(welcome,/panel\.hidden=true/);
 });
@@ -65,8 +65,8 @@ test('la interfaz ofrece papelera reversible y navegación inferior',()=>{
  assert.match(app,/V\.archiveProject/);
  assert.match(app,/V\.restoreProject/);
 });
-test('la bienvenida evita el efecto de líneas de televisión y sincroniza la barra con 1.85 segundos',()=>{
- assert.match(css,/animation:raptor-progress 1\.85s linear both/);
+test('la bienvenida evita el efecto de líneas de televisión y mantiene una duración cómoda',()=>{
+ assert.match(css,/animation:raptor-progress 3\.1s linear both/);
  assert.doesNotMatch(css,/repeating-linear-gradient\(0deg/);
- assert.match(css,/transition:opacity \.28s ease/);
+ assert.match(css,/transition:opacity \.7s ease,visibility 0s linear \.7s/);
 });

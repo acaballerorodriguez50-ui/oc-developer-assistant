@@ -1,7 +1,7 @@
 const panel=document.getElementById('predatorWelcome');
 const skip=document.getElementById('welcomeSkip');
 if(panel&&skip){
- const seenKey='raptor:welcome-seen';
+ const seenKey='raptor:welcome-seen-v2';
  let seen=false;
  try{
   seen=localStorage.getItem(seenKey)==='1';
@@ -20,12 +20,12 @@ if(panel&&skip){
    document.body.classList.remove('welcome-active');
    panel.classList.add('is-closing');
    const finish=()=>{panel.hidden=true;panel.removeEventListener('transitionend',onEnd)};
-   const onEnd=e=>{if(e.target===panel)finish()};
+   const onEnd=e=>{if(e.target===panel&&e.propertyName==='opacity')finish()};
    panel.addEventListener('transitionend',onEnd);
-   timer=window.setTimeout(finish,340);
+   timer=window.setTimeout(finish,760);
   };
   skip.addEventListener('click',close,{once:true});
   const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  timer=window.setTimeout(close,reduced?300:1850);
+  timer=window.setTimeout(close,reduced?1200:3100);
  }
 }
