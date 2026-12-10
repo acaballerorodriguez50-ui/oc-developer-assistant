@@ -30,6 +30,18 @@
  <p class="hint">Aquí están tus proyectos. Cada uno tiene sus propios archivos y versiones, y no se mezclan con los demás.</p>
  <div id="cards"></div>
  <button class="big primary" id="newBtn">＋ Crear proyecto</button>
+ <details id="ghImportPanel">
+  <summary>＋ Abrir proyecto desde GitHub</summary>
+  <p class="hint">Importa una copia completa de un repositorio público. Raptor no necesita contraseña y no modifica el repositorio original.</p>
+  <label for="ghOwner"><b>Propietario (owner)</b></label>
+  <input type="text" id="ghOwner" maxlength="39" autocomplete="off" placeholder="Por ejemplo: octocat">
+  <label for="ghRepo"><b>Nombre del repositorio</b></label>
+  <input type="text" id="ghRepo" maxlength="100" autocomplete="off" placeholder="Por ejemplo: Spoon-Knife">
+  <label for="ghRef"><b>Rama, etiqueta o commit</b></label>
+  <input type="text" id="ghRef" maxlength="255" value="main" autocomplete="off">
+  <button class="big primary" id="ghOpen">Importar y abrir copia</button>
+  <small class="hint">Límites iniciales: 200 archivos, 25 MiB en total y 10 MiB por archivo. No admite submódulos ni objetos Git LFS.</small>
+ </details>
  <section id="newForm" hidden>
   <label for="newName"><b>Nombre del proyecto</b></label>
   <input type="text" id="newName" maxlength="60" autocomplete="off" placeholder="Por ejemplo: Óxido y Ceniza">
