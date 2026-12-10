@@ -21,7 +21,7 @@ test('la bienvenida se puede omitir, respeta movimiento reducido y solo se muest
  assert.match(html,/id="welcomeSkip"/);
  assert.match(welcome,/addEventListener\('click',close/);
  assert.match(welcome,/prefers-reduced-motion: reduce/);
- assert.match(welcome,/reduced\?1200:3000/);
+ assert.match(welcome,/reduced\?1200:3100/);
  assert.match(welcome,/raptor:welcome-seen-v2/);
  assert.match(welcome,/localStorage\.getItem/);
  assert.match(welcome,/panel\.hidden=true/);
