@@ -1,5 +1,5 @@
-import*as V from './vcs.js';import{run}from './selftest.js';import{analyzeSnapshot,formatBytes,classifyFile}from'./analyzer.js';import{preparePatch}from'./patch.js';import{initLearningPanel}from'./learning-ui.js';import{ensureInitialLessons,saveLesson}from'./learning.js';import{redactSecrets}from'./security.js';
-const VER='0.3.0',$=i=>document.getElementById(i),out=m=>{const safe=redactSecrets(m||'').value;$('out').textContent=safe;$('msgs').hidden=!safe;if(safe)$('msgs').scrollIntoView({block:'nearest'})};let pid=null,busy=false,seq=0,pendingPatch=null;
+import*as V from './vcs.js';import{importGitHubProject,findGitHubNameConflict}from'./github-import.js';import{run}from './selftest.js';import{analyzeSnapshot,formatBytes,classifyFile}from'./analyzer.js';import{preparePatch}from'./patch.js';import{initLearningPanel}from'./learning-ui.js';import{ensureInitialLessons,saveLesson}from'./learning.js';import{redactSecrets}from'./security.js';
+const VER='0.3.0',$=i=>document.getElementById(i),out=m=>{const safe=redactSecrets(m||'').value;$('out').textContent=safe;$('msgs').hidden=!safe;if(safe)$('msgs').scrollIntoView({block:'nearest'})};let pid=null,busy=false,seq=0,pendingPatch=null,importController=null;
 const dl=(blob,name)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name.replace(/[\\/:*?"<>|\x00-\x1f]/g,'_');a.hidden=true;document.body.append(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(a.href)},6e4)};
 const guard=f=>async(...a)=>{if(busy)return out('Espera un momento: hay otra operación en curso.');busy=true;if($('patchReject'))$('patchReject').disabled=true;try{await f(...a)}catch(e){const m=e?.message||'error inesperado';out(/El proyecto cambió mientras se preparaba la operación/.test(m)?'Otra pestaña guardó cambios mientras preparabas esta operación. No se sobrescribió nada. Revisa la versión más reciente y repite la operación.':'No se pudo completar: '+m);V.log('error',m)}finally{busy=false;if($('patchReject'))$('patchReject').disabled=false}};
 addEventListener('raptor-db-versionchange',()=>{const box=$('up');box.className='warn';box.replaceChildren(D('strong','','Raptor se ha actualizado en otra pestaña. Recarga esta pestaña para continuar.'),document.createTextNode(' '));const b=D('button','sm','Recargar ahora');b.onclick=requestTabReload;box.append(b)});
@@ -53,6 +53,7 @@ async function renderHome(newId){const my=++seq,ss=await V.summaries(),items=[];
   const c=D('article','card'+(s.id===newId?' nuevo':'')),b=D('button','big primary',s.invalidProject?'Proyecto no disponible':'Abrir proyecto');b.disabled=!!s.invalidProject;b.setAttribute('aria-label',s.invalidProject?'Proyecto con identificador inválido':'Abrir proyecto '+s.name);
   c.append(D('h2','',s.invalidProject?'Proyecto con identificador dañado':s.name),D('p','dato',s.versions?`${nver(s.versions)} · ${narch(s.files)} en la última`:'Aún no tiene versiones'),
    D('p','dato',s.last?'Última actividad: '+when(s.last):s.created?'Creado: '+fmt(s.created)+' · sin actividad todavía':'Sin actividad todavía'));
+  if(s.source?.type==='github')c.append(D('p','dato','Origen: GitHub '+s.source.owner+'/'+s.source.repo+' · commit '+s.source.commitSha.slice(0,12)));
   if(s.invalidProject)c.append(D('p','dato warn','⚠ No se puede abrir este proyecto porque su identificador está dañado. No se ha modificado ni eliminado.'));
   if(s.invalidVersions)c.append(D('p','dato warn','⚠ '+s.invalidVersions+' registro(s) de versión dañados o incoherentes; no se cuentan como versiones válidas.'));
   if(bs){let label;if(!bs.verN)label='⚠ Sin copia de seguridad comprobada';else if(V.needsBackup(bs))label='⚠ Copia comprobada hasta la versión #'+bs.verN+'; la actual es la #'+bs.head+'. Falta una copia al día.';else if(bs.head===bs.verN)label='✔ Copia comprobada hasta la versión más reciente (#'+bs.verN+')';else label='Copia comprobada hasta la versión #'+bs.verN+'; hay cambios posteriores hasta la #'+bs.head+'.';c.append(D('p','dato mut',label));if(bs.invalid)c.append(D('p','dato warn','⚠ '+bs.invalid+' registro(s) de copia dañados o incoherentes fueron ignorados.'))}
@@ -71,7 +72,8 @@ async function renderWork(){const my=++seq,id=pid;$('fileBrowser').hidden=true;$
  if(!ss){out('Ese proyecto ya no está disponible.');pid=null;++seq;show('home');await renderHome();await status();return}
  if(!await refreshPatchFiles(id,my)||my!==seq||pid!==id)return;clearPatchReview();
  $('wname').textContent=ss.name;$('wsum').textContent=ss.versions?`${nver(ss.versions)} · ${narch(ss.files)} en la última`:'Aún no tiene versiones';
- $('wsum2').textContent=ss.last?'Última actividad: '+when(ss.last):'Todavía no hay nada guardado: toca «Añadir archivos» para guardar la primera versión.';
+ const origin=ss.source?.type==='github'?'Origen: GitHub '+ss.source.owner+'/'+ss.source.repo+' · commit '+ss.source.commitSha.slice(0,12):'';
+ $('wsum2').textContent=[ss.last?'Última actividad: '+when(ss.last):'Todavía no hay nada guardado: toca «Añadir archivos» para guardar la primera versión.',origin].filter(Boolean).join('\n');
  const b=$('bk'),l=$('ls'),bs=ss.backup,snaps=(await V.snaps(id)).reverse(),kinds=await Promise.all(snaps.map(V.kindOf));if(my!==seq||pid!==id)return;
  const w=(c,t)=>{b.append(D('div',c,t))};b.replaceChildren();l.replaceChildren();
  if(ss.invalidVersions)w('warn',ss.invalidVersions+' registro(s) de versión dañados o incoherentes no se cuentan como versiones válidas.');
@@ -97,6 +99,86 @@ $('newNo').onclick=closeForm;$('newName').onkeydown=e=>{if(e.key==='Enter'){e.pr
 $('newOk').onclick=guard(async()=>{const name=$('newName').value.trim();if(!name)return out('Escribe un nombre para el proyecto.');
  if((await V.summaries()).some(s=>same(s.name)===same(name)))return out(`Ya tienes un proyecto llamado «${name}». Elige otro nombre para no confundirlos.`);
  const p=await V.newProject(name);closeForm();await renderHome(p.id);await status();out(`✔ proyecto «${p.name}» creado. Toca «Abrir proyecto» en su tarjeta para añadir sus archivos.`)});
+
+function showImportProgress(title,detail,cancellable=true){
+ const panel=$('ghImportProgress');panel.hidden=false;
+ $('ghImportTitle').textContent=title;$('ghImportDetail').textContent=detail;
+ $('ghCancelTop').hidden=false;$('ghCancelTop').disabled=!cancellable;
+}
+function hideImportProgress(){$('ghImportProgress').hidden=true;$('ghCancelTop').hidden=true;$('ghCancelTop').disabled=false}
+$('ghOpen').onclick=guard(async()=>{
+ const owner=$('ghOwner').value.trim(),repo=$('ghRepo').value.trim(),ref=$('ghRef').value.trim();
+ if(!owner||!repo||!ref)return out('Completa el propietario, el repositorio y la referencia.');
+ const proposedName=(owner+'/'+repo).slice(0,60),controller=new AbortController();
+ importController=controller;$('ghOpen').disabled=true;
+ showImportProgress('Preparando importación','Comprobando tus proyectos y preparando la conexión con GitHub. Puedes cancelar ahora.',true);
+ $('ghImportProgress').scrollIntoView({block:'start'});
+ try{
+  const summaries=await V.summaries();
+  if(controller.signal.aborted)throw new Error('Importación cancelada por el usuario.');
+  const nameConflict=findGitHubNameConflict(summaries,proposedName,owner,repo);
+  if(nameConflict){
+   out('Ya existe otro proyecto con el nombre «'+proposedName+'». No se importó nada para evitar confusiones. El proyecto existente permanece intacto.');
+   return;
+  }
+  showImportProgress('Conectando con GitHub','Resolviendo la referencia y fijando el commit que se va a importar.',true);
+  out('Consultando GitHub. El progreso y el botón para cancelar permanecen visibles arriba.');
+  const importOptions={owner,repo,ref,signal:controller.signal,
+   onProgress:info=>{
+    if(info.phase==='resolving')showImportProgress('Consultando GitHub','Resolviendo la rama, etiqueta o commit solicitado.',true);
+    else if(info.phase==='tree')showImportProgress('Revisando el repositorio','Leyendo el inventario y comprobando los límites antes de descargar.',true);
+    else if(info.phase==='downloading')showImportProgress('Descargando y verificando archivos',info.total?('Archivos verificados: '+info.completed+' de '+info.total+'. La cancelación está disponible mientras se descargan.'): 'Preparando la descarga.',true);
+   },
+   onPhase:phase=>{if(phase==='saving')showImportProgress('Guardando copia segura','Todos los archivos ya fueron verificados. Se está guardando el proyecto en una operación atómica; no se puede cancelar durante esta fase.',false)}
+  };
+  let result;
+  try{result=await importGitHubProject(importOptions)}
+  catch(error){
+   if(error?.code!=='LOCAL_CHANGES')throw error;
+   if(!confirm(error.message+'\n\nLa versión local anterior quedará conservada en el historial. ¿Continuar con la actualización desde GitHub?')){
+    out('Actualización cancelada. No se modificó ningún proyecto ni versión.');
+    return;
+   }
+   result=await importGitHubProject({...importOptions,allowLocalChanges:true});
+  }
+  try{
+   $('ghImportPanel').open=false;await renderHome(result.project.id);await status();
+   if(result.unchanged){
+    out('✔ Este proyecto ya estaba actualizado: '+result.project.name+
+     '\nCommit confirmado: '+result.remote.commitSha+
+     '\nNo se descargaron archivos ni se creó otra versión.'+
+     (result.localChanges?'\nTus cambios locales siguen conservados y no se modificaron.':'\nLa copia local coincide con la última importación.'));
+   }else{
+    const version=result.snapshot?.n||result.project.seq||1;
+    out('✔ Proyecto importado o actualizado: '+result.project.name+
+     '\nArchivos: '+result.remote.fileCount+' · '+formatBytes(result.remote.totalBytes)+
+     '\nCommit fijado: '+result.remote.commitSha+
+     '\n'+(version===1?'Primera versión creada: #1':'Nueva versión creada: #'+version)+
+     '\nTodos los archivos fueron verificados antes de guardarse.'+
+     '\nEl repositorio original no se modificó y Raptor no ejecutó su código.'+
+     (result.localChangesReplaced?'\nTus cambios locales anteriores se conservaron en la versión #'+(version-1)+'.':'')+
+     (result.trackingWarning?'\nAviso: el registro final se conciliará al volver a abrir Raptor.':''));
+   }
+  }catch(uiError){
+   V.log('error','importación confirmada; falló la actualización de interfaz: '+(uiError?.message||uiError));
+   out('✔ Importación confirmada en el almacenamiento local. Identificador: '+result.project.id+
+    '\nLa vista no pudo actualizarse: '+(uiError?.message||'error de interfaz')+
+    '. Vuelve a «Mis proyectos» o recarga la aplicación; no repitas la importación.');
+  }
+ }catch(error){
+  if(controller.signal.aborted||String(error?.message||'').includes('Importación cancelada')){
+   out('Importación cancelada. No se creó ningún proyecto ni versión. Tus proyectos anteriores permanecen intactos.');
+   await renderHome();
+  }else throw error;
+ }finally{importController=null;hideImportProgress();$('ghOpen').disabled=false}
+});
+$('ghCancelTop').onclick=()=>{
+ if(!importController||importController.signal.aborted||$('ghCancelTop').disabled)return;
+ importController.abort();$('ghCancelTop').disabled=true;
+ $('ghImportTitle').textContent='Cancelación solicitada';
+ $('ghImportDetail').textContent='Esperando a que se detengan las descargas. No cierres la aplicación todavía.';
+ out('Cancelación solicitada. Esperando a que se detengan las descargas…')
+};
 $('msgX').onclick=()=>out('');
 $('pe').onclick=guard(async()=>{const r=await requestProtection();out(r.state==='yes'?'Listo: Chrome concedió la protección del almacenamiento.':r.state==='no'?'Chrome no concedió la protección. Instala la app desde el menú ⋮ y vuelve a intentarlo.':r.state==='unsupported'?'Este navegador no ofrece la protección de almacenamiento.':'No se pudo solicitar la protección: '+r.message);await status()});
 const need=x=>()=>pid?$(x).click():out('Abre primero un proyecto.');$('im').onclick=need('fi');$('iz').onclick=need('zi');$('vf').onclick=need('vi');

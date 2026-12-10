@@ -87,3 +87,9 @@ pre{white-space:pre-wrap;word-break:break-word;font-size:13px;max-height:50vh;ov
 @media(prefers-reduced-motion:no-preference){button{transition:filter .12s}}
 @media(min-width:480px){.learning-actions{grid-template-columns:1fr 1fr}.learning-actions button:last-child{grid-column:1/-1}}
 @media(forced-colors:active){button,.card,section,details{border:1px solid ButtonText}}
+
+/* Importación GitHub: progreso y cancelación siempre visibles en móvil. */
+.import-progress{position:sticky;top:6px;z-index:30;background:#171d20;border:2px solid var(--raptor-red);box-shadow:0 8px 24px #000b;padding:14px;margin:8px 0 14px;border-radius:12px}
+.import-progress strong{display:block;color:var(--raptor-text);font-size:16px}
+.import-progress p{color:var(--raptor-muted);margin:5px 0 10px;font-size:14px;overflow-wrap:anywhere}
+.import-progress button{margin:4px 0 0}
