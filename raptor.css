@@ -87,3 +87,25 @@ pre{white-space:pre-wrap;word-break:break-word;font-size:13px;max-height:50vh;ov
 @media(prefers-reduced-motion:no-preference){button{transition:filter .12s}}
 @media(min-width:480px){.learning-actions{grid-template-columns:1fr 1fr}.learning-actions button:last-child{grid-column:1/-1}}
 @media(forced-colors:active){button,.card,section,details{border:1px solid ButtonText}}
+
+
+/* Navegación inferior compacta para pantallas móviles. */
+body{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+#bottomNav{
+ position:fixed;left:50%;bottom:0;z-index:80;transform:translateX(-50%);
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;
+ width:min(100%,720px);padding:7px max(12px,env(safe-area-inset-right)) calc(7px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+ border-top:1px solid var(--raptor-line);background:#11191df5;
+}
+#bottomNav button{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+ min-width:0;min-height:52px;margin:0;padding:4px 6px;border:1px solid transparent;
+ border-radius:9px;background:transparent;color:var(--raptor-muted);font-size:12px;font-weight:650;
+}
+#bottomNav button span:first-child{font-size:18px;line-height:1.1}
+#bottomNav button[aria-current="page"]{color:var(--raptor-text);background:#263238;border-color:#40535a}
+#bottomNav button[aria-current="page"] span:first-child{color:var(--raptor-cyan)}
+#toolsScreen .tool-card{margin-top:18px;padding:14px;border:1px solid var(--raptor-line);border-radius:12px;background:#11191d}
+#toolsScreen .tool-card h3{margin-top:0}
+#copyDiagnostic{display:block;width:100%;margin:12px 0}
+#msgs pre{white-space:pre-wrap;overflow-wrap:anywhere}
