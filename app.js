@@ -1,5 +1,5 @@
 import*as V from './vcs.js';import{importGitHubProject,findGitHubNameConflict}from'./github-import.js';import{run}from './selftest.js';import{analyzeSnapshot,formatBytes,classifyFile}from'./analyzer.js';import{preparePatch}from'./patch.js';import{initLearningPanel}from'./learning-ui.js';import{ensureInitialLessons,saveLesson}from'./learning.js';import{redactSecrets}from'./security.js';
-const VER='0.3.1',$=i=>document.getElementById(i),out=m=>{const safe=redactSecrets(m||'').value;$('out').textContent=safe;$('msgs').hidden=!safe;if(safe)$('msgs').scrollIntoView({block:'nearest'})};let pid=null,busy=false,seq=0,pendingPatch=null,importController=null;
+const VER='0.3.2',$=i=>document.getElementById(i);let lastDiagnostic='';const out=(m,diagnostic=false)=>{const safe=redactSecrets(m||'').value;$('out').textContent=safe;$('msgs').hidden=!safe;$('copyDiagnostic').hidden=!diagnostic;if(diagnostic){lastDiagnostic=safe;$('copyDiagnostic').textContent='Copiar autodiagnóstico'}if(safe)$('msgs').scrollIntoView({block:'nearest'})};let pid=null,busy=false,seq=0,pendingPatch=null,importController=null;
 const dl=(blob,name)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name.replace(/[\\/:*?"<>|\x00-\x1f]/g,'_');a.hidden=true;document.body.append(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(a.href)},6e4)};
 const guard=f=>async(...a)=>{if(busy)return out('Espera un momento: hay otra operación en curso.');busy=true;if($('patchReject'))$('patchReject').disabled=true;try{await f(...a)}catch(e){const m=e?.message||'error inesperado';out(/El proyecto cambió mientras se preparaba la operación/.test(m)?'Otra pestaña guardó cambios mientras preparabas esta operación. No se sobrescribió nada. Revisa la versión más reciente y repite la operación.':'No se pudo completar: '+m);V.log('error',m)}finally{busy=false;if($('patchReject'))$('patchReject').disabled=false}};
 addEventListener('raptor-db-versionchange',()=>{const box=$('up');box.className='warn';box.replaceChildren(D('strong','','Raptor se ha actualizado en otra pestaña. Recarga esta pestaña para continuar.'),document.createTextNode(' '));const b=D('button','sm','Recargar ahora');b.onclick=requestTabReload;box.append(b)});
@@ -44,30 +44,62 @@ const when=t=>{const d=Date.now()-t;if(!(d>=0))return fmt(t);const m=Math.round(
 const nver=n=>`${n} ${n===1?'versión':'versiones'}`,narch=n=>`${n} ${n===1?'archivo':'archivos'}`;
 const KIND={dev:'normal',stable:'estable',restore:'punto de restauración'};
 const same=n=>n.normalize('NFC').toLowerCase();
-// ---- Navegación: «Mis proyectos» ⇄ «Trabajo del proyecto». pid = proyecto abierto (null en «Mis proyectos») ----
-const show=v=>{$('home').hidden=v!=='home';$('work').hidden=v!=='work';scrollTo(0,0)};
+const VIEW_KEY='raptor:last-view',LAST_PROJECT_KEY='raptor:last-project';
+function persistView(view,id=null){try{localStorage.setItem(VIEW_KEY,JSON.stringify(view==='work'&&id?{v:'work',id}:{v:view==='tools'?'tools':'home'}));if(view==='work'&&id)localStorage.setItem(LAST_PROJECT_KEY,id)}catch{}}
+// Navegación principal: Proyectos → Herramientas → Trabajo.
+const show=v=>{$('home').hidden=v!=='home';$('toolsScreen').hidden=v!=='tools';$('work').hidden=v!=='work';for(const [id,active] of [['navProjects',v==='home'],['navTools',v==='tools'],['navWork',v==='work']]){const el=$(id);if(el)el.setAttribute('aria-current',active?'page':'false')}scrollTo(0,0)};
 const refresh=()=>pid?renderWork():renderHome();
-async function renderHome(newId){const my=++seq,ss=await V.summaries(),items=[];if(my!==seq)return;
+async function renderHome(newId){
+ const my=++seq,ss=await V.summaries(),items=[];if(my!==seq)return;
  if(!ss.length){const d=D('div','card');d.append(D('h2','','Todavía no tienes ningún proyecto'),D('p','dato mut','Pulsa «Crear proyecto» para empezar. Después podrás añadir sus archivos y guardar versiones.'));items.push(d)}
- for(const s of ss){const bs=s.versions?s.backup:null;if(my!==seq)return;
-  const c=D('article','card'+(s.id===newId?' nuevo':'')),b=D('button','big primary',s.invalidProject?'Proyecto no disponible':'Abrir proyecto');b.disabled=!!s.invalidProject;b.setAttribute('aria-label',s.invalidProject?'Proyecto con identificador inválido':'Abrir proyecto '+s.name);
-  c.append(D('h2','',s.invalidProject?'Proyecto con identificador dañado':s.name),D('p','dato',s.versions?`${nver(s.versions)} · ${narch(s.files)} en la última`:'Aún no tiene versiones'),
-   D('p','dato',s.last?'Última actividad: '+when(s.last):s.created?'Creado: '+fmt(s.created)+' · sin actividad todavía':'Sin actividad todavía'));
+ for(const s of ss){
+  const bs=s.versions?s.backup:null;if(my!==seq)return;
+  const c=D('article','card'+(s.id===newId?' nuevo':'')),open=D('button','big primary',s.invalidProject?'Proyecto no disponible':'Abrir proyecto');
+  open.disabled=!!s.invalidProject;open.setAttribute('aria-label',s.invalidProject?'Proyecto con identificador inválido':'Abrir proyecto '+s.name);
+  c.append(D('h2','',s.invalidProject?'Proyecto con identificador dañado':s.name),D('p','dato',s.versions?`${nver(s.versions)} · ${narch(s.files)} en la última`:'Aún no tiene versiones'),D('p','dato',s.last?'Última actividad: '+when(s.last):s.created?'Creado: '+fmt(s.created)+' · sin actividad todavía':'Sin actividad todavía'));
   if(s.source?.type==='github')c.append(D('p','dato','Origen: GitHub '+s.source.owner+'/'+s.source.repo+' · commit '+s.source.commitSha.slice(0,12)));
   if(s.invalidProject)c.append(D('p','dato warn','⚠ No se puede abrir este proyecto porque su identificador está dañado. No se ha modificado ni eliminado.'));
   if(s.invalidVersions)c.append(D('p','dato warn','⚠ '+s.invalidVersions+' registro(s) de versión dañados o incoherentes; no se cuentan como versiones válidas.'));
   if(bs){let label;if(!bs.verN)label='⚠ Sin copia de seguridad comprobada';else if(V.needsBackup(bs))label='⚠ Copia comprobada hasta la versión #'+bs.verN+'; la actual es la #'+bs.head+'. Falta una copia al día.';else if(bs.head===bs.verN)label='✔ Copia comprobada hasta la versión más reciente (#'+bs.verN+')';else label='Copia comprobada hasta la versión #'+bs.verN+'; hay cambios posteriores hasta la #'+bs.head+'.';c.append(D('p','dato mut',label));if(bs.invalid)c.append(D('p','dato warn','⚠ '+bs.invalid+' registro(s) de copia dañados o incoherentes fueron ignorados.'))}
-  c.append(b);if(!s.invalidProject)c.onclick=safe(()=>openProject(s.id));items.push(c)}
- $('cards').replaceChildren(...items);if(newId){const n=$('cards').querySelector('.nuevo');if(n)n.scrollIntoView({block:'center'})}}
+  c.append(open);
+  if(!s.invalidProject){
+   const archive=D('button','sm danger','Enviar a papelera');archive.setAttribute('aria-label','Enviar '+s.name+' a la papelera');
+   archive.onclick=e=>{e.stopPropagation();guard(async()=>{
+    if(!confirm('El proyecto «'+s.name+'» se moverá a la papelera. Sus archivos, versiones e historial se conservarán y podrás restaurarlo. ¿Continuar?'))return;
+    await V.archiveProject(s.id);
+    try{if(localStorage.getItem(LAST_PROJECT_KEY)===s.id)localStorage.removeItem(LAST_PROJECT_KEY)}catch{}
+    await renderHome();out('✔ Proyecto enviado a la papelera. Puedes restaurarlo desde «Papelera».');
+   })()};
+   c.append(archive);c.onclick=safe(()=>openProject(s.id));
+  }
+  items.push(c);
+ }
+ $('cards').replaceChildren(...items);await renderTrash();
+ if(newId){const n=$('cards').querySelector('.nuevo');if(n)n.scrollIntoView({block:'center'})}
+}
+async function renderTrash(){
+ const archived=(await V.summaries(true)).filter(x=>x.archived),items=[];
+ if(!archived.length)items.push(D('p','hint','La papelera está vacía.'));
+ for(const item of archived){
+  const card=D('article','card'),restore=D('button','sm','Restaurar proyecto');
+  card.append(D('h3','',item.name),D('p','dato','En la papelera desde: '+(item.archivedAt?fmt(item.archivedAt):'fecha no disponible')),D('p','hint','Sus versiones, archivos e historial siguen conservados.'));
+  restore.onclick=guard(async()=>{await V.restoreProject(item.id);await renderHome();out('✔ Proyecto restaurado: '+item.name)});
+  card.append(restore);items.push(card);
+ }
+ $('trashCards').replaceChildren(...items);$('trashCount').textContent=archived.length?'('+archived.length+')':'';
+}
 async function openProject(id,fromPop){if(busy)return out('Espera un momento: hay otra operación en curso.');
- busy=true;try{pid=id;++seq;out('');clearPatchReview();$('fileBrowser').hidden=true;$('fileList').replaceChildren();$('fileContent').textContent='Selecciona un archivo para consultarlo.';$('analysis').hidden=true;$('analysisOut').textContent='';$('patchFind').value='';$('patchReplace').value='';for(const e of['wname','wsum','wsum2','bk','ls'])$(e).replaceChildren(); // nada del proyecto anterior queda a la vista
+ busy=true;try{pid=id;++seq;out('');persistView('work',id);clearPatchReview();$('fileBrowser').hidden=true;$('fileList').replaceChildren();$('fileContent').textContent='Selecciona un archivo para consultarlo.';$('analysis').hidden=true;$('analysisOut').textContent='';$('patchFind').value='';$('patchReplace').value='';for(const e of['wname','wsum','wsum2','bk','ls'])$(e).replaceChildren(); // nada del proyecto anterior queda a la vista
   if(!fromPop)history.pushState({v:'work',id},'');show('work');await renderWork()
  }finally{busy=false}}
-async function goHome(){if(busy)return out('Espera un momento: hay otra operación en curso.');pid=null;++seq;out('');show('home');await renderHome();await status()}
+async function goHome(){if(busy)return out('Espera un momento: hay una operación en curso.');pid=null;++seq;persistView('home');history.replaceState({v:'home'},'');out('');show('home');await renderHome();await status()}
+$('navProjects').onclick=safe(()=>goHome());
+$('navWork').onclick=safe(async()=>{let target=pid;try{target=target||localStorage.getItem(LAST_PROJECT_KEY)}catch{}if(!target)return out('Todavía no hay un proyecto reciente para abrir.');if(!(await V.summaries()).some(x=>x.id===target))return out('El último proyecto ya no está disponible. Abre uno desde «Mis proyectos».');await openProject(target)});
+$('navTools').onclick=safe(async()=>{if(busy)return out('Espera un momento: hay una operación en curso.');persistView('tools');history.pushState({v:'tools'},'');show('tools')});
+async function restoreLastView(){let saved=null;try{saved=JSON.parse(localStorage.getItem(VIEW_KEY)||'null')}catch{}if(saved?.v==='tools'){pid=null;persistView('tools');history.replaceState({v:'tools'},'');show('tools');return}if(saved?.v==='work'&&typeof saved.id==='string'&&(await V.summaries()).some(x=>x.id===saved.id)){pid=saved.id;persistView('work',pid);history.replaceState({v:'work',id:pid},'');show('work');await renderWork();return}pid=null;persistView('home');history.replaceState({v:'home'},'');show('home');await renderHome()}
 $('back').onclick=safe(()=>{if(history.state&&history.state.v==='work')history.back();else return goHome()});
-addEventListener('popstate',e=>safe(async()=>{const s=e.state;if(busy){history.pushState({v:'work',id:pid},'');return out('Espera un momento: hay otra operación en curso.')}
- if(s&&s.v==='work'&&s.id)await openProject(s.id,true);else await goHome()})());
-history.replaceState(null,'');
+addEventListener('popstate',e=>safe(async()=>{const state=e.state;if(busy){history.pushState({v:'work',id:pid},'');return out('Espera un momento: hay una operación en curso.')}if(state&&state.v==='work'&&state.id)await openProject(state.id,true);else if(state&&state.v==='tools'){persistView('tools');show('tools')}else await goHome()} )());
+history.replaceState({v:'home'},'');
 async function renderWork(){const my=++seq,id=pid;$('fileBrowser').hidden=true;$('fileList').replaceChildren();$('fileContent').textContent='Selecciona un archivo para consultarlo.';$('analysis').hidden=true;$('analysisOut').textContent='';const ss=(await V.summaries()).find(x=>x.id===id);if(my!==seq||pid!==id)return;
  if(!ss){out('Ese proyecto ya no está disponible.');pid=null;++seq;show('home');await renderHome();await status();return}
  if(!await refreshPatchFiles(id,my)||my!==seq||pid!==id)return;clearPatchReview();
@@ -97,7 +129,7 @@ const closeForm=()=>{$('newForm').hidden=true;$('newBtn').hidden=false};
 $('newBtn').onclick=()=>{out('');$('newForm').hidden=false;$('newBtn').hidden=true;$('newName').value='';$('newName').focus()};
 $('newNo').onclick=closeForm;$('newName').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('newOk').click()}};
 $('newOk').onclick=guard(async()=>{const name=$('newName').value.trim();if(!name)return out('Escribe un nombre para el proyecto.');
- if((await V.summaries()).some(s=>same(s.name)===same(name)))return out(`Ya tienes un proyecto llamado «${name}». Elige otro nombre para no confundirlos.`);
+ if((await V.summaries(true)).some(s=>same(s.name)===same(name)))return out(`Ya tienes un proyecto llamado «${name}». Elige otro nombre para no confundirlos.`);
  const p=await V.newProject(name);closeForm();await renderHome(p.id);await status();out(`✔ proyecto «${p.name}» creado. Toca «Abrir proyecto» en su tarjeta para añadir sus archivos.`)});
 
 function showImportProgress(title,detail,cancellable=true){
@@ -254,8 +286,8 @@ $('cmp').onclick=guard(async()=>{const ids=[...document.querySelectorAll('#ls in
  const fa=await V.read(a.id),fb=await V.read(b.id),D=new TextDecoder();for(const p of d.modified){let x;try{x=V.lineDiff(D.decode(fa[p]),D.decode(fb[p]))}catch{}t+=`\n== ${p} ==\n`+(x?x.slice(0,200).join('\n'):'(binario o muy grande: sin diff de líneas)')}out(t)});
 $('tt').onclick=guard(async()=>{out('Ejecutando…');const r=await run({ver:VER}),c=k=>r.rows.filter(x=>x[1]===k).length,ic={ok:'✔',fail:'✘',warn:'⚠',skip:'○'};
  out(`Raptor Engine v${VER} · ${new Date().toISOString()}\n${navigator.userAgent}\nSW: ${navigator.serviceWorker?.controller?'activo':'no activo'} · Instalada: ${matchMedia('(display-mode: standalone)').matches?'sí':'no'}\n`+r.rows.map(([a,o,d])=>`${ic[o]} ${a}${d?' — '+d:''}`).join('\n')+
-  `\nResumen: ${c('ok')} superadas · ${c('fail')} FALLIDAS · ${c('warn')} avisos · ${c('skip')} NO comprobadas (de ${r.rows.length})\n(✔ superada · ✘ fallida · ⚠ aviso · ○ no comprobada)\n${r.marker?'\n'+r.marker+'\n':''}\nNO comprobado por este autodiagnóstico:\n- `+r.notChecked.join('\n- '));await refresh()});
-$('cp').onclick=guard(async()=>{await navigator.clipboard.writeText($('out').textContent);out($('out').textContent+'\n\n(Copiado: pégalo en el chat)')});
+  `\nResumen: ${c('ok')} superadas · ${c('fail')} FALLIDAS · ${c('warn')} avisos · ${c('skip')} NO comprobadas (de ${r.rows.length})\n(✔ superada · ✘ fallida · ⚠ aviso · ○ no comprobada)\n${r.marker?'\n'+r.marker+'\n':''}\nNO comprobado por este autodiagnóstico:\n- `+r.notChecked.join('\n- '),true);await refresh()});
+$('copyDiagnostic').onclick=safe(async()=>{if(!lastDiagnostic)return;await navigator.clipboard.writeText(lastDiagnostic);$('copyDiagnostic').textContent='Autodiagnóstico copiado';});
 $('lg').onclick=guard(async()=>out((await V.logs(40)).map(x=>`${new Date(x.t).toLocaleTimeString()} ${x.lv} ${x.m}`).join('\n')||'El registro está vacío'));
 if('serviceWorker'in navigator){
  let hasController=Boolean(navigator.serviceWorker.controller);
@@ -305,4 +337,4 @@ if('serviceWorker'in navigator){
   chk()
  }).catch(e=>V.log('error','SW: '+e.message))
 }
-V.recover().then(n=>{if(n)out(`Una operación quedó interrumpida la última vez (por ejemplo, se cerró la app). Tus datos no quedaron a medias; mira «Ver registro» en «Herramientas».`)}).catch(e=>{out('No se pudo comprobar el registro de operaciones interrumpidas. No se ha realizado ninguna reparación automática. Detalle: '+(e?.message||'error desconocido'));V.log('error','revisión de operaciones interrumpidas: '+(e?.message||'error'))}).then(()=>ensureInitialLessons().catch(e=>V.log('warn','Lección inicial no guardada: '+e.message))).then(()=>renderHome()).then(status).catch(e=>out('No se pudo abrir la base de datos: '+e.message));
+V.recover().then(n=>{if(n)out(`Una operación quedó interrumpida la última vez (por ejemplo, se cerró la app). Tus datos no quedaron a medias; mira «Ver registro» en «Herramientas».`)}).catch(e=>{out('No se pudo comprobar el registro de operaciones interrumpidas. No se ha realizado ninguna reparación automática. Detalle: '+(e?.message||'error desconocido'));V.log('error','revisión de operaciones interrumpidas: '+(e?.message||'error'))}).then(()=>ensureInitialLessons().catch(e=>V.log('warn','Lección inicial no guardada: '+e.message))).then(()=>restoreLastView()).then(status).catch(e=>out('No se pudo abrir la base de datos: '+e.message));

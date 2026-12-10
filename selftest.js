@@ -222,6 +222,13 @@ export async function run(opts={}){const r=[],add=(n,s,d='')=>r.push([n,s,d]);
    const x1=await V.commit(X,F({'x.txt':'1'}),'x1');await V.commit(X,F({'x.txt':'2'}),'x2');await V.restore(X,x1.id);
    const ly=await V.snaps(Y),fy=await V.read(y1.id),ss=await V.summaries();
    return ly.length===1&&Object.keys(fy).join()==='y.txt'&&ss.find(s=>s.id===Y).versions===1&&ss.find(s=>s.id===X).versions===4});
+  await T('Papelera: archivar oculta el proyecto sin borrar archivos ni versiones y permite restaurarlo',async()=>{
+   const C=(await V.newProject('Proyecto para papelera')).id,s=await V.commit(C,F({'conservado.txt':'contenido'}),'versión conservada');
+   await V.archiveProject(C);const active=await V.summaries(),all=await V.summaries(true),archived=all.find(x=>x.id===C),content=await V.read(s.id);
+   await V.restoreProject(C);const restored=await V.summaries();
+   return !active.some(x=>x.id===C)&&archived?.archived===true&&archived.versions===1&&D.decode(content['conservado.txt'])==='contenido'&&restored.some(x=>x.id===C)&&(await V.snaps(C)).length===1
+  });
+  await X('Papelera: rechaza identificadores inexistentes sin afectar proyectos',()=>V.archiveProject('proyecto-inexistente'),/no existe/);
   await T('Preparación segura de cambios: crea una propuesta sin modificar el original',async()=>{
    const original=e.encode('const value = "old";'),snapshot={id:'selftest:1',n:1},hash=await V.sha(original);
    const prepared=await preparePatch(snapshot,{'src/test.js':original},{baseVersionId:snapshot.id,changes:[{path:'src/test.js',expectedHash:hash,operations:[{find:'old',replace:'new'}]}]});
