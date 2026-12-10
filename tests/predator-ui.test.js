@@ -17,15 +17,15 @@ test('la bienvenida conserva su contenido visual y la firma original',()=>{
  assert.match(css,/\.welcome-stage\{[^}]*grid-template-columns:/s);
  assert.match(css,/@media\(max-width:380px\)/);
 });
-test('la bienvenida conserva su duración, salida y control de movimiento reducido',()=>{
+test('la bienvenida conserva intacta la animación original',()=>{
  assert.match(html,/id="welcomeSkip"/);
  assert.match(welcome,/addEventListener\('click',close/);
  assert.match(welcome,/prefers-reduced-motion: reduce/);
  assert.match(welcome,/reduced\?900:4300/);
  assert.doesNotMatch(welcome,/localStorage\.getItem/);
- assert.match(css,/animation:raptor-progress 1\.85s linear both/);
- assert.doesNotMatch(css,/repeating-linear-gradient\(0deg/);
- assert.match(css,/transition:opacity \.28s ease/);
+ assert.match(css,/animation:raptor-progress 4\.3s linear both/);
+ assert.match(css,/repeating-linear-gradient\(0deg/);
+ assert.match(css,/transition:opacity \.48s ease/);
 });
 test('favicon y manifiesto usan el mismo emblema Raptor',()=>{
  assert.match(html,/rel="icon" type="image\/svg\+xml" href="raptor-predator-core\.svg"/);
