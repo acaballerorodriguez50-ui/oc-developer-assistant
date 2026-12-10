@@ -116,3 +116,10 @@ button.danger{color:#ffdfe1;border-color:#784047;background:#351d22}
 #trashPanel summary{justify-content:space-between}
 #trashCards .card{margin:8px 0}
 #trashCards .card h3{margin:0 0 5px}
+
+
+/* Pantalla independiente de herramientas y acciones del autodiagnóstico. */
+#toolsScreen .tool-card{margin-top:18px;padding:14px;border:1px solid var(--raptor-line);border-radius:12px;background:#11191d}
+#toolsScreen .tool-card h3{margin-top:0}
+#copyDiagnostic{display:block;width:100%;margin:12px 0}
+#msgs pre{white-space:pre-wrap;overflow-wrap:anywhere}
