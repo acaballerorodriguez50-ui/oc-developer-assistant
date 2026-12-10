@@ -182,6 +182,8 @@ export async function importGitHubProject(options={}){
       existing.source.repo?.toLowerCase()!==String(options.repo).toLowerCase())
     throw new Error('El proyecto reservado no corresponde a este repositorio GitHub. No se modificó.');
    if(existing.archivedAt)throw new Error('Este proyecto está en la papelera. Restáuralo antes de actualizarlo; no se modificó.');
+   if(!SHA1.test(existing.source.commitSha||'')||!SHA1.test(existing.source.treeSha||''))
+    throw new Error('La procedencia GitHub guardada no es válida. No se intentó actualizar el proyecto.');
    const history=await snaps(operation.projectId),seq=existing.seq;
    const headId=operation.projectId+':'+seq;
    const latest=history.find(snapshot=>snapshot.id===headId);
@@ -194,7 +196,9 @@ export async function importGitHubProject(options={}){
     typeof existing.source.commitSha==='string'&&latest.source.commitSha?.toLowerCase()===existing.source.commitSha.toLowerCase()&&
     typeof existing.source.treeSha==='string'&&latest.source.treeSha?.toLowerCase()===existing.source.treeSha.toLowerCase();
    const legacyInitial=seq===1&&!latest.source;
-   localChanges=!(sourceMatches||legacyInitial);
+   if(latest.source&&!sourceMatches)
+    throw new Error('La procedencia de la última versión no coincide con el proyecto. No se intentó actualizar.');
+   localChanges=!latest.source&&seq>1;
    const integrity=await inspectSnapshot(latest,operation.projectId);
    if(!integrity.ok)throw new Error('La última versión guardada no supera la comprobación de integridad. No se intentó actualizar.');
    await read(latest.id);
