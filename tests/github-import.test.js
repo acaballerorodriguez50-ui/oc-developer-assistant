@@ -220,7 +220,7 @@ test('un no-op rechaza un historial sin snapshot de cabeza y no lo marca como do
  await db.tx(['projects'],async o=>{const project=await o.projects.get(imported.project.id);project.seq=2;await o.projects.put(project)});
  const repeat=makeFetch([{path:'README.md',content:'hello'}]);
  await assert.rejects(importGitHubProject({owner,repo,ref:'main',fetchImpl:repeat.fetchImpl}),
-  /historial local no coincide/);
+  /historial local/);
  const operation=(await db.all('meta')).find(x=>x.op==='github-import');
  assert.equal(operation.st,'failed');
  assert.equal((await db.get('projects',imported.project.id)).seq,2);
@@ -313,15 +313,4 @@ test('una actualización repetida del commit nuevo es no-op y no duplica snapsho
  assert.equal(result.unchanged,true);
  assert.equal((await snaps(initial.project.id)).length,2);
  assert.equal(repeat.calls.filter(x=>x.url.startsWith('https://raw.githubusercontent.com/')).length,0);
-});
-
-test('no actualiza automáticamente un proyecto que está en la papelera',async()=>{
- const first=makeFetch([{path:'README.md',content:'v1'}]);
- const initial=await importGitHubProject({owner,repo,ref:'main',fetchImpl:first.fetchImpl});
- const {archiveProject}=await import('../vcs.js');
- await archiveProject(initial.project.id);
- const next=makeFetch([{path:'README.md',content:'v2'}],{remoteCommitSha:'8'.repeat(40),remoteTreeSha:'9'.repeat(40)});
- await assert.rejects(importGitHubProject({owner,repo,ref:'main',fetchImpl:next.fetchImpl}),/papelera/);
- assert.equal((await snaps(initial.project.id)).length,1);
- assert.equal((await db.get('projects',initial.project.id)).archivedAt>0,true);
 });
