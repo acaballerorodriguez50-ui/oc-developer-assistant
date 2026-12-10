@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import * as db from '../db.js';
 import {fetchGitHubProject,importGitHubProject,findGitHubNameConflict,GITHUB_IMPORT_LIMITS} from '../github-import.js';
-import {snaps,read} from '../vcs.js';
+import {snaps,read,commit} from '../vcs.js';
 
 const owner='sample-owner',repo='sample-project',commitSha='1'.repeat(40),treeSha='2'.repeat(40);
 const base='https://api.github.com/repos/'+owner+'/'+repo;
@@ -251,6 +251,56 @@ test('una rama avanzada actualiza el mismo proyecto con snapshot inmutable y pro
  assert.equal(new TextDecoder().decode(v2['added.txt']),'nuevo');
  assert.equal(Object.hasOwn(v2,'remove.txt'),false);
  assert.equal((await db.all('projects')).length,1);
+});
+
+test('no-op remoto conserva y reconoce cambios locales sin crear otra versión',async()=>{
+ const first=makeFetch([{path:'README.md',content:'v1'}]);
+ const initial=await importGitHubProject({owner,repo,ref:'main',fetchImpl:first.fetchImpl});
+ await commit(initial.project.id,{'README.md':bytes('local')},'cambio local', 'dev',initial.snapshot.id);
+ const repeat=makeFetch([{path:'README.md',content:'v1'}]);
+ const result=await importGitHubProject({owner,repo,ref:'main',fetchImpl:repeat.fetchImpl});
+ assert.equal(result.unchanged,true);
+ assert.equal(result.localChanges,true);
+ assert.equal((await snaps(initial.project.id)).length,2);
+ assert.equal(repeat.calls.filter(x=>x.url.startsWith('https://raw.githubusercontent.com/')).length,0);
+ const local=await read(initial.project.id+':2');
+ assert.equal(new TextDecoder().decode(local['README.md']),'local');
+});
+
+test('una rama remota avanzada no reemplaza cambios locales sin confirmación',async()=>{
+ const first=makeFetch([{path:'README.md',content:'v1'}]);
+ const initial=await importGitHubProject({owner,repo,ref:'main',fetchImpl:first.fetchImpl});
+ await commit(initial.project.id,{'README.md':bytes('local')},'cambio local','dev',initial.snapshot.id);
+ const next=makeFetch([{path:'README.md',content:'v2'}],{remoteCommitSha:'4'.repeat(40),remoteTreeSha:'5'.repeat(40)});
+ await assert.rejects(
+  importGitHubProject({owner,repo,ref:'main',fetchImpl:next.fetchImpl}),
+  error=>error.code==='LOCAL_CHANGES'
+ );
+ assert.equal(next.calls.filter(x=>x.url.includes('/git/trees/')).length,0);
+ assert.equal(next.calls.filter(x=>x.url.startsWith('https://raw.githubusercontent.com/')).length,0);
+ assert.equal((await snaps(initial.project.id)).length,2);
+ assert.equal((await db.get('projects',initial.project.id)).source.commitSha,commitSha);
+ const local=await read(initial.project.id+':2');
+ assert.equal(new TextDecoder().decode(local['README.md']),'local');
+});
+
+test('con autorización explícita actualiza y conserva la versión con cambios locales',async()=>{
+ const first=makeFetch([{path:'README.md',content:'v1'}]);
+ const initial=await importGitHubProject({owner,repo,ref:'main',fetchImpl:first.fetchImpl});
+ await commit(initial.project.id,{'README.md':bytes('local')},'cambio local','dev',initial.snapshot.id);
+ const next=makeFetch([{path:'README.md',content:'v2'}],{remoteCommitSha:'4'.repeat(40),remoteTreeSha:'5'.repeat(40)});
+ const updated=await importGitHubProject({owner,repo,ref:'main',fetchImpl:next.fetchImpl,allowLocalChanges:true});
+ assert.equal(updated.project.id,initial.project.id);
+ assert.equal(updated.project.seq,3);
+ assert.equal(updated.snapshot.id,initial.project.id+':3');
+ assert.equal(updated.localChangesReplaced,true);
+ const history=await snaps(initial.project.id);
+ assert.equal(history.length,3);
+ const local=await read(initial.project.id+':2'),remote=await read(initial.project.id+':3');
+ assert.equal(new TextDecoder().decode(local['README.md']),'local');
+ assert.equal(new TextDecoder().decode(remote['README.md']),'v2');
+ assert.equal(history[1].source,undefined);
+ assert.equal(history[2].source.commitSha,'4'.repeat(40));
 });
 
 test('una actualización repetida del commit nuevo es no-op y no duplica snapshots',async()=>{
