@@ -378,7 +378,7 @@ test('todos los recursos declarados en la caché del Service Worker existen en e
   for (const file of cachedFiles) {
     if (file === './') continue;
     await assert.doesNotReject(
-      readFile(new URL('../' + file.replace(/^\\.\\//, ''), import.meta.url)),
+      readFile(new URL('../' + (file.startsWith('./') ? file.slice(2) : file), import.meta.url)),
       `falta el recurso declarado en la caché: ${file}`
     );
   }
