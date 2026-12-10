@@ -35,6 +35,22 @@ test('la caché incluye los recursos visuales y la nueva bienvenida',()=>{
  assert.match(sw,/C=PFX\+VER\+'-r\d+'/);
  for(const file of ['welcome.js','raptor-predator-core.svg','raptor-maskable.svg','raptor-predator-core-192.png','raptor-predator-core-512.png','raptor-predator-core.css'])assert.ok(sw.includes("'"+file+"'"),file);
 });
+test('Herramientas es una pantalla independiente entre Proyectos y Trabajo',()=>{
+ const nav=html.match(/<nav id="bottomNav"[\\s\\S]*?<\\/nav>/)?.[0]||'';
+ assert.ok(nav.indexOf('navProjects')<nav.indexOf('navTools'));
+ assert.ok(nav.indexOf('navTools')<nav.indexOf('navWork'));
+ assert.match(html,/<main id="toolsScreen" hidden>/);
+ assert.doesNotMatch(html.slice(html.indexOf('<main id="home">'),html.indexOf('<main id="toolsScreen"')),/id="tt"/);
+ assert.match(app,/show\('tools'\)/);
+ assert.match(app,/persistView\('tools'\)/);
+ assert.match(app,/saved\?\.v==='tools'/);
+});
+test('el botón de copiar autodiagnóstico acompaña al resultado y copia el informe completo',()=>{
+ assert.match(html,/id="copyDiagnostic"[^>]*hidden>Copiar autodiagnóstico/);
+ assert.match(html,/id="msgs"[\\s\\S]*id="out"[\\s\\S]*id="copyDiagnostic"/);
+ assert.match(app,/out\([\\s\\S]*notChecked\.join\([\\s\\S]*true\);await refresh/);
+ assert.match(app,/navigator\.clipboard\.writeText\(lastDiagnostic\)/);
+});
 test('la interfaz ofrece papelera reversible y navegación inferior',()=>{
  assert.match(html,/id="trashPanel"/);
  assert.match(html,/id="trashCards"/);
