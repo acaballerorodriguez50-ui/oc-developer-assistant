@@ -3,6 +3,16 @@ import {checkPath,checkCollisions,LIM} from './zip.js';
 import {importExternalProject,updateExternalProject,projects,snaps,beginGitHubImport,updateGitHubImport,heartbeatGitHubImport,finishGitHubImport} from './vcs.js';
 
 const API='https://api.github.com';
+
+const normalizeProjectName=value=>String(value??'').normalize('NFC').toLowerCase();
+
+/** Permite actualizar el mismo repositorio; bloquea colisiones de identidad. */
+export function findGitHubNameConflict(summaries,proposedName,owner,repo){
+ const matches=(Array.isArray(summaries)?summaries:[]).filter(s=>normalizeProjectName(s?.name)===normalizeProjectName(proposedName));
+ return matches.find(s=>!(s?.source?.type==='github'&&
+  normalizeProjectName(s.source.owner)===normalizeProjectName(owner)&&
+  normalizeProjectName(s.source.repo)===normalizeProjectName(repo)))||null;
+}
 export const GITHUB_IMPORT_LIMITS=Object.freeze({
  files:200,totalBytes:25*1024*1024,fileBytes:10*1024*1024,concurrency:3
 });
