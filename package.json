@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Herramientas locales de organización y análisis de proyectos de Raptor Engine",
   "scripts": {
-    "check": "node --check security.js && node --check app.js && node --check github-import.js && node --check welcome.js && node --check arp-github.js && node --check arp-poc.js && node --check efficiency-poc.js && node --check learning.js && node --check learning-ui.js && node --check analyzer.js && node --check patch.js && node --check db.js && node --check vcs.js && node --check zip.js && node --check selftest.js && node --check sw.js",
+    "check": "node --input-type=module -e 'import{readdirSync,statSync}from\"node:fs\";import{join}from\"node:path\";import{spawnSync}from\"node:child_process\";const skip=new Set([\"node_modules\",\".git\",\"site\",\"dist\",\"build\",\"coverage\",\"out\"]);const files=[];function walk(dir=\".\"){for(const name of readdirSync(dir)){if(skip.has(name)||name.startsWith(\".\")&&dir===\".\")continue;const path=join(dir,name);if(statSync(path).isDirectory())walk(path);else if(/\\.[cm]?js$/.test(name)&&!/\\.min\\.[cm]?js$/.test(name))files.push(path)}}walk();if(!files.length)throw Error(\"No se encontraron archivos JavaScript para comprobar\");for(const file of files){const result=spawnSync(process.execPath,[\"--check\",file],{encoding:\"utf8\"});if(result.status!==0){process.stderr.write(result.stderr||result.stdout);process.exit(result.status||1)}}console.log(`Sintaxis correcta: ${files.length} archivos JavaScript`)'",
     "test": "node --test"
   },
   "devDependencies": {
