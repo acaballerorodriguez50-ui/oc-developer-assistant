@@ -5,7 +5,7 @@ import test from 'node:test';
 import { shouldCheckLegacyCaches, isOwnedLegacyCache } from '../selftest.js';
 
 const swSource = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
-const cacheIdentity = swSource.match(/const VER='([^']+)',PFX='([^']+)',C=PFX\\+VER\\+'(-r\\d+)'/);
+const cacheIdentity = swSource.match(/const VER='([^']+)',PFX='([^']+)',C=PFX\+VER\+'(-r\d+)'/);
 assert.ok(cacheIdentity, 'no se pudo identificar la caché actual del Service Worker');
 const currentCache = `${cacheIdentity[2]}${cacheIdentity[1]}${cacheIdentity[3]}`;
 const appSource = await readFile(new URL('../app.js', import.meta.url), 'utf8');
