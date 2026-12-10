@@ -8,7 +8,7 @@
    <p class="welcome-kicker">TU TALLER DIGITAL</p>
    <h2>Piensa en grande. Trabaja con calma. Construye algo extraordinario.</h2>
    <p>Raptor mantiene tus proyectos organizados y protegidos mientras tú te concentras en crear.</p>
-   <div class="welcome-signature"><span>RAPTOR ENGINE</span><span>PREDATOR CORE</span></div>
+   <div class="welcome-signature"><span>CREADO POR CARLOS ALEJANDRO CABALLERO RODRÍGUES</span></div>
   </div>
  </div>
  <div class="welcome-progress" aria-hidden="true"><span></span></div>
@@ -30,6 +30,7 @@
  <h2>Mis proyectos</h2>
  <p class="hint">Aquí están tus proyectos. Cada uno tiene sus propios archivos y versiones, y no se mezclan con los demás.</p>
  <div id="cards"></div>
+ <details id="trashPanel"><summary>Papelera <span id="trashCount"></span></summary><p class="hint">Los proyectos enviados aquí no se destruyen: puedes restaurarlos con sus archivos e historial.</p><div id="trashCards"></div></details>
  <button class="big primary" id="newBtn">＋ Crear proyecto</button>
  <details id="ghImportPanel">
   <summary>＋ Abrir proyecto desde GitHub</summary>
@@ -95,4 +96,5 @@
  <p class="hint">Aquí puedes consultar los cambios guardados en este proyecto, revisar sus versiones, compararlas y recuperar estados anteriores. Cada vez que guardas cambios se crea una versión.</p>
  <section id="ls"></section>
 </main>
+<nav id="bottomNav" aria-label="Navegación principal"><button id="navProjects" type="button" aria-current="page"><span aria-hidden="true">▦</span><span>Proyectos</span></button><button id="navWork" type="button" aria-current="false"><span aria-hidden="true">⌘</span><span>Trabajo</span></button><button id="navTools" type="button" aria-current="false"><span aria-hidden="true">⚙</span><span>Herramientas</span></button></nav>
 <script type="module" src="welcome.js"></script><script type="module" src="app.js"></script></body></html>
