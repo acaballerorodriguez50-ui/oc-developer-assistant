@@ -36,20 +36,24 @@ test('la caché incluye los recursos visuales y la nueva bienvenida',()=>{
  for(const file of ['welcome.js','raptor-predator-core.svg','raptor-maskable.svg','raptor-predator-core-192.png','raptor-predator-core-512.png','raptor-predator-core.css'])assert.ok(sw.includes("'"+file+"'"),file);
 });
 test('Herramientas es una pantalla independiente entre Proyectos y Trabajo',()=>{
- const nav=html.match(/<nav id="bottomNav"[\\s\\S]*?<\\/nav>/)?.[0]||'';
+ const nav=html.slice(html.indexOf('<nav id="bottomNav"'),html.indexOf('</nav>'));
  assert.ok(nav.indexOf('navProjects')<nav.indexOf('navTools'));
  assert.ok(nav.indexOf('navTools')<nav.indexOf('navWork'));
- assert.match(html,/<main id="toolsScreen" hidden>/);
- assert.doesNotMatch(html.slice(html.indexOf('<main id="home">'),html.indexOf('<main id="toolsScreen"')),/id="tt"/);
- assert.match(app,/show\('tools'\)/);
- assert.match(app,/persistView\('tools'\)/);
- assert.match(app,/saved\?\.v==='tools'/);
+ assert.ok(html.includes('<main id="toolsScreen" hidden>'));
+ const home=html.slice(html.indexOf('<main id="home">'),html.indexOf('<main id="toolsScreen"'));
+ assert.ok(!home.includes('id="tt"'));
+ assert.ok(app.includes("show('tools')"));
+ assert.ok(app.includes("persistView('tools')"));
+ assert.ok(app.includes("saved?.v==='tools'"));
+ assert.ok(app.includes("state&&state.v==='tools'"));
 });
 test('el botón de copiar autodiagnóstico acompaña al resultado y copia el informe completo',()=>{
- assert.match(html,/id="copyDiagnostic"[^>]*hidden>Copiar autodiagnóstico/);
- assert.match(html,/id="msgs"[\\s\\S]*id="out"[\\s\\S]*id="copyDiagnostic"/);
- assert.match(app,/out\([\\s\\S]*notChecked\.join\([\\s\\S]*true\);await refresh/);
- assert.match(app,/navigator\.clipboard\.writeText\(lastDiagnostic\)/);
+ assert.ok(html.includes('id="copyDiagnostic" type="button" hidden>Copiar autodiagnóstico'));
+ const result=html.slice(html.indexOf('<section id="msgs"'),html.indexOf('</section>',html.indexOf('<section id="msgs"')));
+ assert.ok(result.indexOf('id="out"')<result.indexOf('id="copyDiagnostic"'));
+ assert.ok(app.includes("notChecked.join('\\n- '),true)"));
+ assert.ok(app.includes('navigator.clipboard.writeText(lastDiagnostic)'));
+ assert.ok(!html.includes('id="cp"'));
 });
 test('la interfaz ofrece papelera reversible y navegación inferior',()=>{
  assert.match(html,/id="trashPanel"/);
