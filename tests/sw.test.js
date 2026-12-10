@@ -370,7 +370,7 @@ async function reachableModules() {
 test('todos los módulos JavaScript estáticos alcanzables desde index.html están en la caché offline', async () => {
   const reachable = await reachableModules();
   for (const file of reachable) {
-    assert.ok(cachedFiles.includes(file), \`\${file} se importa desde la aplicación pero falta en la caché del Service Worker\`);
+    assert.ok(cachedFiles.includes(file), file + ' se importa desde la aplicación pero falta en la caché del Service Worker');
   }
 });
 
@@ -379,7 +379,7 @@ test('todos los recursos declarados en la caché del Service Worker existen en e
     if (file === './') continue;
     await assert.doesNotReject(
       readFile(new URL('../' + (file.startsWith('./') ? file.slice(2) : file), import.meta.url)),
-      \`falta el recurso declarado en la caché: \${file}\`
+      'falta el recurso declarado en la caché: ' + file
     );
   }
 });
@@ -390,7 +390,7 @@ test('todos los recursos de la caché offline se incluyen en la copia de GitHub 
   const copied = new Set(copyLine.trim().split(/\s+/).slice(1, -1));
   for (const file of cachedFiles) {
     if (file === './') continue;
-    assert.ok(copied.has(file.replace(/^\.\//, '')), \`\${file} está en la caché pero no se copia a GitHub Pages\`);
+    assert.ok(copied.has(file.replace(/^\.\//, '')), file + ' está en la caché pero no se copia a GitHub Pages');
   }
 });
 
