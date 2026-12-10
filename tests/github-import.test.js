@@ -3,7 +3,8 @@ import {beforeEach,afterEach,test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import * as db from '../db.js';
-import {fetchGitHubProject,importGitHubProject,GITHUB_IMPORT_LIMITS} from '../github-import.js';
+import {fetchGitHubProject,importGitHubProject,findGitHubNameConflict,GITHUB_IMPORT_LIMITS} from '../github-import.js';
+import {snaps,read} from '../vcs.js';
 
 const owner='sample-owner',repo='sample-project',commitSha='1'.repeat(40),treeSha='2'.repeat(40);
 const base='https://api.github.com/repos/'+owner+'/'+repo;
@@ -14,14 +15,14 @@ const gitSha=value=>createHash('sha1').update(Buffer.concat([Buffer.from('blob '
 const response=(data,{status=200}={})=>({ok:status>=200&&status<300,status,json:async()=>data,arrayBuffer:async()=>Buffer.from(data).buffer});
 const rawResponse=value=>({ok:true,status:200,headers:new Headers(),body:new ReadableStream({start(controller){controller.enqueue(new Uint8Array(Buffer.from(value)));controller.close()}})});
 const entry=(path,value,mode='100644')=>({path,type:'blob',mode,size:bytes(value).length,sha:gitSha(value)});
-const makeFetch=(files,{truncated=false,extra=[]}={})=>{
+const makeFetch=(files,{truncated=false,extra=[],remoteCommitSha=commitSha,remoteTreeSha=treeSha,ref='main'}={})=>{
  const calls=[];
  const entries=files.map(x=>entry(x.path,x.content,x.mode));
  const fetchImpl=async(url,options={})=>{
   calls.push({url,options});
-  if(url===base+'/commits/main')return response({sha:commitSha,commit:{tree:{sha:treeSha}}});
-  if(url===base+'/git/trees/'+treeSha+'?recursive=1')return response({sha:treeSha,truncated,tree:[...entries,...extra]});
-  const item=files.find(x=>url==='https://raw.githubusercontent.com/'+owner+'/'+repo+'/'+commitSha+'/'+x.path);
+  if(url===base+'/commits/'+ref)return response({sha:remoteCommitSha,commit:{tree:{sha:remoteTreeSha}}});
+  if(url===base+'/git/trees/'+remoteTreeSha+'?recursive=1')return response({sha:remoteTreeSha,truncated,tree:[...entries,...extra]});
+  const item=files.find(x=>url==='https://raw.githubusercontent.com/'+owner+'/'+repo+'/'+remoteCommitSha+'/'+x.path);
   if(item)return rawResponse(item.content);
   throw new Error('URL inesperada: '+url);
  };
@@ -184,9 +185,93 @@ test('cancelar una importación durante la descarga no crea proyecto ni versión
  assert.equal((await db.all('projects')).length,0);assert.equal((await db.all('snaps')).length,0);
 });
 
-test('reintentar una importación ya completada no crea un proyecto duplicado',async()=>{
- const {fetchImpl}=makeFetch([{path:'README.md',content:'hello'}]);
- await importGitHubProject({owner,repo,ref:'main',fetchImpl});
- await assert.rejects(importGitHubProject({owner,repo,ref:'main',fetchImpl}),/ya se importaron/);
+test('la comprobación de nombre permite el mismo repositorio GitHub para consultar si el commit cambió',()=>{
+ const summaries=[{name:'octocat/Hello-World',source:{type:'github',owner:'octocat',repo:'Hello-World',commitSha:'7fd1'}}];
+ assert.equal(findGitHubNameConflict(summaries,'octocat/Hello-World','octocat','Hello-World'),null);
+});
+
+test('la comprobación de nombre bloquea otro repositorio o un proyecto sin procedencia GitHub',()=>{
+ const github=[{name:'octocat/Hello-World',source:{type:'github',owner:'someone-else',repo:'Hello-World'}}];
+ const local=[{name:'octocat/Hello-World',source:null}];
+ assert.equal(findGitHubNameConflict(github,'octocat/Hello-World','octocat','Hello-World'),github[0]);
+ assert.equal(findGitHubNameConflict(local,'octocat/Hello-World','octocat','Hello-World'),local[0]);
+});
+
+test('la identidad del repositorio no depende de mayúsculas ni de normalización Unicode del nombre',()=>{
+ const summaries=[{name:'OCTOCAT/hello-world',source:{type:'github',owner:'OCTOCAT',repo:'HELLO-WORLD'}}];
+ assert.equal(findGitHubNameConflict(summaries,'octocat/Hello-World','octocat','hello-world'),null);
+});
+
+test('una referencia ya importada con el mismo commit no descarga blobs ni crea otra versión',async()=>{
+ const first=makeFetch([{path:'README.md',content:'hello'}]);
+ const imported=await importGitHubProject({owner,repo,ref:'main',fetchImpl:first.fetchImpl});
+ const repeat=makeFetch([{path:'README.md',content:'hello'}]);
+ const result=await importGitHubProject({owner,repo,ref:'main',fetchImpl:repeat.fetchImpl});
+ assert.equal(result.unchanged,true);
+ assert.equal(result.project.id,imported.project.id);
+ assert.equal((await snaps(imported.project.id)).length,1);
+ assert.equal(repeat.calls.filter(x=>x.url.includes('/git/trees/')).length,0);
+ assert.equal(repeat.calls.filter(x=>x.url.startsWith('https://raw.githubusercontent.com/')).length,0);
+});
+
+test('un no-op rechaza un historial sin snapshot de cabeza y no lo marca como done',async()=>{
+ const first=makeFetch([{path:'README.md',content:'hello'}]);
+ const imported=await importGitHubProject({owner,repo,ref:'main',fetchImpl:first.fetchImpl});
+ await db.tx(['projects'],async o=>{const project=await o.projects.get(imported.project.id);project.seq=2;await o.projects.put(project)});
+ const repeat=makeFetch([{path:'README.md',content:'hello'}]);
+ await assert.rejects(importGitHubProject({owner,repo,ref:'main',fetchImpl:repeat.fetchImpl}),
+  /historial local no coincide/);
+ const operation=(await db.all('meta')).find(x=>x.op==='github-import');
+ assert.equal(operation.st,'failed');
+ assert.equal((await db.get('projects',imported.project.id)).seq,2);
+ assert.equal((await snaps(imported.project.id)).length,1);
+});
+
+test('una rama avanzada actualiza el mismo proyecto con snapshot inmutable y procedencia por versión',async()=>{
+ const first=makeFetch([{path:'README.md',content:'v1'},{path:'remove.txt',content:'retirar'}]);
+ const initial=await importGitHubProject({owner,repo,ref:'main',fetchImpl:first.fetchImpl});
+ const second=makeFetch([{path:'README.md',content:'v2'},{path:'added.txt',content:'nuevo'}],
+  {remoteCommitSha:'4'.repeat(40),remoteTreeSha:'5'.repeat(40)});
+ const updated=await importGitHubProject({owner,repo,ref:'main',fetchImpl:second.fetchImpl});
+ assert.equal(updated.project.id,initial.project.id);
+ assert.equal(updated.project.seq,2);
+ assert.equal(updated.snapshot.id,initial.project.id+':2');
+ assert.equal(updated.snapshot.parent,1);
+ assert.equal(updated.snapshot.source.commitSha,'4'.repeat(40));
+ assert.equal(updated.project.source.commitSha,'4'.repeat(40));
+ const history=await snaps(initial.project.id);
+ assert.equal(history.length,2);
+ assert.equal(history[0].source.commitSha,commitSha);
+ assert.equal(history[1].source.commitSha,'4'.repeat(40));
+ const v1=await read(initial.project.id+':1');
+ const v2=await read(initial.project.id+':2');
+ assert.equal(new TextDecoder().decode(v1['README.md']),'v1');
+ assert.equal(new TextDecoder().decode(v1['remove.txt']),'retirar');
+ assert.equal(new TextDecoder().decode(v2['README.md']),'v2');
+ assert.equal(new TextDecoder().decode(v2['added.txt']),'nuevo');
+ assert.equal(Object.hasOwn(v2,'remove.txt'),false);
  assert.equal((await db.all('projects')).length,1);
+});
+
+test('una actualización repetida del commit nuevo es no-op y no duplica snapshots',async()=>{
+ const first=makeFetch([{path:'README.md',content:'v1'}]);
+ const initial=await importGitHubProject({owner,repo,ref:'main',fetchImpl:first.fetchImpl});
+ const next=makeFetch([{path:'README.md',content:'v2'}],{remoteCommitSha:'6'.repeat(40),remoteTreeSha:'7'.repeat(40)});
+ await importGitHubProject({owner,repo,ref:'main',fetchImpl:next.fetchImpl});
+ const repeat=makeFetch([{path:'README.md',content:'v2'}],{remoteCommitSha:'6'.repeat(40),remoteTreeSha:'7'.repeat(40)});
+ const result=await importGitHubProject({owner,repo,ref:'main',fetchImpl:repeat.fetchImpl});
+ assert.equal(result.unchanged,true);
+ assert.equal((await snaps(initial.project.id)).length,2);
+ assert.equal(repeat.calls.filter(x=>x.url.startsWith('https://raw.githubusercontent.com/')).length,0);
+});
+
+test('no actualiza automáticamente un proyecto que está en la papelera',async()=>{
+ const first=makeFetch([{path:'README.md',content:'v1'}]);
+ const initial=await importGitHubProject({owner,repo,ref:'main',fetchImpl:first.fetchImpl});
+ const {archiveProject}=await import('../vcs.js');
+ await archiveProject(initial.project.id);
+ const next=makeFetch([{path:'README.md',content:'v2'}],{remoteCommitSha:'8'.repeat(40),remoteTreeSha:'9'.repeat(40)});
+ await assert.rejects(importGitHubProject({owner,repo,ref:'main',fetchImpl:next.fetchImpl}),/papelera/);
+ assert.equal((await snaps(initial.project.id)).length,1);
+ assert.equal((await db.get('projects',initial.project.id)).archivedAt>0,true);
 });
