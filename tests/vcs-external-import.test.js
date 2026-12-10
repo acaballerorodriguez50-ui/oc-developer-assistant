@@ -68,6 +68,28 @@ test('una escritura fallida al actualizar revierte blobs, snapshot, contador y p
  assert.equal((await db.get('meta',next.k)).st,'start');
 });
 
+test('una actualización exige autorización si ya existen cambios locales y conserva ambas versiones',async()=>{
+ const first=await beginGitHubImport({owner:source.owner,repo:source.repo,requestedRef:source.requestedRef});
+ const initial=await importExternalProject('sample project',{'README.md':new TextEncoder().encode('v1')},
+  {...source,fileCount:1,totalBytes:2,idempotencyKey:first.idempotencyKey},first.projectId,first);
+ const local=await commit(initial.project.id,{'README.md':new TextEncoder().encode('local')},'cambio local','dev',initial.snapshot.id);
+ const next=await beginGitHubImport({owner:source.owner,repo:source.repo,requestedRef:source.requestedRef});
+ const nextSource={...source,fileCount:1,totalBytes:2,commitSha:'3'.repeat(40),treeSha:'4'.repeat(40),idempotencyKey:next.idempotencyKey};
+ await assert.rejects(updateExternalProject(initial.project.id,{'README.md':new TextEncoder().encode('remote')},nextSource,next),/cambios locales/);
+ assert.equal((await db.get('projects',initial.project.id)).seq,2);
+ assert.equal((await db.get('meta',next.k)).st,'start');
+ const accepted=await updateExternalProject(initial.project.id,{'README.md':new TextEncoder().encode('remote')},nextSource,next,{allowLocalChanges:true});
+ assert.equal(accepted.localChangesReplaced,true);
+ assert.equal(accepted.snapshot.n,3);
+ const history=await snaps(initial.project.id);
+ assert.equal(history.length,3);
+ assert.equal(history[1].id,local.id);
+ assert.equal(history[1].source,undefined);
+ const localFiles=await read(local.id),remoteFiles=await read(accepted.snapshot.id);
+ assert.equal(new TextDecoder().decode(localFiles['README.md']),'local');
+ assert.equal(new TextDecoder().decode(remoteFiles['README.md']),'remote');
+});
+
 test('rechaza una actualización si otra escritura avanzó el proyecto durante la descarga',async()=>{
  const first=await beginGitHubImport({owner:source.owner,repo:source.repo,requestedRef:source.requestedRef});
  const initial=await importExternalProject('sample project',{'README.md':new TextEncoder().encode('v1')},{...source,fileCount:1,totalBytes:2,idempotencyKey:first.idempotencyKey},first.projectId,first);
