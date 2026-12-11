@@ -21,11 +21,67 @@ const CATS={
 const decoder=new TextDecoder("utf-8",{fatal:false});
 const extOf=p=>{const n=p.split("/").pop()||"",i=n.lastIndexOf(".");return i>0?n.slice(i+1).toLowerCase():""};
 const count=(s,re)=>[...s.matchAll(re)].length;
+// Reglas explícitas y conservadoras para comentarios por familia de archivo.
+const COMMENT_STYLES={
+ lineC:new Set(["js","mjs","cjs","jsx","ts","tsx","java","kt","cs","c","cpp","h","hpp","go","rs","scss"]),
+ hash:new Set(["py","rb","sh","yml","yaml","gd","php"]),
+ blockC:new Set(["js","mjs","cjs","jsx","ts","tsx","java","kt","cs","c","cpp","h","hpp","go","rs","scss","css","sql"]),
+ html:new Set(["html","htm","xml","svg"])
+};
+const MARKER=/^(TODO|FIXME|HACK|XXX)(?:[ \t]*[:(].*|[ \t]*)$/;
+function markerInComment(value){
+ return MARKER.test(value.replace(/^\s*\*?\s*/,"").trim());
+}
+function hasLineMarker(line,delimiter){
+ let at=line.indexOf(delimiter);
+ while(at>=0){
+  if(at===0||line[at-1]===" "||line[at-1]==="\t"){
+   if(markerInComment(line.slice(at+delimiter.length)))return true;
+   break;
+  }
+  at=line.indexOf(delimiter,at+delimiter.length);
+ }
+ return false;
+}
+function hasBlockMarker(text,open,close){
+ let from=0;
+ while(true){
+  const start=text.indexOf(open,from);if(start<0)return false;
+  const end=text.indexOf(close,start+open.length),stop=end<0?text.length:end;
+  if(text.slice(start+open.length,stop).split(/\r?\n/).some(markerInComment))return true;
+  if(end<0)return false;
+  from=end+close.length;
+ }
+}
+function hasExplicitTextMarker(line,markdown){
+ const prefix=markdown?/[ \t]{0,3}(?:(?:[-*+]\s+)|(?:\d+[.)]\s+)|(?:>\s*)|(?:\[\s\]\s+))*/:/^\s*/;
+ return markerInComment(line.replace(prefix,""));
+}
+function hasPendingMarker(text,ext){
+ if(ext==="json"||!text)return false;
+ if(ext==="md"||ext==="txt"){
+  const markdown=ext==="md";let fence=null;
+  for(const line of text.split(/\r?\n/)){
+   const match=line.trimStart().match(/^(\x60{3,}|~{3,})/);
+   if(markdown&&match){const token=match[1][0];if(!fence)fence=token;else if(fence===token)fence=null;continue;}
+   if(fence)continue;
+   if(markdown&&hasBlockMarker(line,"<!--","-->"))return true;
+   if(hasExplicitTextMarker(line,markdown))return true;
+  }
+  return false;
+ }
+ if(COMMENT_STYLES.lineC.has(ext)&&text.split(/\r?\n/).some(line=>hasLineMarker(line,"//")))return true;
+ if(ext==="sql"&&text.split(/\r?\n/).some(line=>hasLineMarker(line,"--")))return true;
+ if(COMMENT_STYLES.hash.has(ext)&&text.split(/\r?\n/).some(line=>hasLineMarker(line,"#")))return true;
+ if(COMMENT_STYLES.blockC.has(ext)&&hasBlockMarker(text,"/*","*/"))return true;
+ if(COMMENT_STYLES.html.has(ext)&&hasBlockMarker(text,"<!--","-->"))return true;
+ return false;
+}
 function inspectText(path,text,ext){
  const issues=[],notes=[],lines=text.split(/\r?\n/);
  const add=(level,code,detail,line)=>issues.push({level,code,detail,line:line||null});
  lines.forEach((line,i)=>{
-  if(/\b(TODO|FIXME|HACK|XXX)\b/i.test(line))add("note","Pendiente","Hay una anotación pendiente en el código",i+1);
+  if(hasPendingMarker(line,ext))add("note","Pendiente","Hay una anotación pendiente en el código",i+1);
   if(ext==="js"||ext==="mjs"||ext==="cjs"||ext==="jsx"||ext==="ts"||ext==="tsx"){
    if(/\bdebugger\b\s*;?/.test(line))add("review","Depuración","Se encontró una instrucción debugger",i+1);
    if(/\beval\s*\(/.test(line))add("review","Eval","eval() ejecuta texto como código; conviene revisar si es imprescindible",i+1);
