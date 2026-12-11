@@ -1,5 +1,5 @@
 import*as V from './vcs.js';import{importGitHubProject,findGitHubNameConflict}from'./github-import.js';import{run}from './selftest.js';import{analyzeSnapshot,formatBytes,classifyFile}from'./analyzer.js';import{preparePatch}from'./patch.js';import{initLearningPanel}from'./learning-ui.js';import{ensureInitialLessons,saveLesson}from'./learning.js';import{redactSecrets}from'./security.js';
-const VER='0.3.2',$=i=>document.getElementById(i),errorDetails=error=>{if(error instanceof Error){const stack=typeof error.stack==='string'?error.stack.split('\n').slice(0,3).join(' | '):'';return[error.name||'Error',error.message||'Sin mensaje',stack].filter(Boolean).join(' · ')}return String(error??'Error desconocido')},out=m=>{const safe=redactSecrets(m||'').value;$('out').textContent=safe;$('msgs').hidden=!safe;if(safe)$('msgs').scrollIntoView({block:'nearest'})};let pid=null,busy=false,seq=0,pendingPatch=null,importController=null;
+const VER='0.3.2',$=i=>document.getElementById(i),errorDetails=error=>{if(error instanceof Error){const stack=typeof error.stack==='string'?error.stack.split('\n').slice(0,3).join(' | '):'';return[error.name||'Error',error.message||'Sin mensaje',stack].filter(Boolean).join(' · ')}return String(error??'Error desconocido')},out=m=>{const safe=redactSecrets(m||'').value;$('out').textContent=safe;$('msgs').hidden=!safe;if(safe)$('msgs').scrollIntoView({block:'nearest'})};let pid=null,busy=false,seq=0,pendingPatch=null,importController=null,backupTargetSid=null;
 const dl=(blob,name)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name.replace(/[\\/:*?"<>|\x00-\x1f]/g,'_');a.hidden=true;document.body.append(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(a.href)},6e4)};
 const guard=f=>async(...a)=>{if(busy)return out('Espera un momento: hay otra operación en curso.');busy=true;if($('patchReject'))$('patchReject').disabled=true;try{await f(...a)}catch(e){const m=e?.message||'error inesperado';out(/El proyecto cambió mientras se preparaba la operación/.test(m)?'Otra pestaña guardó cambios mientras preparabas esta operación. No se sobrescribió nada. Revisa la versión más reciente y repite la operación.':'No se pudo completar: '+m);V.log('error',errorDetails(e))}finally{busy=false;if($('patchReject'))$('patchReject').disabled=false}};
 addEventListener('raptor-db-versionchange',()=>{const box=$('up');box.className='warn';box.replaceChildren(D('strong','','Raptor se ha actualizado en otra pestaña. Recarga esta pestaña para continuar.'),document.createTextNode(' '));const b=D('button','sm','Recargar ahora');b.onclick=requestTabReload;box.append(b)});
@@ -44,6 +44,10 @@ const when=t=>{const d=Date.now()-t;if(!(d>=0))return fmt(t);const m=Math.round(
 const nver=n=>`${n} ${n===1?'versión':'versiones'}`,narch=n=>`${n} ${n===1?'archivo':'archivos'}`;
 const KIND={dev:'normal',stable:'estable',restore:'punto de restauración'};
 const same=n=>n.normalize('NFC').toLowerCase();
+function updateBackupTargetHint(history=[]){
+ const selected=history.find(x=>x.id===backupTargetSid);
+ $('backupTargetHint').textContent=selected?'Destino de la copia: solo la versión #'+selected.n+'.':'Destino de la copia: todo el proyecto, con su historial y memoria.';
+}
 // ---- Navegación: «Mis proyectos» ⇄ «Trabajo del proyecto». pid = proyecto abierto (null en «Mis proyectos») ----
 const show=v=>{$('home').hidden=v!=='home';$('toolsScreen').hidden=v!=='tools';$('work').hidden=v!=='work';for(const [id,active] of [['navProjects',v==='home'],['navWork',v==='work'],['navTools',v==='tools']]){const b=$(id);if(b)b.setAttribute('aria-current',active?'page':'false')}scrollTo(0,0)};
 const refresh=()=>pid?renderWork():renderHome();
@@ -60,7 +64,7 @@ async function renderHome(newId){const my=++seq,ss=await V.summaries(),items=[];
   const del=D('button','sm danger','Eliminar proyecto');del.disabled=!!s.invalidProject;del.onclick=e=>{e.stopPropagation();void guard(async()=>{if(learningOperationActive())return out('Espera a que termine el guardado de aprendizaje antes de eliminar un proyecto.');if(!confirm('Vas a eliminar «'+s.name+'» y sus '+nver(s.versions||0)+'. También se borrarán su historial, sus registros de copia y su memoria exclusiva. Esta acción no se puede deshacer. Si quieres conservarlo, descarga antes una copia ZIP. ¿Continuar?'))return;const removed=await V.deleteProject(s.id);await renderHome();await status();out('Proyecto «'+removed.name+'» eliminado. Los archivos ZIP que hayas descargado fuera de Raptor no se han tocado.')})()};c.append(b,del);if(!s.invalidProject)c.onclick=safe(()=>openProject(s.id));items.push(c)}
  $('cards').replaceChildren(...items);if(newId){const n=$('cards').querySelector('.nuevo');if(n)n.scrollIntoView({block:'center'})}}
 async function openProject(id,fromPop){if(busy)return out('Espera un momento: hay otra operación en curso.');
- busy=true;try{pid=id;++seq;out('');clearPatchReview();$('fileBrowser').hidden=true;$('fileList').replaceChildren();$('fileContent').textContent='Selecciona un archivo para consultarlo.';$('analysis').hidden=true;$('analysisOut').textContent='';$('patchFind').value='';$('patchReplace').value='';for(const e of['wname','wsum','wsum2','bk','ls'])$(e).replaceChildren(); // nada del proyecto anterior queda a la vista
+ busy=true;try{if(pid!==id)backupTargetSid=null;pid=id;++seq;out('');clearPatchReview();$('fileBrowser').hidden=true;$('fileList').replaceChildren();$('fileContent').textContent='Selecciona un archivo para consultarlo.';$('analysis').hidden=true;$('analysisOut').textContent='';$('patchFind').value='';$('patchReplace').value='';for(const e of['wname','wsum','wsum2','bk','ls'])$(e).replaceChildren(); // nada del proyecto anterior queda a la vista
   if(!fromPop)history.pushState({v:'work',id},'');show('work');await renderWork()
  }finally{busy=false}}
 async function goHome(){if(busy)return out('Espera un momento: hay otra operación en curso.');pid=null;++seq;out('');show('home');await renderHome();await status()}
@@ -83,21 +87,24 @@ async function renderWork(){const my=++seq,id=pid;$('fileBrowser').hidden=true;$
  if(ss.invalidVersions)w('warn',ss.invalidVersions+' registro(s) de versión dañados o incoherentes no se cuentan como versiones válidas.');
  if(bs.invalidSnapshots)w('warn',bs.invalidSnapshots+' instantánea(s) no superaron la validación y no se usan para comprobar copias.');
  if(bs.invalid)w('warn',bs.invalid+' registro(s) de copia dañados o incoherentes fueron ignorados.');
- if(V.needsBackup(bs))w('warn',bs.verN?`⚠ Tu última copia de seguridad comprobada es de la versión #${bs.verN}; la actual es la #${bs.head}. Descarga una copia ZIP nueva y compruébala.`:'⚠ Este proyecto no tiene ninguna copia de seguridad comprobada. Toca «Guardar copia de esta versión» en una versión, guarda el archivo y luego usa «Comprobar copia».');
+ if(V.needsBackup(bs))w('warn',bs.verN?`⚠ Tu última copia comprobada llega a la versión #${bs.verN}; la actual es la #${bs.head}. Usa «Guardar copia» para guardar el estado que quieras conservar.`:'⚠ Este proyecto todavía no tiene una copia de versión comprobada. Usa «Guardar copia» para guardar una versión o el proyecto completo.');
  else if(bs.head)w('info',`✔ Última copia de seguridad comprobada: versión #${bs.verN}.`);
- if(bs.pending)w('info',`${bs.pending} copia(s) descargada(s) sin comprobar. Usa «Comprobar copia» para confirmar que el archivo está bien.`);
+ if(bs.pending)w('info',`${bs.pending} copia(s) de versión descargada(s) pendientes de cargar. Al usar «Cargar copia», Raptor comprueba su integridad automáticamente.`);
  if(pbs.verified){const current=pbs.verified.projectSeq===ss.versions&&!ss.invalidVersions;w(current?'info':'warn',`Última copia completa comprobada: ${fmt(pbs.verified.tsVer)} · contiene ${nver(pbs.verified.projectSeq)}.`+(current?' Coincide con el historial válido actual.':' Hay cambios posteriores o versiones dañadas; conviene crear otra copia.'))}
- if(pbs.latest&&pbs.latest.state!=='verified')w('info',pbs.latest.state==='generated'?'Hay una copia completa generada; falta iniciar la descarga y comprobar el archivo guardado.':'La descarga de la copia completa se inició; falta seleccionar el archivo guardado para comprobarlo.');
+ if(pbs.latest&&pbs.latest.state!=='verified')w('info',pbs.latest.state==='generated'?'Hay una copia completa generada; falta iniciar la descarga y cargar el ZIP guardado.':'La descarga de la copia completa se inició; falta cargar el ZIP guardado para completar la comprobación.');
+ if(!snaps.some(x=>x.id===backupTargetSid))backupTargetSid=null;updateBackupTargetHint(snaps);
  if(!snaps.length){l.append(D('p','','Aquí aparecerán tus versiones.'));await initLearningPanel({projectId:id,versionId:null});return}
- l.append(D('p','hint','«Estable» es una versión que sabes que funciona bien. Al marcarla se descarga también una copia ZIP.'));
+ l.append(D('p','hint','«Estable» marca una versión que sabes que funciona bien. Puedes elegir una versión para guardarla con el botón «Guardar copia».'));
  snaps.forEach((s,i)=>{const rawKind=kinds[i],kd=['dev','restore','stable'].includes(rawKind)?rawKind:'unknown',no=Number.isSafeInteger(s?.n)?s.n:'?',tree=s?.tree&&typeof s.tree==='object'&&!Array.isArray(s.tree)?s.tree:null,count=tree?Object.keys(tree).length:0,stamp=Number.isFinite(s?.ts)?fmt(s.ts):'fecha desconocida',msg=typeof s?.msg==='string'&&s.msg?s.msg:'(descripción no disponible)',r=D('div','v'),cab=D('div','cab'),c=Object.assign(document.createElement('input'),{type:'checkbox',value:s.id,id:'c'+i});
   cab.append(`Versión #${no}`,D('span','k '+kd,KIND[kd]||kd));r.append(cab,D('div','',msg),D('small','',`${stamp} · ${narch(count)}${tree?'':' · contenido no disponible'}`));
   const lb=D('label','');lb.htmlFor=c.id;lb.append(c,'Elegir para comparar');r.append(lb);
+  const saveChoice=Object.assign(document.createElement('input'),{type:'radio',name:'backupVersionTarget',value:s.id,id:'b'+i,checked:backupTargetSid===s.id});
+  saveChoice.onchange=()=>{backupTargetSid=s.id;updateBackupTargetHint(snaps)};
+  const saveLabel=D('label','');saveLabel.htmlFor=saveChoice.id;saveLabel.append(saveChoice,'Usar esta versión para «Guardar copia»');r.append(saveLabel);
   const B=(t,f)=>{const x=D('button','sm',t);x.onclick=guard(f);r.append(x)};
-  const zipIt=async()=>{const{blob,rec}=await V.makeBackup(s.id);dl(blob,`${ss.name}_v${s.n}.zip`);await V.markDownloaded(rec.id);out(`Copia generada y descarga iniciada (${(rec.size/1024).toFixed(0)} KB). Aún NO cuenta como segura: busca el archivo en Descargas y usa «Comprobar copia».`);await renderWork()};
-  if(kd!=='stable')B('Marcar como estable',async()=>{await V.markStable(s.id);await zipIt()});
+  if(kd!=='stable')B('Marcar como estable',async()=>{await V.markStable(s.id);out('Versión #'+s.n+' marcada como estable. Si quieres guardar un ZIP, selecciona esta versión y pulsa «Guardar copia».');await renderWork()});
   B('Volver a esta versión',async()=>{if(!confirm(`Vas a volver a la versión #${s.n}.\n\nAntes se guarda automáticamente lo que tienes ahora como «punto de restauración», así que no pierdes nada.\n\n¿Continuar?`))return;await V.restore(id,s.id);out('Listo: se volvió a esa versión y se comprobó que quedó bien.');await renderWork()});
-  B('Guardar copia de esta versión',zipIt);l.append(r)});await initLearningPanel({projectId:id,versionId:snaps[0]?.id||null})}
+  l.append(r)});await initLearningPanel({projectId:id,versionId:snaps[0]?.id||null})}
 // ---- Crear proyecto ----
 const closeForm=()=>{$('newForm').hidden=true;$('newBtn').hidden=false};
 $('newBtn').onclick=()=>{out('');$('newForm').hidden=false;$('newBtn').hidden=true;$('newName').value='';$('newName').focus()};
@@ -187,44 +194,53 @@ $('ghCancelTop').onclick=()=>{
 };
 $('msgX').onclick=()=>out('');
 $('pe').onclick=guard(async()=>{const r=await requestProtection();out(r.state==='yes'?'Listo: Chrome concedió la protección del almacenamiento.':r.state==='no'?'Chrome no concedió la protección. Instala la app desde el menú ⋮ y vuelve a intentarlo.':r.state==='unsupported'?'Este navegador no ofrece la protección de almacenamiento.':'No se pudo solicitar la protección: '+r.message);await status()});
-const need=x=>()=>pid?$(x).click():out('Abre primero un proyecto.');$('im').onclick=need('fi');$('iz').onclick=need('zi');
+const need=x=>()=>pid?$(x).click():out('Abre primero un proyecto.');$('im').onclick=need('fi');
 $('fi').onchange=guard(async e=>{const fs=[...e.target.files],id=pid;e.target.value='';if(!fs.length||!id)return;
  const l=await V.snaps(id),base=l.length?await V.read(l[l.length-1].id):Object.create(null),inc=[];
  for(const f of fs)inc.push([f.name,new Uint8Array(await f.arrayBuffer())]);
- const m=await V.mergeFiles(base,inc); // lanza si hay nombres repetidos, colisiones de mayúsculas o nombres no permitidos
+ const m=await V.mergeFiles(base,inc);
  if(!m.added.length&&!m.replaced.length)return out('Sin cambios: '+(m.unchanged.length>1?'esos archivos ya están idénticos':'ese archivo ya está idéntico')+' en la última versión. No se guardó una versión nueva.');
- const lst=(t,x)=>x.length?`${t} (${x.length}): ${x.slice(0,8).join(', ')}${x.length>8?'…':''}\n`:'';
+ const lst=(t,x)=>x.length?t+' ('+x.length+'): '+x.slice(0,8).join(', ')+(x.length>8?'…':'')+'\n':'';
  if(m.replaced.length&&!confirm(lst('Se REEMPLAZARÁN',m.replaced)+lst('Se añadirán',m.added)+lst('Sin cambios',m.unchanged)+'\nLa versión anterior se conserva en el historial. ¿Continuar?'))return out('Cancelado: no se guardó nada.');
  const msg=prompt('¿Qué cambiaste? Escribe una nota corta para esta versión','Cambios');if(msg===null)return out('Cancelado: no se guardó nada.');
- const s=await V.commit(id,m.files,msg,'dev',l.length?l[l.length-1].id:id+':0');out(`Versión #${s.n} guardada y comprobada.\n`+lst('Añadidos',m.added)+lst('Reemplazados',m.replaced)+lst('Sin cambios',m.unchanged));await renderWork()});
-$('zi').onchange=guard(async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const id=pid;if(!id)return out('Abre primero un proyecto.');const base=await V.snaps(id),head=base[base.length-1],expected=head?.id||id+':0';const bytes=new Uint8Array(await f.arrayBuffer());const s=await V.importZip(id,bytes,expected);out(`Copia recuperada y comprobada: quedó como versión #${s.n}.`);await renderWork()});
-
-
-$('pbMake').onclick=guard(async()=>{
+ const saved=await V.commit(id,m.files,msg,'dev',l.length?l[l.length-1].id:id+':0');out('Versión #'+saved.n+' guardada y comprobada.\n'+lst('Añadidos',m.added)+lst('Reemplazados',m.replaced)+lst('Sin cambios',m.unchanged));await renderWork()});
+$('backupSave').onclick=guard(async()=>{
  const id=pid;if(!id)return out('Abre primero un proyecto.');
- const project=(await V.summaries()).find(x=>x.id===id);if(!project)return out('El proyecto ya no está disponible.');
- const result=await V.makeProjectBackup(id);
- dl(result.blob,project.name+'_copia_completa.zip');
- let note='La descarga se ha iniciado, pero Chrome no confirma que el archivo haya quedado guardado.';
- try{await V.markProjectBackupDownloaded(result.recordId)}catch{note='La descarga se inició, pero no se pudo actualizar el registro local de descarga.'}
+ const history=await V.snaps(id),selected=history.find(x=>x.id===backupTargetSid);
+ if(backupTargetSid&&!selected){backupTargetSid=null;updateBackupTargetHint(history)}
+ if(selected){
+  const result=await V.makeBackup(selected.id);
+  dl(result.blob,$('wname').textContent+'_v'+selected.n+'.zip');
+  await V.markDownloaded(result.rec.id);
+  out('Copia de la versión #'+selected.n+' generada y verificada. La descarga se inició; Chrome no confirma por sí solo que el archivo quedó guardado.');
+ }else{
+  const project=(await V.summaries()).find(x=>x.id===id);if(!project)return out('El proyecto ya no está disponible.');
+  const result=await V.makeProjectBackup(id);
+  dl(result.blob,project.name+'_copia_completa.zip');
+  let note='La descarga se inició; Chrome no confirma por sí solo que el archivo quedó guardado.';
+  try{await V.markProjectBackupDownloaded(result.recordId)}catch{note='La descarga se inició, pero no se pudo actualizar el registro local.'}
+  out('Copia completa generada y verificada: '+result.stats.versions+' versiones · '+result.stats.uniqueBlobs+' archivos únicos · '+(result.size/1048576).toFixed(2)+' MiB.\n'+note);
+ }
  await renderWork();
- out('Copia completa generada y verificada por Raptor.\n'+result.stats.versions+' versiones · '+result.stats.uniqueBlobs+' archivos únicos · '+(result.size/1048576).toFixed(2)+' MiB.\n'+note+' Selecciona el archivo después en «Comprobar copia».');
 });
-$('backupCheck').onclick=()=>{if(!pid)return out('Abre primero un proyecto.');$('backupInput').click()};
+$('backupLoad').onclick=()=>{if(!pid)return out('Abre primero un proyecto.');$('backupInput').click()};
 $('backupInput').onchange=guard(async e=>{
  const file=e.target.files[0],id=pid;e.target.value='';if(!file)return;if(!id)return out('Abre primero un proyecto.');
- const bytes=new Uint8Array(await file.arrayBuffer());
- const result=await V.confirmAnyBackup(id,bytes);
- await renderWork();
+ const bytes=new Uint8Array(await file.arrayBuffer()),result=await V.loadAnyBackup(id,bytes);
  if(result.type==='version'){
-  const r=result.record;
-  out(`✔ Copia comprobada: el archivo guardado está bien y coincide con la versión #${r.n}.`);
+  await renderWork();
+  out(result.alreadyPresent?
+   'Esta versión ya existe en el proyecto. Raptor comprobó la copia y no creó una versión duplicada.':
+   'Copia de versión comprobada y cargada como nueva versión #'+result.snapshot.n+'.');
  }else{
-  const s=result.stats;
-  out('✔ Copia completa comprobada: el archivo seleccionado pertenece a este proyecto y su manifiesto, historial, marcas, memoria exclusiva y archivos superaron las comprobaciones de integridad.\n'+s.versions+' versiones · '+s.uniqueBlobs+' archivos únicos · '+(result.archiveBytes/1048576).toFixed(2)+' MiB.\nLa comprobación confirma el archivo seleccionado ahora; no garantiza que Chrome lo conserve indefinidamente.');
+  pid=result.project.id;history.replaceState({v:'work',id:pid},'');
+  await renderWork();await renderHome();
+  const action=result.alreadyPresent?'El proyecto ya contenía esta copia; no se crearon duplicados.':
+   result.addedVersions?'Se incorporaron '+result.addedVersions+' versión(es) que faltaban.':'Se recuperaron los datos que faltaban sin duplicar versiones.';
+  out('Copia completa comprobada y recuperada.\n'+result.project.name+' · '+result.project.seq+' versiones.\n'+action+
+   (result.renamed?'\nEl nombre se ajustó a «'+result.project.name+'» para evitar confundirlo con otro proyecto.':''));
  }
 });
-
 // ---- Cambios de texto con revisión y autorización explícita ----
 function clearPatchReview(){pendingPatch=null;$('patchReview').hidden=true;$('patchDiff').textContent='';$('patchMeta').textContent=''}
 $('patchReject').onclick=()=>{if(busy)return out('Hay una operación en curso. No se puede rechazar ni cancelar un guardado que ya comenzó; espera a que termine.');clearPatchReview();out('Propuesta rechazada. No se guardó ningún cambio.')};
