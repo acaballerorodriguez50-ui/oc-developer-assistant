@@ -165,7 +165,7 @@ export async function restore(pid,sid){
  try{const before=await commit(pid,cur,'Punto de restauración previo a restaurar #'+n,'restore',head.id);checkpoint=before;
   const s=await commit(pid,target,'Restaurado desde #'+n,'dev',before.id);await read(s.id);
   if(s.th!==await th(tg.tree))throw Error('La restauración no coincide con el original');
-  await meta({...j,st:'done'});return s}
+  await meta({...j,st:'done'});return before.sequenceRepair?{...s,sequenceRepair:before.sequenceRepair}:s}
  catch(e){const detail=String(e.message).slice(0,200);
   await meta({...j,st:'failed',checkpointId:checkpoint?.id||null,checkpointN:checkpoint?.n||null,err:detail}).catch(()=>{});
   await log('error','restauración falló: '+detail);
