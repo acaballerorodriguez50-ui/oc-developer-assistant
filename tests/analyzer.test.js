@@ -84,11 +84,11 @@ test('las palabras comunes y el contenido que no es comentario no generan pendie
 
 test('reconoce marcadores explícitos en comentarios según la extensión', async () => {
   const report = await analyzeSnapshot({n:2}, fixture({
-    'src/app.js':'// TODO: revisar\\n/* FIXME(alguien): corregir */',
+    'src/app.js':'// TODO: revisar\n/* FIXME(alguien): corregir */',
     'src/module.py':'# HACK: simplificar',
     'src/site.css':'/* XXX: validar estilos */',
     'src/query.sql':'-- TODO: revisar consulta',
-    'src/view.html':'<!--\\nTODO: revisar estructura\\n-->',
+    'src/view.html':'<!--\nTODO: revisar estructura\n-->',
     'README.md':'- TODO: documentar instalación',
     'notes.txt':'   FIXME: comprobar pasos'
   }));
@@ -102,7 +102,7 @@ test('reconoce marcadores explícitos en comentarios según la extensión', asyn
 
 test('ignora marcadores dentro de bloques de código Markdown', async () => {
   const report = await analyzeSnapshot({n:3}, fixture({
-    'README.md':'Texto normal\\n\`\`\`js\\n// TODO: ejemplo\\n\`\`\`\\n- FIXME: tarea real'
+    'README.md':'Texto normal\n```js\n// TODO: ejemplo\n```\n- FIXME: tarea real'
   }));
   const pending = report.issues.filter(x => x.code === 'Pendiente');
   assert.equal(pending.length, 1);
@@ -111,7 +111,7 @@ test('ignora marcadores dentro de bloques de código Markdown', async () => {
 
 test('acepta marcadores aislados solo si ocupan todo el comentario', async () => {
   const report = await analyzeSnapshot({n:4}, fixture({
-    'src/alone.js':'// TODO\\n// el estado es TODO\\n// TODO   ',
+    'src/alone.js':'// TODO\n// el estado es TODO\n// TODO   ',
     'src/words.py':'# esto es todo'
   }));
   const pending = report.issues.filter(x => x.code === 'Pendiente');
