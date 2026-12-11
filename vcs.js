@@ -485,6 +485,10 @@ export async function restoreProjectBackup(input,parsedEntries=null){
   const prior=await o.meta.get(restoreKey);
   if(!prior)await o.meta.put({k:restoreKey,op:'project-restore',projectId:original.id,archiveHash,
    state:'restored',tsRestore:Date.now(),projectSeq:manifest.snapshots.length});
+  const backupKey='project-backup:'+original.id+':'+archiveHash,backup=await o.meta.get(backupKey);
+  if(backup?.state!=='verified')await o.meta.put({k:backupKey,op:'project-backup',projectId:original.id,
+   archiveHash,state:'verified',tsVer:Date.now(),projectSeq:manifest.snapshots.length,
+   size:bytes.length,stats:verified.stats});
   return{project,created,renamed,addedVersions,addedLessons:lessonAdds.length,
    addedProposals:proposalAdds.length,addedMarks:markAdds.length,
    alreadyPresent:!created&&!addedVersions&&!lessonAdds.length&&!proposalAdds.length&&!markAdds.length};
@@ -503,9 +507,19 @@ export async function loadAnyBackup(pid,input){
   'La copia contiene dos manifiestos y no se puede identificar con seguridad.':
   'Formato de copia desconocido: no se encontró MANIFEST.json ni PROJECT.json.');
  if(hasProject)return{type:'project',...(await restoreProjectBackup(bytes,entries))};
- const {man}=await verifyZip(bytes,entries),history=await snaps(pid),head=history[history.length-1];
- const snapshot=await importZip(pid,bytes,head?.id||pid+':0',entries);
- return{type:'version',snapshot,manifest:man};
+ const {man,files}=await verifyZip(bytes,entries),history=await snaps(pid);
+ let existing=null;
+ for(const candidate of history){
+  const check=await inspectSnapshot(candidate,pid,false);
+  if(check.ok&&check.th===man.th){existing=candidate;break}
+ }
+ if(existing){
+  if(man.pid===undefined||man.pid===pid)await confirmBackup(pid,bytes,entries);
+  return{type:'version',snapshot:existing,manifest:man,alreadyPresent:true};
+ }
+ const head=history[history.length-1],snapshot=await importZip(pid,bytes,head?.id||pid+':0',entries);
+ if(man.pid===undefined||man.pid===pid)await confirmBackup(pid,bytes,entries);
+ return{type:'version',snapshot,manifest:man,alreadyPresent:false};
 }
 
 /**
