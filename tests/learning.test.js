@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import * as db from '../db.js';
 import {
  saveLesson,listLessons,updateLessonState,createProposal,listProposals,
- updateProposalStatus,proposeFromIssue,findRelevantLessons,findHistoricalLessons,
+ updateProposalStatus,proposeFromIssue,reasonAboutIssue,findRelevantLessons,findHistoricalLessons,
  ensureInitialLessons
 } from '../learning.js';
 
@@ -234,4 +234,35 @@ test('la procedencia también se somete a redacción de posibles secretos',async
  assert.ok(!item.source.context.includes('AbCdEfGh1234567890'));
  assert.ok(item.source.context.includes('REDACTADO'));
  assert.ok(item.redactedFields.includes('source'));
+});
+
+
+test('el razonamiento local separa hechos, hipótesis y alternativas sin guardar ni modificar datos',async()=>{
+ const before=await listProposals('reasoning-project');
+ const result=await reasonAboutIssue('reasoning-project','reasoning-project:1',{code:'Eval',path:'src/app.js',line:8,detail:'Se encontró eval()'});
+ assert.equal(result.confidence,'low');
+ assert.match(result.evidence,/señal estática no demuestra/i);
+ assert.equal(result.observedFacts.length,3);
+ assert.equal(result.hypotheses.length,1);
+ assert.ok(result.alternatives.some(x=>/intencional/i.test(x)));
+ assert.ok(result.reasoning.some(x=>/no se ejecutó/i.test(x)));
+ assert.equal((await listProposals('reasoning-project')).length,before.length);
+});
+
+test('el razonamiento consulta lecciones vigentes e históricas sin reutilizar fallos',async()=>{
+ const verified=await saveLesson({scope:'reusable',title:'Uso de eval revisado',tags:['eval','js'],status:'verified',observations:'Se comprobó el contexto',tests:'Prueba documentada',testRun:executed});
+ const failed=await saveLesson({scope:'reusable',title:'Sustitución insegura de eval',tags:['eval','js'],status:'failed',observations:'La sustitución rompió el comportamiento'});
+ const result=await reasonAboutIssue('reasoning-project','reasoning-project:2',{code:'Eval',path:'src/app.js',line:4,detail:'Se encontró eval()'});
+ assert.ok(result.relatedLessons.some(x=>x.id===verified.id));
+ assert.ok(!result.relatedLessons.some(x=>x.id===failed.id));
+ assert.ok(result.historicalLessons.some(x=>x.id===failed.id));
+ assert.equal(result.confidence,'moderate');
+ assert.match(result.risks,/Sustitución insegura de eval/);
+ assert.match(result.recommendation,/confirma la causa/i);
+});
+
+test('el razonamiento rechaza entradas sin proyecto o versión de origen',async()=>{
+ await assert.rejects(reasonAboutIssue('','version',{code:'Eval'}),/proyecto y una versión/i);
+ await assert.rejects(reasonAboutIssue('project','',{}),/proyecto y una versión/i);
+ await assert.rejects(reasonAboutIssue('project','version',null),/formato válido/i);
 });
