@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import * as db from '../db.js';
 import {
   newProject, commit, snaps, read, markStable,
-  makeProjectBackup, verifyProjectBackup, confirmProjectBackup
+  makeProjectBackup, markProjectBackupDownloaded, projectBackupStatus, verifyProjectBackup, confirmProjectBackup
 } from '../vcs.js';
 import { zip, unzip } from '../zip.js';
 import { saveLesson, createProposal } from '../learning.js';
@@ -82,11 +82,15 @@ test('incluye solo memoria y propuestas exclusivas del proyecto', async () => {
   assert.deepEqual(checked.manifest.proposals.map(x => x.id), [proposal.id]);
 });
 
-test('comprueba que el ZIP externo pertenece al proyecto abierto', async () => {
-  const { blob } = await makeProjectBackup(project.id);
-  const bytes = new Uint8Array(await blob.arrayBuffer());
+test('registra generated, downloaded y verified sin afirmar que Chrome conserva el archivo', async () => {
+  const generated = await makeProjectBackup(project.id);
+  assert.equal((await projectBackupStatus(project.id)).latest.state, 'generated');
+  await markProjectBackupDownloaded(generated.recordId);
+  assert.equal((await projectBackupStatus(project.id)).latest.state, 'downloaded');
+  const bytes = new Uint8Array(await generated.blob.arrayBuffer());
   const result = await confirmProjectBackup(project.id, bytes);
   assert.equal(result.manifest.project.id, project.id);
+  assert.equal((await projectBackupStatus(project.id)).verified.projectSeq, 2);
   await assert.rejects(confirmProjectBackup('otro-proyecto', bytes), /pertenece a otro proyecto/i);
 });
 
