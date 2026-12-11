@@ -14,7 +14,7 @@ export async function onRequest(context){
  const guarded={...context,next:(...args)=>{
   const payload=context.data?.cloudflareAccess?.JWT?.payload;
   const audiences=[].concat(payload?.aud??[]);
-  if(!payload||payload.iss!==config.domain||!audiences.includes(config.aud)||!Number.isFinite(payload.exp))return json({error:'Sesión de acceso no válida'},403);
+  if(!payload||payload.iss!==config.domain||!audiences.includes(config.aud)||!Number.isFinite(payload.exp)||payload.exp<=Math.floor(Date.now()/1000))return json({error:'Sesión de acceso no válida'},403);
   reachedHandler=true;
   return context.next(...args);
  }};

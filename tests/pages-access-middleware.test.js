@@ -228,6 +228,12 @@ test('JWT caducado, aún no válido, de otra audiencia o de otro emisor se recha
  }
 });
 
+test('JWT con exp=0 se rechaza como expirado aunque el plugin oficial no lo trate como expiración por su comprobación truthy',async()=>{
+ const response=await run({headers:await withJwt(claims({exp:0}))});
+ assert.equal(response.status,403);
+ assert.equal(providerCalls().length,0);
+});
+
 test('JWT con firma válida pero sin audiencia, emisor o caducidad se rechaza con 403 (endurecimiento propio del middleware)',async()=>{
  for(const key of ['aud','iss','exp']){
   const response=await run({headers:await withJwt(without(claims(),key))});
