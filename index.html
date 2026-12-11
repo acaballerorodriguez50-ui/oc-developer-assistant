@@ -50,28 +50,53 @@
   <button class="big primary" id="newOk">Crear</button><button class="big" id="newNo">Cancelar</button>
  </section>
  <div id="st" class="info"></div>
- <details id="tools"><summary>Herramientas y revisión</summary>
-  <div class="acc"><button class="big" id="pe">Proteger mis datos</button><small>Pide a Chrome que no borre lo guardado cuando falte espacio.</small></div>
-  <div class="acc"><button class="big" id="tt">Autodiagnóstico</button><small>Comprueba que todo funciona bien en este teléfono. Tarda unos segundos y no toca tus proyectos.</small></div>
-  <div class="acc"><button class="big" id="cp">Copiar resultado</button><small>Copia el último mensaje de la pantalla para pegarlo en el chat.</small></div>
-  <div class="acc"><button class="big" id="lg">Ver registro</button><small>Muestra lo último que hizo la aplicación.</small></div>
- </details>
+</main>
+
+<main id="toolsScreen" hidden>
+ <h2>Herramientas</h2>
+ <p class="hint">Protección y comprobaciones generales. Estas funciones no modifican tus proyectos.</p>
+ <section class="tool-card">
+  <h3>Protección</h3>
+  <div class="acc"><button class="big" id="pe">Proteger mis datos</button><small>Pide a Chrome que conserve los datos guardados cuando falte espacio.</small></div>
+ </section>
+ <section class="tool-card">
+  <h3>Comprobación</h3>
+  <div class="acc"><button class="big primary" id="tt">Autodiagnóstico</button><small>Comprueba el funcionamiento sin modificar tus proyectos.</small></div>
+  <div class="acc"><button class="big" id="cp">Copiar resultado</button><small>Copia el último informe para compartirlo.</small></div>
+  <div class="acc"><button class="big" id="lg">Ver registro</button><small>Consulta las últimas operaciones y errores.</small></div>
+ </section>
 </main>
 
 <main id="work" hidden>
  <button class="big" id="back">← Volver a Mis proyectos</button>
  <h2 id="wname"></h2><p id="wsum" class="dato"></p><p id="wsum2" class="hint"></p>
  <div id="bk"></div>
- <section>
-  <div class="acc"><button class="big primary" id="im">Añadir archivos</button><small>Elige archivos de tu teléfono. Se guarda una versión nueva; la anterior no se pierde.</small></div>
-  <div class="acc"><button class="big" id="iz">Recuperar desde copia ZIP</button><small>Usa un archivo ZIP que hiciste con esta aplicación para traer su contenido a este proyecto.</small></div>
-  <div class="acc"><button class="big" id="vf">Comprobar copia guardada</button><small>Elige el ZIP que descargaste para confirmar que está bien. Hasta entonces la copia no cuenta como segura.</small></div>
-  <div class="acc"><button class="big" id="cmp">Comparar dos versiones</button><small>Marca dos versiones de la lista y toca aquí para ver qué cambió.</small></div>
-  <div class="acc"><button class="big" id="analyze">Analizar archivos del proyecto</button><small>Reconoce los tipos de archivo y señala patrones que conviene revisar. No ejecuta el código.</small></div>
-  <div class="acc"><button class="big" id="browse">Explorar archivos del proyecto</button><small>Consulta los archivos de la última versión y abre los que se puedan leer como texto.</small></div>
+ <details class="workspace-group" open>
+  <summary>Archivos y copias</summary>
+  <div class="acc"><button class="big primary" id="im">Añadir archivos</button><small>Incorpora archivos y guarda una nueva versión sin perder la anterior.</small></div>
+  <div class="acc"><button class="big" id="browse">Explorar archivos</button><small>Consulta los archivos de la última versión.</small></div>
+  <section id="fileBrowser" hidden><h3>Archivos del proyecto</h3><div id="fileList"></div><pre id="fileContent">Selecciona un archivo para consultarlo.</pre></section>
+  <div class="acc"><button class="big" id="iz">Recuperar desde copia ZIP</button><small>Incorpora una copia ZIP a este proyecto.</small></div>
+  <div class="acc"><button class="big" id="vf">Comprobar copia guardada</button><small>Verifica que el ZIP descargado quedó guardado correctamente.</small></div>
+ </details>
+ <details class="workspace-group">
+  <summary>Versiones y recuperación</summary>
+  <p class="hint">Compara versiones o recupera una anterior. Antes de restaurar, Raptor protege el estado actual.</p>
+  <button class="big" id="cmp">Comparar dos versiones</button>
+  <h3>Historial de versiones</h3>
+  <section id="ls"></section>
+ </details>
+ <details class="workspace-group">
+  <summary>Análisis y aprendizaje</summary>
+  <div class="acc"><button class="big" id="analyze">Analizar archivos del proyecto</button><small>Busca formatos y señales que conviene revisar. No ejecuta el código.</small></div>
+  <section id="analysis" hidden><h3>Informe de análisis</h3><pre id="analysisOut"></pre></section>
+  <section id="learningPanel" aria-label="Aprendizaje de Raptor"></section>
+ </details>
+ <details class="workspace-group">
+  <summary>Cambios seguros</summary>
   <section id="patchEditor">
    <h3>Preparar un cambio seguro</h3>
-   <p class="hint">Modifica un fragmento de un archivo de texto. Raptor mostrará la diferencia y no guardará nada hasta que aceptes.</p>
+   <p class="hint">Raptor muestra la diferencia y no guarda nada hasta que aceptes.</p>
    <label for="patchFile"><b>Archivo</b></label>
    <select id="patchFile" class="patch-control"><option value="">Primero carga archivos de un proyecto</option></select>
    <label for="patchFind"><b>Texto exacto que quieres buscar</b></label>
@@ -86,13 +111,12 @@
     <button class="big" id="patchReject">Rechazar propuesta</button>
    </section>
   </section>
-  <section id="fileBrowser" hidden><h3>Archivos del proyecto</h3><div id="fileList"></div><pre id="fileContent">Selecciona un archivo para consultarlo.</pre></section>
-  <section id="analysis" hidden><h3>Informe de análisis</h3><pre id="analysisOut"></pre></section>
-  <section id="learningPanel" aria-label="Aprendizaje de Raptor"></section>
-  <input id="fi" type="file" multiple hidden><input id="zi" type="file" accept=".zip,application/zip,application/x-zip-compressed" hidden><input id="vi" type="file" accept=".zip,application/zip,application/x-zip-compressed" hidden>
- </section>
- <h3>Historial de versiones</h3>
- <p class="hint">Aquí puedes consultar los cambios guardados en este proyecto, revisar sus versiones, compararlas y recuperar estados anteriores. Cada vez que guardas cambios se crea una versión.</p>
- <section id="ls"></section>
+ </details>
+ <input id="fi" type="file" multiple hidden><input id="zi" type="file" accept=".zip,application/zip,application/x-zip-compressed" hidden><input id="vi" type="file" accept=".zip,application/zip,application/x-zip-compressed" hidden>
 </main>
+<nav id="bottomNav" aria-label="Navegación principal">
+ <button id="navProjects" type="button" aria-current="page"><span aria-hidden="true">▦</span><span>Proyectos</span></button>
+ <button id="navWork" type="button" aria-current="false"><span aria-hidden="true">⌘</span><span>Trabajo</span></button>
+ <button id="navTools" type="button" aria-current="false"><span aria-hidden="true">⚙</span><span>Herramientas</span></button>
+</nav>
 <script type="module" src="welcome.js"></script><script type="module" src="app.js"></script></body></html>
