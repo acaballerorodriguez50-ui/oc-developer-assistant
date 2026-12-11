@@ -230,7 +230,7 @@ $('backupInput').onchange=guard(async e=>{
  try{result=await V.loadAnyBackup(id,bytes)}
  catch(error){
   if(error?.code!=='RESTORE_CONFIRMATION_REQUIRED')throw error;
-  if(!confirm(error.message+'\\n\\n¿Quieres incorporar esos datos al proyecto existente?')){
+  if(!confirm(error.message+'\n\n¿Quieres incorporar esos datos al proyecto existente?')){
    out('Carga cancelada. No se modificó el proyecto ni se creó otra copia.');
    return;
   }
