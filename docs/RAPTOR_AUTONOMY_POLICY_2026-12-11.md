@@ -2,7 +2,7 @@
 
 **Fecha:** 2026-12-11  
 **Ámbito:** Raptor Engine; rama de trabajo `work/raptor-ui-redesign-2026-12-11`.  
-**Estado:** decisión de producto aprobada; especificación para implementación y pruebas. No implica que la autonomía de reparación ya esté implementada.
+**Estado:** política aprobada; implementación parcial en la rama de trabajo. La primera reparación automática delimitada está implementada y cuenta con pruebas automatizadas; la validación real en Chrome Android sigue pendiente.
 
 ## Objetivo
 
