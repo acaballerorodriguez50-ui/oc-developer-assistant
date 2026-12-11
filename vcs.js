@@ -389,6 +389,23 @@ export async function confirmProjectBackup(pid,input){
  return{...result,record};
 }
 
+/**
+ * Comprobador único: identifica el formato del ZIP y reutiliza el verificador
+ * especializado existente. No cambia formatos ni almacenes.
+ */
+export async function confirmAnyBackup(pid,input){
+ const bytes=input instanceof Uint8Array?input:new Uint8Array(input);
+ const entries=unzip(bytes);
+ const hasVersion=own(entries,'MANIFEST.json'),hasProject=own(entries,'PROJECT.json');
+ if(hasVersion===hasProject)throw Error(hasVersion?'La copia contiene dos manifiestos y no se puede identificar con seguridad.':'Formato de copia desconocido: no se encontró MANIFEST.json ni PROJECT.json.');
+ if(hasProject){
+  const result=await confirmProjectBackup(pid,bytes);
+  return{type:'project',...result};
+ }
+ const record=await confirmBackup(pid,bytes);
+ return{type:'version',record};
+}
+
 // Combina archivos nuevos con los de la última versión sin sobrescrituras silenciosas: rechaza repetidos y colisiones de mayúsculas/minúsculas;
 // informa de qué se añade, qué se reemplaza y qué no cambia. inc = [[nombre, Uint8Array], …]
 export async function mergeFiles(base,inc){const files=nul(),idx=new Map(),seen=new Map(),added=[],replaced=[],unchanged=[];
