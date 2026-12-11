@@ -104,4 +104,5 @@ test('rechaza tareas, roles y mensajes fuera de contrato',async()=>{
  assert.throws(()=>router.routeFor('unknown'),/Tipo de tarea/);
  await assert.rejects(router.ask({task:'general',messages:[{role:'tool',content:'hola'}],consent:true}),/Formato de mensaje/);
  await assert.rejects(router.ask({task:'general',messages:[{role:'user',content:'x'.repeat(12001)}],consent:true}),/supera el límite/);
+ await assert.rejects(router.ask({task:'general',messages:[{role:'user',content:'a'.repeat(9000)},{role:'assistant',content:'b'.repeat(9000)},{role:'user',content:'c'.repeat(9000)}],consent:true}),/límite total/);
 });

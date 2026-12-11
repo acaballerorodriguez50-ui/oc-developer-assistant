@@ -21,6 +21,7 @@ const normalizeMessages=messages=>{
   const content=redactSecrets(item.content).value;
   if(!content.trim()||content.length>MAX_MESSAGE)throw Error('Un mensaje está vacío o supera el límite de 12 000 caracteres');
   total+=content.length;
+  if(total>MAX_TOTAL)throw Error('La consulta supera el límite total de 24 000 caracteres');
   return {role:item.role,content};
  }).filter(item=>item.content);
 };
@@ -62,7 +63,7 @@ export function createProviderRouter({transport=null,enabledProviders=['deepseek
     timer=setTimeout(()=>{timedOut=true;controller.abort();reject(Error('Tiempo de espera agotado'))},timeoutMs);
    });
    try{
-    const pending=Promise.resolve().then(()=>transport({provider,task,messages:safeMessages,signal:controller.signal}));
+    const pending=Promise.resolve().then(()=>{if(signal?.aborted)throw Error('Consulta cancelada por el usuario');return transport({provider,task,messages:safeMessages,signal:controller.signal})});
     const response=await Promise.race([pending,timeoutPromise,abortPromise]);
     const content=typeof response==='string'?response:response?.content;
     if(typeof content!=='string'||!content.trim()||content.length>MAX_ANSWER)throw Error('Respuesta vacía, no válida o demasiado extensa');
