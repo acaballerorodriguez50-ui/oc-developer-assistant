@@ -184,3 +184,36 @@ Las pruebas de CI no equivalen a una prueba visual ni táctil en el teléfono. T
 6. Revisar que los registros de copias distingan correctamente la descarga iniciada de la verificación posterior.
 
 Por tanto, el estado actual es **CI superada; validación manual en Android pendiente**. No se considera certificada para publicación hasta completar esas comprobaciones.
+
+## 9. Autodiagnóstico periódico y aprendizaje supervisado (2026-12-11)
+
+### Funcionamiento implementado en la rama
+
+- Raptor conserva el resultado del último diagnóstico en IndexedDB, en la base principal, sin crear otra base de datos.
+- Si no hay un resultado reciente, programa una primera comprobación después del arranque. El intervalo configurado es de 24 horas.
+- Mientras la aplicación permanece abierta, revisa si el intervalo venció cada 15 minutos; también vuelve a comprobar al recuperar visibilidad o conexión.
+- La comprobación se aplaza si hay una operación activa, un borrador sin guardar, una operación de aprendizaje en curso, si el documento está oculto o si el usuario está dentro de un proyecto.
+- El inicio muestra el último estado, recuento de superadas/fallidas/avisos/no comprobadas y un botón para ejecutar el diagnóstico manualmente.
+- Los fallos se registran en el historial de actividad y se muestran como alerta en la pantalla principal.
+- El diagnóstico automático ejecuta la batería existente de autodiagnóstico y añade comprobaciones de estructura de interfaz y desbordamiento horizontal.
+
+### Integración con el aprendizaje
+
+- Cada fallo nuevo se compara con lecciones reutilizables actuales e históricas mediante `findRelevantLessons` y `findHistoricalLessons`.
+- Si no existe ya una observación para esa comprobación, se registra una lección reutilizable con estado **experimental** y confianza baja.
+- Se conserva el detalle, la fecha, las lecciones relacionadas y los antecedentes fallidos/sustituidos encontrados.
+- Los registros duplicados se evitan mediante una referencia estable por comprobación.
+- El sistema no declara causas confirmadas, no verifica sus propias soluciones y no aplica reparaciones. Las lecciones solo pueden pasar a verificadas con pruebas y evidencia de verificación conforme a las reglas existentes.
+
+### Límites deliberados
+
+- Un navegador PWA no garantiza ejecución periódica cuando la aplicación está cerrada. El intervalo se comprueba mientras RE está abierto y se recupera al volver a abrirlo; no es un servicio de fondo permanente ni una alarma del sistema operativo.
+- Las comprobaciones periódicas se posponen mientras el usuario trabaja dentro de un proyecto para no interferir con operaciones o borradores.
+- Los resultados de diagnóstico no equivalen a pruebas físicas de Android, apertura en frío sin conexión, almacenamiento realmente lleno ni funcionamiento de proyectos ejecutados.
+- La integración actual registra y relaciona observaciones. No genera ni aplica parches automáticamente.
+
+### Validación automatizada
+
+GitHub Actions, flujo **Raptor Engine checks**, ejecución **#1043**: sintaxis JavaScript superada y **216/216 pruebas superadas**. La ampliación posterior que añade comparación explícita con lecciones previas debe volver a pasar CI antes de considerarse validada.
+
+Estado: implementación inicial en rama de trabajo; pendiente nueva ejecución CI tras el último ajuste, y prueba real en Chrome Android.
