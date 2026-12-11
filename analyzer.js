@@ -129,13 +129,13 @@ export async function analyzeSnapshot(snapshot,files){
   else if(binary)binaryCount++;
   else skippedLargeCount++;
   for(const issue of report.issues)issues.push({...issue,path});
-  items.push({path,size:bytes.length,...info,isText,lines:report.lines,issues:report.issues});
+  items.push({path,size:bytes.length,...info,isText,isBinary:binary,analysisStatus:isText?'analyzed':binary?'binary-skipped':'size-limit',lines:report.lines,issues:report.issues});
  }
- const largest=[...items].sort((a,b)=>b.size-a.size).slice(0,5);
+ const largest=[...items].sort((a,b)=>b.size-a.size).slice(0,5),unknownCount=items.filter(item=>!item.known).length;
  return{
   version:snapshot.n??null,message:snapshot.msg||"",fileCount:items.length,totalBytes:total,textCount,binaryCount,skippedLargeCount,
-  byType,byCategory,largest,issues,items,createdAt:Date.now(),
-  limitations:["Análisis estático inicial: no ejecuta el proyecto.","No comprueba la sintaxis completa ni resuelve dependencias.","Los avisos son pistas para revisión, no pruebas de que exista un error."]
+  byType,byCategory,largest,issues,items,unknownCount,createdAt:Date.now(),
+  limitations:["Análisis estático inicial: no ejecuta el proyecto.","No comprueba la sintaxis completa ni resuelve dependencias.","Los formatos no reconocidos solo reciben comprobaciones genéricas.","Los archivos binarios y los textos mayores de 1 MB no se inspeccionan.","Los avisos son pistas para revisión, no pruebas de que exista un error."]
  };
 }
 export const formatBytes=n=>n<1024?n+" B":n<1048576?(n/1024).toFixed(1)+" KB":(n/1048576).toFixed(2)+" MB";
