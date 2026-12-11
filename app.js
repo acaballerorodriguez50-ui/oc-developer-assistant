@@ -78,7 +78,7 @@ async function renderWork(){const my=++seq,id=pid;$('fileBrowser').hidden=true;$
  $('wname').textContent=ss.name;$('wsum').textContent=ss.versions?`${nver(ss.versions)} · ${narch(ss.files)} en la última`:'Aún no tiene versiones';
  const origin=ss.source?.type==='github'?'Origen: GitHub '+ss.source.owner+'/'+ss.source.repo+' · commit '+ss.source.commitSha.slice(0,12):'';
  $('wsum2').textContent=[ss.last?'Última actividad: '+when(ss.last):'Todavía no hay nada guardado: toca «Añadir archivos» para guardar la primera versión.',origin].filter(Boolean).join('\n');
- const b=$('bk'),l=$('ls'),bs=ss.backup,snaps=(await V.snaps(id)).reverse(),kinds=await Promise.all(snaps.map(V.kindOf));if(my!==seq||pid!==id)return;
+ const b=$('bk'),l=$('ls'),bs=ss.backup,pbs=await V.projectBackupStatus(id),snaps=(await V.snaps(id)).reverse(),kinds=await Promise.all(snaps.map(V.kindOf));if(my!==seq||pid!==id)return;
  const w=(c,t)=>{b.append(D('div',c,t))};b.replaceChildren();l.replaceChildren();
  if(ss.invalidVersions)w('warn',ss.invalidVersions+' registro(s) de versión dañados o incoherentes no se cuentan como versiones válidas.');
  if(bs.invalidSnapshots)w('warn',bs.invalidSnapshots+' instantánea(s) no superaron la validación y no se usan para comprobar copias.');
@@ -86,6 +86,8 @@ async function renderWork(){const my=++seq,id=pid;$('fileBrowser').hidden=true;$
  if(V.needsBackup(bs))w('warn',bs.verN?`⚠ Tu última copia de seguridad comprobada es de la versión #${bs.verN}; la actual es la #${bs.head}. Descarga una copia ZIP nueva y compruébala.`:'⚠ Este proyecto no tiene ninguna copia de seguridad comprobada. Toca «Copia ZIP» en una versión, guarda el archivo y luego usa «Comprobar copia guardada».');
  else if(bs.head)w('info',`✔ Última copia de seguridad comprobada: versión #${bs.verN}.`);
  if(bs.pending)w('info',`${bs.pending} copia(s) descargada(s) sin comprobar. Usa «Comprobar copia guardada» para confirmar que el archivo está bien.`);
+ if(pbs.verified){const current=pbs.verified.projectSeq===ss.versions&&!ss.invalidVersions;w(current?'info':'warn',`Última copia completa comprobada: ${fmt(pbs.verified.tsVer)} · contiene ${nver(pbs.verified.projectSeq)}.`+(current?' Coincide con el historial válido actual.':' Hay cambios posteriores o versiones dañadas; conviene crear otra copia.'))}
+ if(pbs.latest&&pbs.latest.state!=='verified')w('info',pbs.latest.state==='generated'?'Hay una copia completa generada; falta iniciar la descarga y comprobar el archivo guardado.':'La descarga de la copia completa se inició; falta seleccionar el archivo guardado para comprobarlo.');
  if(!snaps.length){l.append(D('p','','Aquí aparecerán tus versiones.'));await initLearningPanel({projectId:id,versionId:null});return}
  l.append(D('p','hint','«Estable» es una versión que sabes que funciona bien. Al marcarla se descarga también una copia ZIP.'));
  snaps.forEach((s,i)=>{const rawKind=kinds[i],kd=['dev','restore','stable'].includes(rawKind)?rawKind:'unknown',no=Number.isSafeInteger(s?.n)?s.n:'?',tree=s?.tree&&typeof s.tree==='object'&&!Array.isArray(s.tree)?s.tree:null,count=tree?Object.keys(tree).length:0,stamp=Number.isFinite(s?.ts)?fmt(s.ts):'fecha desconocida',msg=typeof s?.msg==='string'&&s.msg?s.msg:'(descripción no disponible)',r=D('div','v'),cab=D('div','cab'),c=Object.assign(document.createElement('input'),{type:'checkbox',value:s.id,id:'c'+i});
@@ -203,7 +205,10 @@ $('pbMake').onclick=guard(async()=>{
  const project=(await V.summaries()).find(x=>x.id===id);if(!project)return out('El proyecto ya no está disponible.');
  const result=await V.makeProjectBackup(id);
  dl(result.blob,project.name+'_copia_completa.zip');
- out('Copia completa generada y verificada por Raptor.\n'+result.stats.versions+' versiones · '+result.stats.uniqueBlobs+' archivos únicos · '+(result.size/1048576).toFixed(2)+' MiB.\nLa descarga se ha iniciado, pero Chrome no confirma que el archivo haya quedado guardado. Selecciónalo después en «Comprobar copia completa guardada» para verificar el archivo externo.');
+ let note='La descarga se ha iniciado, pero Chrome no confirma que el archivo haya quedado guardado.';
+ try{await V.markProjectBackupDownloaded(result.recordId)}catch{note='La descarga se inició, pero no se pudo actualizar el registro local de descarga.'}
+ await renderWork();
+ out('Copia completa generada y verificada por Raptor.\n'+result.stats.versions+' versiones · '+result.stats.uniqueBlobs+' archivos únicos · '+(result.size/1048576).toFixed(2)+' MiB.\n'+note+' Selecciónalo después en «Comprobar copia completa guardada» para verificar el archivo externo.');
 });
 $('pbCheck').onclick=()=>{if(!pid)return out('Abre primero un proyecto.');$('pbi').click()};
 $('pbi').onchange=guard(async e=>{
