@@ -51,7 +51,7 @@ function updateBackupTargetHint(history=[]){
 }
 // ---- Navegación: «Mis proyectos» ⇄ «Trabajo del proyecto». pid = proyecto abierto (null en «Mis proyectos») ----
 let currentView='home',settingsReturn='home';
-const show=v=>{if(v!=='settings')currentView=v;$('home').hidden=v!=='home';$('toolsScreen').hidden=v!=='tools';$('settingsScreen').hidden=v!=='settings';$('work').hidden=v!=='work';for(const [id,active] of [['navProjects',v==='home'||v==='work'],['navTools',v==='tools']]){const b=$(id);if(b)b.setAttribute('aria-current',active?'page':'false')}scrollTo(0,0)};
+const show=v=>{if(v!=='settings')currentView=v;$('home').hidden=v!=='home';$('toolsScreen').hidden=v!=='tools';$('settingsScreen').hidden=v!=='settings';$('work').hidden=v!=='work';const label=$('sectionLabel');if(label)label.textContent=v==='home'?'Mis proyectos':v==='tools'?'Inicio':v==='settings'?'Configuración':$('wname').textContent||'Proyecto';for(const [id,active] of [['navProjects',v==='home'||v==='work'],['navTools',v==='tools']]){const b=$(id);if(b)b.setAttribute('aria-current',active?'page':'false')}scrollTo(0,0)};
 const refresh=()=>pid?renderWork():renderHome();
 async function renderHome(newId){
  const my=++seq,ss=(await V.summaries()).sort((a,b)=>(b.last||b.created||0)-(a.last||a.created||0)),items=[];
@@ -102,7 +102,7 @@ history.replaceState(null,'');
 async function renderWork(){const my=++seq,id=pid;$('fileBrowser').hidden=true;$('fileList').replaceChildren();$('fileContent').textContent='Selecciona un archivo para consultarlo.';$('analysis').hidden=true;$('analysisOut').textContent='';const ss=(await V.summaries()).find(x=>x.id===id);if(my!==seq||pid!==id)return;
  if(!ss){out('Ese proyecto ya no está disponible.');pid=null;++seq;show('home');await renderHome();await status();return}
  if(!await refreshPatchFiles(id,my)||my!==seq||pid!==id)return;clearPatchReview();
- $('wname').textContent=ss.name;$('wsum').textContent=ss.versions?`${nver(ss.versions)} · ${narch(ss.files)} en la última`:'Aún no tiene versiones';
+ $('wname').textContent=ss.name;if($('sectionLabel'))$('sectionLabel').textContent=ss.name;$('wsum').textContent=ss.versions?`${nver(ss.versions)} · ${narch(ss.files)} en la última`:'Aún no tiene versiones';
  const origin=ss.source?.type==='github'?'Origen: GitHub '+ss.source.owner+'/'+ss.source.repo+' · commit '+ss.source.commitSha.slice(0,12):'';
  $('wsum2').textContent=[ss.last?'Última actividad: '+when(ss.last):'Todavía no hay nada guardado: toca «Añadir archivos» para guardar la primera versión.',origin].filter(Boolean).join('\n');
  const b=$('bk'),l=$('ls'),bs=ss.backup,pbs=await V.projectBackupStatus(id),snaps=(await V.snaps(id)).reverse(),kinds=await Promise.all(snaps.map(V.kindOf));if(my!==seq||pid!==id)return;
