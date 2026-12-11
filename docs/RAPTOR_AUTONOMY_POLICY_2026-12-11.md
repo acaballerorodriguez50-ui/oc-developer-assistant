@@ -101,3 +101,21 @@ La primera entrega debe limitarse a:
 5. Ampliar la lista únicamente cuando exista evidencia de que la nueva acción es segura.
 
 La política no autoriza una reparación genérica de cualquier error ni una modificación automática del código de proyectos del usuario.
+
+
+## Primera reparación automática implementada — contador de versiones
+
+**Alcance:** metadato interno del proyecto; no modifica archivos del proyecto, blobs ni instantáneas existentes.
+
+- Se activa al intentar guardar cuando el contador `seq` es un entero no negativo pero está por debajo del número de versión más alto ya presente en el historial.
+- Solo se corrige si los metadatos de todas las instantáneas del proyecto permiten identificar sin ambigüedad su número e identificador.
+- El nuevo valor se reconstruye desde el máximo número ya utilizado. Nunca reduce el contador ni reutiliza números.
+- El registro de auditoría conserva el valor anterior, el nuevo valor y la última versión que justificó la corrección.
+- La corrección y su auditoría se escriben en una transacción IndexedDB y se leen de nuevo antes de confirmarla.
+- Si el guardado que provocó la comprobación falla, RE intenta revertir el contador únicamente si no apareció una versión posterior. La reversión también se verifica y queda registrada.
+- Un contador de tipo inválido, negativo, no entero o un historial con metadatos ambiguos no se repara automáticamente: el guardado sigue bloqueado para proteger los datos.
+- La interfaz informa al usuario cuando se aplica la corrección.
+
+**Validación automatizada añadida:** reparación correcta, reversión cuando falla el guardado posterior y rechazo de contadores de tipo inválido. Estas pruebas deben pasar en CI antes de considerar la capacidad validada. No se ha probado todavía en Chrome Android real.
+
+Esta capacidad repara un metadato derivable del historial; no constituye autorización para reparar archivos o contenido de proyectos.
