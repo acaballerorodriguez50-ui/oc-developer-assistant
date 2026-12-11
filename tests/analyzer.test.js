@@ -67,3 +67,54 @@ test('formatea tamaños en unidades legibles', () => {
   assert.equal(formatBytes(2048), '2.0 KB');
   assert.equal(formatBytes(1048576), '1.00 MB');
 });
+
+test('las palabras comunes y el contenido que no es comentario no generan pendientes', async () => {
+  const report = await analyzeSnapshot({n:1}, fixture({
+    'README.md':'No reescribir todo el proyecto: corregir únicamente lo necesario.',
+    'notes.txt':'Esto es todo lo que tenemos por ahora.',
+    'src/url.js':'const endpoint = "http://todo:8080";',
+    'src/string.js':'const example = "// TODO: esto es texto";',
+    'src/plain.js':'// TODO revisar sin puntuación',
+    'src/lower.js':'// todo: revisar en minúsculas',
+    'config.json':'{"task":"TODO: revisar"}',
+    'unknown.custom':'// TODO: no se conoce este formato'
+  }));
+  assert.equal(report.issues.filter(x => x.code === 'Pendiente').length, 0);
+});
+
+test('reconoce marcadores explícitos en comentarios según la extensión', async () => {
+  const report = await analyzeSnapshot({n:2}, fixture({
+    'src/app.js':'// TODO: revisar\\n/* FIXME(alguien): corregir */',
+    'src/module.py':'# HACK: simplificar',
+    'src/site.css':'/* XXX: validar estilos */',
+    'src/query.sql':'-- TODO: revisar consulta',
+    'src/view.html':'<!--\\nTODO: revisar estructura\\n-->',
+    'README.md':'- TODO: documentar instalación',
+    'notes.txt':'   FIXME: comprobar pasos'
+  }));
+  const pending = report.issues.filter(x => x.code === 'Pendiente');
+  assert.equal(pending.length, 7);
+  assert.deepEqual(new Set(pending.map(x => x.path)), new Set([
+    'src/app.js','src/module.py','src/site.css','src/query.sql',
+    'src/view.html','README.md','notes.txt'
+  ]));
+});
+
+test('ignora marcadores dentro de bloques de código Markdown', async () => {
+  const report = await analyzeSnapshot({n:3}, fixture({
+    'README.md':'Texto normal\\n\`\`\`js\\n// TODO: ejemplo\\n\`\`\`\\n- FIXME: tarea real'
+  }));
+  const pending = report.issues.filter(x => x.code === 'Pendiente');
+  assert.equal(pending.length, 1);
+  assert.equal(pending[0].line, 6);
+});
+
+test('acepta marcadores aislados solo si ocupan todo el comentario', async () => {
+  const report = await analyzeSnapshot({n:4}, fixture({
+    'src/alone.js':'// TODO\\n// el estado es TODO\\n// TODO   ',
+    'src/words.py':'# esto es todo'
+  }));
+  const pending = report.issues.filter(x => x.code === 'Pendiente');
+  assert.equal(pending.length, 2);
+  assert.deepEqual(pending.map(x => x.line), [1,3]);
+});
