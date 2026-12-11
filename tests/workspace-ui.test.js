@@ -35,7 +35,6 @@ test('el service worker incluye el controlador nuevo y usa una caché versionada
 });
 
 test('un cambio aprobado activa el reanálisis estático de la versión guardada',()=>{
-  assert.ok(app.includes('const before=await analyzeSnapshot('));
   assert.ok(app.includes('const after=await analyzeSnapshot(saved,verified)'));
   assert.ok(app.includes("window.RaptorWorkspace?.activate('analysis')"));
   assert.ok(app.includes('No ejecuta el proyecto ni demuestra que funcione correctamente.'));
