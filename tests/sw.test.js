@@ -402,6 +402,12 @@ test('los cambios de github-import.js activan el workflow de GitHub Pages', () =
   assert.ok(deploySource.includes("      - 'github-import.js'"));
 });
 
+test('los cambios del editor integrado activan el workflow de GitHub Pages', () => {
+  assert.ok(deploySource.includes("      - 'assistant-editor.js'"));
+  const copyLine = deploySource.split('\n').find(line => /^\s*cp\s/.test(line));
+  assert.ok(copyLine && copyLine.trim().split(/\s+/).includes('assistant-editor.js'));
+});
+
 test('la copia de GitHub Pages incluye github-import.js', () => {
   const copyLine = deploySource.split('\n').find(line => /^\s*cp\s/.test(line));
   assert.ok(copyLine && copyLine.trim().split(/\s+/).includes('github-import.js'));
