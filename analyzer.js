@@ -23,9 +23,9 @@ const extOf=p=>{const n=p.split("/").pop()||"",i=n.lastIndexOf(".");return i>0?n
 const count=(s,re)=>[...s.matchAll(re)].length;
 // Reglas explícitas y conservadoras para comentarios por familia de archivo.
 const COMMENT_STYLES={
- lineC:new Set(["js","mjs","cjs","jsx","ts","tsx","java","kt","cs","c","cpp","h","hpp","go","rs","scss"]),
+ lineC:new Set(["js","mjs","cjs","jsx","ts","tsx","java","kt","cs","c","cpp","h","hpp","go","rs","scss","php"]),
  hash:new Set(["py","rb","sh","yml","yaml","gd","php"]),
- blockC:new Set(["js","mjs","cjs","jsx","ts","tsx","java","kt","cs","c","cpp","h","hpp","go","rs","scss","css","sql"]),
+ blockC:new Set(["js","mjs","cjs","jsx","ts","tsx","java","kt","cs","c","cpp","h","hpp","go","rs","scss","css","sql","php"]),
  html:new Set(["html","htm","xml","svg"])
 };
 const MARKER=/^(TODO|FIXME|HACK|XXX)(?:[ \t]*[:(].*|[ \t]*)$/;
