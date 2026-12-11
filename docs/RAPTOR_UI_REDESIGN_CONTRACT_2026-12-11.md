@@ -145,7 +145,7 @@ Cambios realizados únicamente en `work/raptor-ui-redesign-2026-12-11`:
 - Configuración muestra únicamente información y acciones que existen: identidad visual activa, estado de almacenamiento/protección y estado del Service Worker. No se añadieron controles ficticios de apariencia o seguridad.
 - Se mantuvieron las herramientas y operaciones existentes; no se modificó el esquema de IndexedDB ni se eliminaron funciones.
 - Se incrementó la caché del Service Worker de `oc-dev-0.3.3-r1` a `oc-dev-0.3.3-r2` para que los recursos modificados no reutilicen una caché anterior.
-- El registro existente se amplió para incluir los resultados de análisis estático, comparación de versiones, autodiagnóstico y solicitud de protección del almacenamiento.
+- El registro existente se amplió para incluir los resultados de análisis estático, comparación de versiones, autodiagnóstico, solicitud de protección del almacenamiento y generación de copias. El registro distingue la copia generada/verificada de la descarga iniciada; no afirma que Chrome haya confirmado el guardado externo.
 - Se integraron seis comprobaciones de interfaz en el autodiagnóstico: navegación inferior, identificadores duplicados, acceso al menú/Configuración, galería horizontal, posición y desplazamiento del menú contextual y desbordamiento horizontal de página.
 
 ### Evidencia y límites de validación
