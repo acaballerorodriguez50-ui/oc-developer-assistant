@@ -203,14 +203,14 @@ $('pbMake').onclick=guard(async()=>{
  const project=(await V.summaries()).find(x=>x.id===id);if(!project)return out('El proyecto ya no está disponible.');
  const result=await V.makeProjectBackup(id);
  dl(result.blob,project.name+'_copia_completa.zip');
- out('Copia completa generada y verificada por Raptor.\\n'+result.stats.versions+' versiones · '+result.stats.uniqueBlobs+' archivos únicos · '+(result.size/1048576).toFixed(2)+' MiB.\\nLa descarga se ha iniciado, pero Chrome no confirma que el archivo haya quedado guardado. Selecciónalo después en «Comprobar copia completa guardada» para verificar el archivo externo.');
+ out('Copia completa generada y verificada por Raptor.\n'+result.stats.versions+' versiones · '+result.stats.uniqueBlobs+' archivos únicos · '+(result.size/1048576).toFixed(2)+' MiB.\nLa descarga se ha iniciado, pero Chrome no confirma que el archivo haya quedado guardado. Selecciónalo después en «Comprobar copia completa guardada» para verificar el archivo externo.');
 });
 $('pbCheck').onclick=()=>{if(!pid)return out('Abre primero un proyecto.');$('pbi').click()};
 $('pbi').onchange=guard(async e=>{
  const file=e.target.files[0],id=pid;e.target.value='';if(!file)return;if(!id)return out('Abre primero un proyecto.');
  if(file.size>V.PROJECT_BACKUP_LIMIT+3*1024*1024)return out('El archivo supera el límite inicial de comprobación de copias completas.');
  const result=await V.confirmProjectBackup(id,new Uint8Array(await file.arrayBuffer())),s=result.stats;
- out('✔ Copia completa comprobada: el archivo seleccionado pertenece a este proyecto y su manifiesto, historial, marcas, memoria exclusiva y archivos superaron las comprobaciones de integridad.\\n'+s.versions+' versiones · '+s.uniqueBlobs+' archivos únicos · '+(result.archiveBytes/1048576).toFixed(2)+' MiB.\\nLa comprobación confirma el archivo seleccionado ahora; no garantiza que Chrome lo conserve indefinidamente.');
+ out('✔ Copia completa comprobada: el archivo seleccionado pertenece a este proyecto y su manifiesto, historial, marcas, memoria exclusiva y archivos superaron las comprobaciones de integridad.\n'+s.versions+' versiones · '+s.uniqueBlobs+' archivos únicos · '+(result.archiveBytes/1048576).toFixed(2)+' MiB.\nLa comprobación confirma el archivo seleccionado ahora; no garantiza que Chrome lo conserve indefinidamente.');
 });
 
 // ---- Cambios de texto con revisión y autorización explícita ----
