@@ -63,7 +63,7 @@ async function renderHome(newId){
   b.disabled=!!s.invalidProject;b.setAttribute('aria-label',s.invalidProject?'Proyecto con identificador inválido':'Abrir proyecto '+s.name);
   c.append(D('h2','',s.invalidProject?'Proyecto con identificador dañado':s.name),D('p','dato',s.versions? `${nver(s.versions)} · ${narch(s.files)} en la última`:'Aún no tiene versiones'),
    D('p','dato',s.last?'Última actividad: '+when(s.last):s.created?'Creado: '+fmt(s.created)+' · sin actividad todavía':'Sin actividad todavía'));
-  if(s.source?.type==='github')c.append(D('p','dato','Origen: GitHub '+s.source.owner+'/'+s.source.repo+' · commit '+s.source.commitSha.slice(0,12));
+  if(s.source?.type==='github')c.append(D('p','dato','Origen: GitHub '+s.source.owner+'/'+s.source.repo+' · commit '+s.source.commitSha.slice(0,12)));
   if(s.invalidProject)c.append(D('p','dato warn','⚠ No se puede abrir este proyecto porque su identificador está dañado. No se ha modificado ni eliminado.'));
   if(s.invalidVersions)c.append(D('p','dato warn','⚠ '+s.invalidVersions+' registro(s) de versión dañados o incoherentes; no se cuentan como versiones válidas.'));
   if(bs){let label;if(!bs.verN)label='⚠ Sin copia de seguridad comprobada';else if(V.needsBackup(bs))label='⚠ Copia comprobada hasta la versión #'+bs.verN+'; la actual es la #'+bs.head+'. Falta una copia al día.';else if(bs.head===bs.verN)label='✔ Copia comprobada hasta la versión más reciente (#'+bs.verN+')';else label='Copia comprobada hasta la versión #'+bs.verN+'; hay cambios posteriores hasta la #'+bs.head+'.';c.append(D('p','dato mut',label));if(bs.invalid)c.append(D('p','dato warn','⚠ '+bs.invalid+' registro(s) de copia dañados o incoherentes fueron ignorados.'))}
