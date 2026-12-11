@@ -121,6 +121,15 @@ test('rechaza entradas inesperadas dentro de la copia', async () => {
   await assert.rejects(verifyProjectBackup(altered), /entrada inesperada/i);
 });
 
+test('no exporta un estado intermedio mientras hay una operación del proyecto activa', async () => {
+  await db.tx(['meta'], o => o.meta.put({
+    k: 'restore-in-progress', op: 'restore', pid: project.id, st: 'start', t: Date.now()
+  }));
+  await assert.rejects(makeProjectBackup(project.id), /operación del proyecto en curso/i);
+  assert.equal((await snaps(project.id)).length, 2);
+  await db.tx(['meta'], o => o.meta.del('restore-in-progress'));
+});
+
 test('un proyecto vacío también puede conservarse como copia completa', async () => {
   const empty = await newProject('Proyecto vacío');
   const { blob } = await makeProjectBackup(empty.id);
