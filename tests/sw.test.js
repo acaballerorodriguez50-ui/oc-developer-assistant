@@ -402,3 +402,17 @@ test('la copia de GitHub Pages incluye github-import.js', () => {
   const copyLine = deploySource.split('\n').find(line => /^\s*cp\s/.test(line));
   assert.ok(copyLine && copyLine.trim().split(/\s+/).includes('github-import.js'));
 });
+
+
+test('la interfaz permite eliminar proyectos con confirmación y copiar el informe en Autodiagnóstico',async()=>{
+  const vcsSource=await readFile(new URL('../vcs.js',import.meta.url),'utf8');
+  assert.ok(appSource.includes("D('button','sm danger','Eliminar proyecto')"));
+  assert.ok(appSource.includes("if(!confirm('Vas a eliminar"));
+  assert.ok(appSource.includes('V.deleteProject(s.id)'));
+  assert.ok(vcsSource.includes('export async function deleteProject(pid)'));
+  assert.ok(vcsSource.includes("['projects','snaps','blobs','marks','backups','lessons','proposals','meta']"));
+  assert.ok(vcsSource.includes('if(!stillUsed.has(hash))await o.blobs.del(hash)'));
+  assert.ok(indexSource.includes('id="selftestOut"'));
+  assert.ok(indexSource.includes('id="cp">Copiar informe'));
+  assert.ok(appSource.includes("navigator.clipboard.writeText(report)"));
+});
