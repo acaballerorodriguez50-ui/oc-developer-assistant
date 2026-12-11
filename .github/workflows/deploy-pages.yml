@@ -4,8 +4,6 @@ on:
   push:
     branches:
       - main
-      - work/re-selfprotection-pages-integration
-      - work/re-v0.3.2-practical-workspace
     paths:
       - 'index.html'
       - 'app.js'
