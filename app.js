@@ -1,14 +1,14 @@
-import*as V from './vcs.js';import{run}from './selftest.js';import{analyzeSnapshot,formatBytes,classifyFile}from'./analyzer.js';import{preparePatch}from'./patch.js';import{initLearningPanel}from'./learning-ui.js';import{ensureInitialLessons,saveLesson}from'./learning.js';import{redactSecrets}from'./security.js';
-const VER='0.3.0',$=i=>document.getElementById(i),out=m=>{const safe=redactSecrets(m||'').value;$('out').textContent=safe;$('msgs').hidden=!safe;if(safe)$('msgs').scrollIntoView({block:'nearest'})};let pid=null,busy=false,seq=0,pendingPatch=null;
+import*as V from './vcs.js';import{importGitHubProject,findGitHubNameConflict}from'./github-import.js';import{run}from './selftest.js';import{analyzeSnapshot,formatBytes,classifyFile}from'./analyzer.js';import{preparePatch}from'./patch.js';import{initLearningPanel}from'./learning-ui.js';import{ensureInitialLessons,saveLesson}from'./learning.js';import{redactSecrets}from'./security.js';
+const VER='0.3.3',$=i=>document.getElementById(i),errorDetails=error=>{if(error instanceof Error){const stack=typeof error.stack==='string'?error.stack.split('\n').slice(0,3).join(' | '):'';return[error.name||'Error',error.message||'Sin mensaje',stack].filter(Boolean).join(' · ')}return String(error??'Error desconocido')},out=m=>{const safe=redactSecrets(m||'').value;$('out').textContent=safe;$('msgs').hidden=!safe;if(safe)$('msgs').scrollIntoView({block:'nearest'})};let pid=null,busy=false,seq=0,pendingPatch=null,importController=null,backupTargetSid=null;
 const dl=(blob,name)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name.replace(/[\\/:*?"<>|\x00-\x1f]/g,'_');a.hidden=true;document.body.append(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(a.href)},6e4)};
-const guard=f=>async(...a)=>{if(busy)return out('Espera un momento: hay otra operación en curso.');busy=true;if($('patchReject'))$('patchReject').disabled=true;try{await f(...a)}catch(e){const m=e?.message||'error inesperado';out(/El proyecto cambió mientras se preparaba la operación/.test(m)?'Otra pestaña guardó cambios mientras preparabas esta operación. No se sobrescribió nada. Revisa la versión más reciente y repite la operación.':'No se pudo completar: '+m);V.log('error',m)}finally{busy=false;if($('patchReject'))$('patchReject').disabled=false}};
+const guard=f=>async(...a)=>{if(busy)return out('Espera un momento: hay otra operación en curso.');busy=true;if($('patchReject'))$('patchReject').disabled=true;try{await f(...a)}catch(e){const m=e?.message||'error inesperado';out(/El proyecto cambió mientras se preparaba la operación/.test(m)?'Otra pestaña guardó cambios mientras preparabas esta operación. No se sobrescribió nada. Revisa la versión más reciente y repite la operación.':'No se pudo completar: '+m);V.log('error',errorDetails(e))}finally{busy=false;if($('patchReject'))$('patchReject').disabled=false}};
 addEventListener('raptor-db-versionchange',()=>{const box=$('up');box.className='warn';box.replaceChildren(D('strong','','Raptor se ha actualizado en otra pestaña. Recarga esta pestaña para continuar.'),document.createTextNode(' '));const b=D('button','sm','Recargar ahora');b.onclick=requestTabReload;box.append(b)});
-addEventListener('error',e=>V.log('error',e.message));addEventListener('unhandledrejection',e=>V.log('error',e.reason&&e.reason.message));
+addEventListener('error',e=>{const where=e.filename?`${e.filename}:${e.lineno||0}:${e.colno||0}`:'ubicación no disponible';void V.log('error',`Error de ejecución en ${where}: ${errorDetails(e.error||e.message)}`)});addEventListener('unhandledrejection',e=>{void V.log('error','Promesa rechazada: '+errorDetails(e.reason))});
 const net=()=>$('net').textContent='Versión '+VER+' · '+(navigator.onLine?'Con conexión':'Sin conexión')+' · Modo sin conexión en verificación';
 addEventListener('online',net);addEventListener('offline',net);net();
 async function status(){let t='';try{const e=await navigator.storage.estimate();t=`Espacio usado: ${(e.usage/1048576).toFixed(1)} MB · `+((await navigator.storage.persisted())?'protección de almacenamiento concedida ✔':'protección de almacenamiento no concedida')}catch{t='No se pudo consultar el espacio guardado'}$('st').textContent=t}
 async function requestProtection(){try{if(!navigator.storage?.persist)return{state:'unsupported'};return{state:await navigator.storage.persist()?'yes':'no'}}catch(e){return{state:'error',message:e?.message||'Error desconocido'}}}
-const safe=fn=>async(...args)=>{try{return await fn(...args)}catch(e){out('No se pudo completar: '+(e?.message||'error inesperado'));V.log('error',e?.message||e)}};
+const safe=fn=>async(...args)=>{try{return await fn(...args)}catch(e){out('No se pudo completar: '+(e?.message||'error inesperado'));V.log('error',errorDetails(e))}};
 // ---- Fechas y textos sencillos ----
 const D=(t,c='',x='')=>Object.assign(document.createElement(t),{className:c,textContent:x});
 
@@ -16,6 +16,7 @@ function hasUnsavedDraft(){
  if(pendingPatch)return true;
  return [...document.querySelectorAll('input,textarea,select')].some(control=>{
   const type=(control.type||'').toLowerCase();
+  if(control.name==='backupVersionTarget')return false;
   if(['button','submit','reset'].includes(type))return false;
   if(type==='file')return Boolean(control.files?.length);
   if(type==='checkbox'||type==='radio')return control.checked!==control.defaultChecked;
@@ -44,8 +45,12 @@ const when=t=>{const d=Date.now()-t;if(!(d>=0))return fmt(t);const m=Math.round(
 const nver=n=>`${n} ${n===1?'versión':'versiones'}`,narch=n=>`${n} ${n===1?'archivo':'archivos'}`;
 const KIND={dev:'normal',stable:'estable',restore:'punto de restauración'};
 const same=n=>n.normalize('NFC').toLowerCase();
+function updateBackupTargetHint(history=[]){
+ const selected=history.find(x=>x.id===backupTargetSid);
+ $('backupTargetHint').textContent=selected?'Destino de la copia: solo la versión #'+selected.n+'.':'Destino de la copia: todo el proyecto, con su historial y memoria.';
+}
 // ---- Navegación: «Mis proyectos» ⇄ «Trabajo del proyecto». pid = proyecto abierto (null en «Mis proyectos») ----
-const show=v=>{$('home').hidden=v!=='home';$('work').hidden=v!=='work';scrollTo(0,0)};
+const show=v=>{$('home').hidden=v!=='home';$('toolsScreen').hidden=v!=='tools';$('work').hidden=v!=='work';for(const [id,active] of [['navProjects',v==='home'],['navWork',v==='work'],['navTools',v==='tools']]){const b=$(id);if(b)b.setAttribute('aria-current',active?'page':'false')}scrollTo(0,0)};
 const refresh=()=>pid?renderWork():renderHome();
 async function renderHome(newId){const my=++seq,ss=await V.summaries(),items=[];if(my!==seq)return;
  if(!ss.length){const d=D('div','card');d.append(D('h2','','Todavía no tienes ningún proyecto'),D('p','dato mut','Pulsa «Crear proyecto» para empezar. Después podrás añadir sus archivos y guardar versiones.'));items.push(d)}
@@ -53,43 +58,58 @@ async function renderHome(newId){const my=++seq,ss=await V.summaries(),items=[];
   const c=D('article','card'+(s.id===newId?' nuevo':'')),b=D('button','big primary',s.invalidProject?'Proyecto no disponible':'Abrir proyecto');b.disabled=!!s.invalidProject;b.setAttribute('aria-label',s.invalidProject?'Proyecto con identificador inválido':'Abrir proyecto '+s.name);
   c.append(D('h2','',s.invalidProject?'Proyecto con identificador dañado':s.name),D('p','dato',s.versions?`${nver(s.versions)} · ${narch(s.files)} en la última`:'Aún no tiene versiones'),
    D('p','dato',s.last?'Última actividad: '+when(s.last):s.created?'Creado: '+fmt(s.created)+' · sin actividad todavía':'Sin actividad todavía'));
+  if(s.source?.type==='github')c.append(D('p','dato','Origen: GitHub '+s.source.owner+'/'+s.source.repo+' · commit '+s.source.commitSha.slice(0,12)));
   if(s.invalidProject)c.append(D('p','dato warn','⚠ No se puede abrir este proyecto porque su identificador está dañado. No se ha modificado ni eliminado.'));
   if(s.invalidVersions)c.append(D('p','dato warn','⚠ '+s.invalidVersions+' registro(s) de versión dañados o incoherentes; no se cuentan como versiones válidas.'));
   if(bs){let label;if(!bs.verN)label='⚠ Sin copia de seguridad comprobada';else if(V.needsBackup(bs))label='⚠ Copia comprobada hasta la versión #'+bs.verN+'; la actual es la #'+bs.head+'. Falta una copia al día.';else if(bs.head===bs.verN)label='✔ Copia comprobada hasta la versión más reciente (#'+bs.verN+')';else label='Copia comprobada hasta la versión #'+bs.verN+'; hay cambios posteriores hasta la #'+bs.head+'.';c.append(D('p','dato mut',label));if(bs.invalid)c.append(D('p','dato warn','⚠ '+bs.invalid+' registro(s) de copia dañados o incoherentes fueron ignorados.'))}
-  c.append(b);if(!s.invalidProject)c.onclick=safe(()=>openProject(s.id));items.push(c)}
+  const del=D('button','sm danger','Eliminar proyecto');del.disabled=!!s.invalidProject;del.onclick=e=>{e.stopPropagation();void guard(async()=>{if(learningOperationActive())return out('Espera a que termine el guardado de aprendizaje antes de eliminar un proyecto.');if(!confirm('Vas a eliminar «'+s.name+'» y sus '+nver(s.versions||0)+'. También se borrarán su historial, sus registros de copia y su memoria exclusiva. Esta acción no se puede deshacer. Si quieres conservarlo, descarga antes una copia ZIP. ¿Continuar?'))return;const removed=await V.deleteProject(s.id);await renderHome();await status();out('Proyecto «'+removed.name+'» eliminado. Los archivos ZIP que hayas descargado fuera de Raptor no se han tocado.')})()};c.append(b,del);if(!s.invalidProject)c.onclick=safe(()=>openProject(s.id));items.push(c)}
  $('cards').replaceChildren(...items);if(newId){const n=$('cards').querySelector('.nuevo');if(n)n.scrollIntoView({block:'center'})}}
 async function openProject(id,fromPop){if(busy)return out('Espera un momento: hay otra operación en curso.');
- busy=true;try{pid=id;++seq;out('');clearPatchReview();$('fileBrowser').hidden=true;$('fileList').replaceChildren();$('fileContent').textContent='Selecciona un archivo para consultarlo.';$('analysis').hidden=true;$('analysisOut').textContent='';$('patchFind').value='';$('patchReplace').value='';for(const e of['wname','wsum','wsum2','bk','ls'])$(e).replaceChildren(); // nada del proyecto anterior queda a la vista
-  if(!fromPop)history.pushState({v:'work',id},'');show('work');await renderWork()
+ busy=true;try{if(pid!==id)backupTargetSid=null;pid=id;++seq;out('');clearPatchReview();$('fileBrowser').hidden=true;$('fileList').replaceChildren();$('fileContent').textContent='Selecciona un archivo para consultarlo.';$('analysis').hidden=true;$('analysisOut').textContent='';$('patchFind').value='';$('patchReplace').value='';for(const e of['wname','wsum','wsum2','bk','ls'])$(e).replaceChildren(); // nada del proyecto anterior queda a la vista
+  if(!fromPop)history.pushState({v:'work',id},'');window.RaptorWorkspace?.reset();show('work');await renderWork()
  }finally{busy=false}}
 async function goHome(){if(busy)return out('Espera un momento: hay otra operación en curso.');pid=null;++seq;out('');show('home');await renderHome();await status()}
+$('navProjects').onclick=safe(()=>goHome());
+$('navWork').onclick=safe(async()=>{if(busy)return out('Espera un momento: hay otra operación en curso.');if(!pid)return out('Abre primero un proyecto desde «Proyectos».');show('work');await renderWork()});
+$('navTools').onclick=safe(()=>{if(busy)return out('Espera un momento: hay otra operación en curso.');show('tools')});
 $('back').onclick=safe(()=>{if(history.state&&history.state.v==='work')history.back();else return goHome()});
 addEventListener('popstate',e=>safe(async()=>{const s=e.state;if(busy){history.pushState({v:'work',id:pid},'');return out('Espera un momento: hay otra operación en curso.')}
+ if(s&&s.v==='tools'){show('tools');return}
  if(s&&s.v==='work'&&s.id)await openProject(s.id,true);else await goHome()})());
 history.replaceState(null,'');
 async function renderWork(){const my=++seq,id=pid;$('fileBrowser').hidden=true;$('fileList').replaceChildren();$('fileContent').textContent='Selecciona un archivo para consultarlo.';$('analysis').hidden=true;$('analysisOut').textContent='';const ss=(await V.summaries()).find(x=>x.id===id);if(my!==seq||pid!==id)return;
  if(!ss){out('Ese proyecto ya no está disponible.');pid=null;++seq;show('home');await renderHome();await status();return}
  if(!await refreshPatchFiles(id,my)||my!==seq||pid!==id)return;clearPatchReview();
  $('wname').textContent=ss.name;$('wsum').textContent=ss.versions?`${nver(ss.versions)} · ${narch(ss.files)} en la última`:'Aún no tiene versiones';
- $('wsum2').textContent=ss.last?'Última actividad: '+when(ss.last):'Todavía no hay nada guardado: toca «Añadir archivos» para guardar la primera versión.';
- const b=$('bk'),l=$('ls'),bs=ss.backup,snaps=(await V.snaps(id)).reverse(),kinds=await Promise.all(snaps.map(V.kindOf));if(my!==seq||pid!==id)return;
+ const origin=ss.source?.type==='github'?'Origen: GitHub '+ss.source.owner+'/'+ss.source.repo+' · commit '+ss.source.commitSha.slice(0,12):'';
+ $('wsum2').textContent=[ss.last?'Última actividad: '+when(ss.last):'Todavía no hay nada guardado: toca «Añadir archivos» para guardar la primera versión.',origin].filter(Boolean).join('\n');
+ const b=$('bk'),l=$('ls'),bs=ss.backup,pbs=await V.projectBackupStatus(id),snaps=(await V.snaps(id)).reverse(),kinds=await Promise.all(snaps.map(V.kindOf));if(my!==seq||pid!==id)return;
  const w=(c,t)=>{b.append(D('div',c,t))};b.replaceChildren();l.replaceChildren();
  if(ss.invalidVersions)w('warn',ss.invalidVersions+' registro(s) de versión dañados o incoherentes no se cuentan como versiones válidas.');
  if(bs.invalidSnapshots)w('warn',bs.invalidSnapshots+' instantánea(s) no superaron la validación y no se usan para comprobar copias.');
  if(bs.invalid)w('warn',bs.invalid+' registro(s) de copia dañados o incoherentes fueron ignorados.');
- if(V.needsBackup(bs))w('warn',bs.verN?`⚠ Tu última copia de seguridad comprobada es de la versión #${bs.verN}; la actual es la #${bs.head}. Descarga una copia ZIP nueva y compruébala.`:'⚠ Este proyecto no tiene ninguna copia de seguridad comprobada. Toca «Copia ZIP» en una versión, guarda el archivo y luego usa «Comprobar copia guardada».');
+ if(V.needsBackup(bs))w('warn',bs.verN?`⚠ Tu última copia comprobada llega a la versión #${bs.verN}; la actual es la #${bs.head}. Usa «Guardar copia» para guardar el estado que quieras conservar.`:'⚠ Este proyecto todavía no tiene una copia de versión comprobada. Usa «Guardar copia» para guardar una versión o el proyecto completo.');
  else if(bs.head)w('info',`✔ Última copia de seguridad comprobada: versión #${bs.verN}.`);
- if(bs.pending)w('info',`${bs.pending} copia(s) descargada(s) sin comprobar. Usa «Comprobar copia guardada» para confirmar que el archivo está bien.`);
+ if(bs.pending)w('info',`${bs.pending} copia(s) de versión descargada(s) pendientes de cargar. Al usar «Cargar copia», Raptor comprueba su integridad automáticamente.`);
+ if(pbs.verified){const current=pbs.verified.projectSeq===ss.versions&&!ss.invalidVersions;w(current?'info':'warn',`Última copia completa comprobada: ${fmt(pbs.verified.tsVer)} · contiene ${nver(pbs.verified.projectSeq)}.`+(current?' Coincide con el historial válido actual.':' Hay cambios posteriores o versiones dañadas; conviene crear otra copia.'))}
+ if(pbs.latest&&pbs.latest.state!=='verified')w('info',pbs.latest.state==='generated'?'Hay una copia completa generada; falta iniciar la descarga y cargar el ZIP guardado.':'La descarga de la copia completa se inició; falta cargar el ZIP guardado para completar la comprobación.');
+ if(!snaps.some(x=>x.id===backupTargetSid))backupTargetSid=null;updateBackupTargetHint(snaps);
  if(!snaps.length){l.append(D('p','','Aquí aparecerán tus versiones.'));await initLearningPanel({projectId:id,versionId:null});return}
- l.append(D('p','hint','«Estable» es una versión que sabes que funciona bien. Al marcarla se descarga también una copia ZIP.'));
+ l.append(D('p','hint','«Estable» marca una versión que sabes que funciona bien y conserva la descarga ZIP automática. También puedes elegir cualquier versión y usar «Guardar copia».'));
+ const projectChoice=Object.assign(document.createElement('input'),{type:'radio',name:'backupVersionTarget',value:'',id:'backupProjectTarget',checked:!backupTargetSid});
+ projectChoice.onchange=()=>{backupTargetSid=null;updateBackupTargetHint(snaps)};
+ const projectLabel=D('label','');projectLabel.htmlFor=projectChoice.id;projectLabel.append(projectChoice,'Usar el proyecto completo para «Guardar copia»');l.append(projectLabel);
  snaps.forEach((s,i)=>{const rawKind=kinds[i],kd=['dev','restore','stable'].includes(rawKind)?rawKind:'unknown',no=Number.isSafeInteger(s?.n)?s.n:'?',tree=s?.tree&&typeof s.tree==='object'&&!Array.isArray(s.tree)?s.tree:null,count=tree?Object.keys(tree).length:0,stamp=Number.isFinite(s?.ts)?fmt(s.ts):'fecha desconocida',msg=typeof s?.msg==='string'&&s.msg?s.msg:'(descripción no disponible)',r=D('div','v'),cab=D('div','cab'),c=Object.assign(document.createElement('input'),{type:'checkbox',value:s.id,id:'c'+i});
   cab.append(`Versión #${no}`,D('span','k '+kd,KIND[kd]||kd));r.append(cab,D('div','',msg),D('small','',`${stamp} · ${narch(count)}${tree?'':' · contenido no disponible'}`));
   const lb=D('label','');lb.htmlFor=c.id;lb.append(c,'Elegir para comparar');r.append(lb);
+  const saveChoice=Object.assign(document.createElement('input'),{type:'radio',name:'backupVersionTarget',value:s.id,id:'b'+i,checked:backupTargetSid===s.id});
+  saveChoice.onchange=()=>{backupTargetSid=s.id;updateBackupTargetHint(snaps)};
+  const saveLabel=D('label','');saveLabel.htmlFor=saveChoice.id;saveLabel.append(saveChoice,'Usar esta versión para «Guardar copia»');r.append(saveLabel);
   const B=(t,f)=>{const x=D('button','sm',t);x.onclick=guard(f);r.append(x)};
-  const zipIt=async()=>{const{blob,rec}=await V.makeBackup(s.id);dl(blob,`${ss.name}_v${s.n}.zip`);await V.markDownloaded(rec.id);out(`Copia generada y descarga iniciada (${(rec.size/1024).toFixed(0)} KB). Aún NO cuenta como segura: busca el archivo en Descargas y usa «Comprobar copia guardada».`);await renderWork()};
+  const zipIt=async()=>{const{blob,rec}=await V.makeBackup(s.id);dl(blob,ss.name+'_v'+s.n+'.zip');await V.markDownloaded(rec.id);out('Copia de la versión #'+s.n+' generada y descarga iniciada. Para cargarla y comprobarla, usa «Cargar copia»; si ya existe, Raptor no la duplicará.');await renderWork()};
   if(kd!=='stable')B('Marcar como estable',async()=>{await V.markStable(s.id);await zipIt()});
   B('Volver a esta versión',async()=>{if(!confirm(`Vas a volver a la versión #${s.n}.\n\nAntes se guarda automáticamente lo que tienes ahora como «punto de restauración», así que no pierdes nada.\n\n¿Continuar?`))return;await V.restore(id,s.id);out('Listo: se volvió a esa versión y se comprobó que quedó bien.');await renderWork()});
-  B('Copia ZIP',zipIt);l.append(r)});await initLearningPanel({projectId:id,versionId:snaps[0]?.id||null})}
+  l.append(r)});await initLearningPanel({projectId:id,versionId:snaps[0]?.id||null})}
 // ---- Crear proyecto ----
 const closeForm=()=>{$('newForm').hidden=true;$('newBtn').hidden=false};
 $('newBtn').onclick=()=>{out('');$('newForm').hidden=false;$('newBtn').hidden=true;$('newName').value='';$('newName').focus()};
@@ -97,20 +117,144 @@ $('newNo').onclick=closeForm;$('newName').onkeydown=e=>{if(e.key==='Enter'){e.pr
 $('newOk').onclick=guard(async()=>{const name=$('newName').value.trim();if(!name)return out('Escribe un nombre para el proyecto.');
  if((await V.summaries()).some(s=>same(s.name)===same(name)))return out(`Ya tienes un proyecto llamado «${name}». Elige otro nombre para no confundirlos.`);
  const p=await V.newProject(name);closeForm();await renderHome(p.id);await status();out(`✔ proyecto «${p.name}» creado. Toca «Abrir proyecto» en su tarjeta para añadir sus archivos.`)});
+
+function showImportProgress(title,detail,cancellable=true){
+ const panel=$('ghImportProgress');panel.hidden=false;
+ $('ghImportTitle').textContent=title;$('ghImportDetail').textContent=detail;
+ $('ghCancelTop').hidden=false;$('ghCancelTop').disabled=!cancellable;
+}
+function hideImportProgress(){$('ghImportProgress').hidden=true;$('ghCancelTop').hidden=true;$('ghCancelTop').disabled=false}
+$('ghOpen').onclick=guard(async()=>{
+ const owner=$('ghOwner').value.trim(),repo=$('ghRepo').value.trim(),ref=$('ghRef').value.trim();
+ if(!owner||!repo||!ref)return out('Completa el propietario, el repositorio y la referencia.');
+ const proposedName=(owner+'/'+repo).slice(0,60),controller=new AbortController();
+ importController=controller;$('ghOpen').disabled=true;
+ showImportProgress('Preparando importación','Comprobando tus proyectos y preparando la conexión con GitHub. Puedes cancelar ahora.',true);
+ $('ghImportProgress').scrollIntoView({block:'start'});
+ try{
+  const summaries=await V.summaries();
+  if(controller.signal.aborted)throw new Error('Importación cancelada por el usuario.');
+  const nameConflict=findGitHubNameConflict(summaries,proposedName,owner,repo);
+  if(nameConflict){
+   out('Ya existe otro proyecto con el nombre «'+proposedName+'». No se importó nada para evitar confusiones. El proyecto existente permanece intacto.');
+   return;
+  }
+  showImportProgress('Conectando con GitHub','Resolviendo la referencia y fijando el commit que se va a importar.',true);
+  out('Consultando GitHub. El progreso y el botón para cancelar permanecen visibles arriba.');
+  const importOptions={owner,repo,ref,signal:controller.signal,
+   onProgress:info=>{
+    if(info.phase==='resolving')showImportProgress('Consultando GitHub','Resolviendo la rama, etiqueta o commit solicitado.',true);
+    else if(info.phase==='tree')showImportProgress('Revisando el repositorio','Leyendo el inventario y comprobando los límites antes de descargar.',true);
+    else if(info.phase==='downloading')showImportProgress('Descargando y verificando archivos',info.total?('Archivos verificados: '+info.completed+' de '+info.total+'. La cancelación está disponible mientras se descargan.'): 'Preparando la descarga.',true);
+   },
+   onPhase:phase=>{if(phase==='saving')showImportProgress('Guardando copia segura','Todos los archivos ya fueron verificados. Se está guardando el proyecto en una operación atómica; no se puede cancelar durante esta fase.',false)}
+  };
+  let result;
+  try{result=await importGitHubProject(importOptions)}
+  catch(error){
+   if(error?.code!=='LOCAL_CHANGES')throw error;
+   if(!confirm(error.message+'\n\nLa versión local anterior quedará conservada en el historial. ¿Continuar con la actualización desde GitHub?')){
+    out('Actualización cancelada. No se modificó ningún proyecto ni versión.');
+    return;
+   }
+   result=await importGitHubProject({...importOptions,allowLocalChanges:true});
+  }
+  try{
+   $('ghImportPanel').open=false;await renderHome(result.project.id);await status();
+   if(result.unchanged){
+    out('✔ Este proyecto ya estaba actualizado: '+result.project.name+
+     '\nCommit confirmado: '+result.remote.commitSha+
+     '\nNo se descargaron archivos ni se creó otra versión.'+
+     (result.localChanges?'\nTus cambios locales siguen conservados y no se modificaron.':'\nLa copia local coincide con la última importación.'));
+   }else{
+    const version=result.snapshot?.n||result.project.seq||1;
+    out('✔ Proyecto importado o actualizado: '+result.project.name+
+     '\nArchivos: '+result.remote.fileCount+' · '+formatBytes(result.remote.totalBytes)+
+     '\nCommit fijado: '+result.remote.commitSha+
+     '\n'+(version===1?'Primera versión creada: #1':'Nueva versión creada: #'+version)+
+     '\nTodos los archivos fueron verificados antes de guardarse.'+
+     '\nEl repositorio original no se modificó y Raptor no ejecutó su código.'+
+     (result.localChangesReplaced?'\nTus cambios locales anteriores se conservaron en la versión #'+(version-1)+'.':'')+
+     (result.trackingWarning?'\nAviso: el registro final se conciliará al volver a abrir Raptor.':''));
+   }
+  }catch(uiError){
+   V.log('error','importación confirmada; falló la actualización de interfaz: '+(uiError?.message||uiError));
+   out('✔ Importación confirmada en el almacenamiento local. Identificador: '+result.project.id+
+    '\nLa vista no pudo actualizarse: '+(uiError?.message||'error de interfaz')+
+    '. Vuelve a «Mis proyectos» o recarga la aplicación; no repitas la importación.');
+  }
+ }catch(error){
+  if(controller.signal.aborted||String(error?.message||'').includes('Importación cancelada')){
+   out('Importación cancelada. No se creó ningún proyecto ni versión. Tus proyectos anteriores permanecen intactos.');
+   await renderHome();
+  }else throw error;
+ }finally{importController=null;hideImportProgress();$('ghOpen').disabled=false}
+});
+$('ghCancelTop').onclick=()=>{
+ if(!importController||importController.signal.aborted||$('ghCancelTop').disabled)return;
+ importController.abort();$('ghCancelTop').disabled=true;
+ $('ghImportTitle').textContent='Cancelación solicitada';
+ $('ghImportDetail').textContent='Esperando a que se detengan las descargas. No cierres la aplicación todavía.';
+ out('Cancelación solicitada. Esperando a que se detengan las descargas…')
+};
 $('msgX').onclick=()=>out('');
 $('pe').onclick=guard(async()=>{const r=await requestProtection();out(r.state==='yes'?'Listo: Chrome concedió la protección del almacenamiento.':r.state==='no'?'Chrome no concedió la protección. Instala la app desde el menú ⋮ y vuelve a intentarlo.':r.state==='unsupported'?'Este navegador no ofrece la protección de almacenamiento.':'No se pudo solicitar la protección: '+r.message);await status()});
-const need=x=>()=>pid?$(x).click():out('Abre primero un proyecto.');$('im').onclick=need('fi');$('iz').onclick=need('zi');$('vf').onclick=need('vi');
+const need=x=>()=>pid?$(x).click():out('Abre primero un proyecto.');$('im').onclick=need('fi');
 $('fi').onchange=guard(async e=>{const fs=[...e.target.files],id=pid;e.target.value='';if(!fs.length||!id)return;
  const l=await V.snaps(id),base=l.length?await V.read(l[l.length-1].id):Object.create(null),inc=[];
  for(const f of fs)inc.push([f.name,new Uint8Array(await f.arrayBuffer())]);
- const m=await V.mergeFiles(base,inc); // lanza si hay nombres repetidos, colisiones de mayúsculas o nombres no permitidos
+ const m=await V.mergeFiles(base,inc);
  if(!m.added.length&&!m.replaced.length)return out('Sin cambios: '+(m.unchanged.length>1?'esos archivos ya están idénticos':'ese archivo ya está idéntico')+' en la última versión. No se guardó una versión nueva.');
- const lst=(t,x)=>x.length?`${t} (${x.length}): ${x.slice(0,8).join(', ')}${x.length>8?'…':''}\n`:'';
+ const lst=(t,x)=>x.length?t+' ('+x.length+'): '+x.slice(0,8).join(', ')+(x.length>8?'…':'')+'\n':'';
  if(m.replaced.length&&!confirm(lst('Se REEMPLAZARÁN',m.replaced)+lst('Se añadirán',m.added)+lst('Sin cambios',m.unchanged)+'\nLa versión anterior se conserva en el historial. ¿Continuar?'))return out('Cancelado: no se guardó nada.');
  const msg=prompt('¿Qué cambiaste? Escribe una nota corta para esta versión','Cambios');if(msg===null)return out('Cancelado: no se guardó nada.');
- const s=await V.commit(id,m.files,msg,'dev',l.length?l[l.length-1].id:id+':0');out(`Versión #${s.n} guardada y comprobada.\n`+lst('Añadidos',m.added)+lst('Reemplazados',m.replaced)+lst('Sin cambios',m.unchanged));await renderWork()});
-$('zi').onchange=guard(async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const id=pid;if(!id)return out('Abre primero un proyecto.');const base=await V.snaps(id),head=base[base.length-1],expected=head?.id||id+':0';const bytes=new Uint8Array(await f.arrayBuffer());const s=await V.importZip(id,bytes,expected);out(`Copia recuperada y comprobada: quedó como versión #${s.n}.`);await renderWork()});
-$('vi').onchange=guard(async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const r=await V.confirmBackup(pid,new Uint8Array(await f.arrayBuffer()));out(`✔ Copia comprobada: el archivo guardado está bien y coincide con la versión #${r.n}.`);await renderWork()});
+ const saved=await V.commit(id,m.files,msg,'dev',l.length?l[l.length-1].id:id+':0');out('Versión #'+saved.n+' guardada y comprobada.\n'+lst('Añadidos',m.added)+lst('Reemplazados',m.replaced)+lst('Sin cambios',m.unchanged));await renderWork()});
+$('backupSave').onclick=guard(async()=>{
+ const id=pid;if(!id)return out('Abre primero un proyecto.');
+ const history=await V.snaps(id),selected=history.find(x=>x.id===backupTargetSid);
+ if(backupTargetSid&&!selected){backupTargetSid=null;updateBackupTargetHint(history)}
+ if(selected){
+  const result=await V.makeBackup(selected.id);
+  dl(result.blob,$('wname').textContent+'_v'+selected.n+'.zip');
+  await V.markDownloaded(result.rec.id);
+  out('Copia de la versión #'+selected.n+' generada y verificada. La descarga se inició; Chrome no confirma por sí solo que el archivo quedó guardado.');
+ }else{
+  const project=(await V.summaries()).find(x=>x.id===id);if(!project)return out('El proyecto ya no está disponible.');
+  const result=await V.makeProjectBackup(id);
+  dl(result.blob,project.name+'_copia_completa.zip');
+  let note='La descarga se inició; Chrome no confirma por sí solo que el archivo quedó guardado.';
+  try{await V.markProjectBackupDownloaded(result.recordId)}catch{note='La descarga se inició, pero no se pudo actualizar el registro local.'}
+  out('Copia completa generada y verificada: '+result.stats.versions+' versiones · '+result.stats.uniqueBlobs+' archivos únicos · '+(result.size/1048576).toFixed(2)+' MiB.\n'+note);
+ }
+ await renderWork();
+});
+$('backupLoad').onclick=()=>{if(!pid)return out('Abre primero un proyecto.');$('backupInput').click()};
+$('backupInput').onchange=guard(async e=>{
+ const file=e.target.files[0],id=pid;e.target.value='';if(!file)return;if(!id)return out('Abre primero un proyecto.');
+ const bytes=new Uint8Array(await file.arrayBuffer());let result;
+ try{result=await V.loadAnyBackup(id,bytes)}
+ catch(error){
+  if(error?.code!=='RESTORE_CONFIRMATION_REQUIRED')throw error;
+  if(!confirm(error.message+'\n\n¿Quieres incorporar esos datos al proyecto existente?')){
+   out('Carga cancelada. No se modificó el proyecto ni se creó otra copia.');
+   return;
+  }
+  result=await V.loadAnyBackup(id,bytes,{allowUpdate:true});
+ }
+ if(result.type==='version'){
+  await renderWork();
+  out(result.alreadyPresent?
+   'Esta versión ya existe en el proyecto. Raptor comprobó la copia y no creó una versión duplicada.':
+   'Copia de versión comprobada y cargada como nueva versión #'+result.snapshot.n+'.');
+ }else{
+  pid=result.project.id;history.replaceState({v:'work',id:pid},'');
+  await renderWork();await renderHome();
+  const action=result.alreadyPresent?'El proyecto ya contenía esta copia; no se crearon duplicados.':
+   result.addedVersions?'Se incorporaron '+result.addedVersions+' versión(es) que faltaban.':'Se recuperaron los datos que faltaban sin duplicar versiones.';
+  out('Copia completa comprobada y recuperada.\n'+result.project.name+' · '+result.project.seq+' versiones.\n'+action+
+   (result.renamed?'\nEl nombre se ajustó a «'+result.project.name+'» para evitar confundirlo con otro proyecto.':''));
+ }
+});
 // ---- Cambios de texto con revisión y autorización explícita ----
 function clearPatchReview(){pendingPatch=null;$('patchReview').hidden=true;$('patchDiff').textContent='';$('patchMeta').textContent=''}
 $('patchReject').onclick=()=>{if(busy)return out('Hay una operación en curso. No se puede rechazar ni cancelar un guardado que ya comenzó; espera a que termine.');clearPatchReview();out('Propuesta rechazada. No se guardó ningún cambio.')};
@@ -146,11 +290,21 @@ $('patchAccept').onclick=guard(async()=>{
   for(const [path,bytes] of Object.entries(p.prepared.files))expectedTree[path]=await V.sha(bytes);
   if(saved.th!==await V.th(expectedTree)||saved.th!==await V.th(saved.tree)||Object.keys(verified).length!==Object.keys(expectedTree).length)throw Error('La nueva versión no coincide exactamente con los archivos aprobados.');
  }catch(e){clearPatchReview();V.log('warn','Versión #'+saved.n+' guardada, pero falló la verificación posterior: '+e.message);out('La versión #'+saved.n+' SÍ quedó guardada, pero Raptor no pudo completar la verificación posterior. No repitas el cambio. Revisa el historial y comprueba esta versión. Detalle: '+e.message);try{await renderWork()}catch(refreshError){V.log('warn','No se pudo refrescar la vista tras guardar la versión #'+saved.n+': '+refreshError.message)}return}
+ let reanalysisMessage='Reanálisis local no completado.';
+ try{
+  const after=await analyzeSnapshot(saved,verified);
+  const rows=['RAPTOR ENGINE · REANÁLISIS ESTÁTICO POSTERIOR AL CAMBIO','Versión guardada: #'+after.version+' · '+after.issues.length+' resultados.','','RESULTADOS ACTUALES'];
+  for(const issue of after.issues.slice(0,50))rows.push('['+issue.level.toUpperCase()+'] '+issue.path+(issue.line?':'+issue.line:'')+' — '+issue.code+': '+issue.detail);
+  if(after.issues.length>50)rows.push('… y '+(after.issues.length-50)+' resultados más.');
+  rows.push('','Este reanálisis comprueba señales estáticas. No ejecuta el proyecto ni demuestra que funcione correctamente.');
+  $('analysisOut').textContent=rows.join('\n');$('analysis').hidden=false;
+  reanalysisMessage='Reanálisis estático completado: '+after.issues.length+' resultados para revisar.';
+ }catch(error){V.log('warn','No se pudo completar el reanálisis estático de la versión #'+saved.n+': '+error.message)}
  let lessonSaved=true,lessonWarning='';
- try{const ext=p.path.split('.').pop().toLowerCase(),patchFingerprint=await V.sha(new TextEncoder().encode(JSON.stringify({baseVersionId:p.baseVersionId,files:p.prepared.summary.map(x=>({path:x.path,oldHash:x.oldHash,newHash:x.newHash,operations:x.operations}))}))),provenanceContext='baseVersionId='+p.baseVersionId+'; baseVersionNumber='+p.prepared.baseVersionNumber+'; resultVersionId='+saved.id+'; file='+p.path+'; patchFingerprint='+patchFingerprint;await saveLesson({scope:'project',projectId:pid,author:'raptor-generated',source:{type:'patch-accept',ref:saved.id,context:provenanceContext},title:'Cambio aprobado: '+p.path.slice(0,75),problem:'Se revisó y aceptó un cambio de texto en '+p.path+'.',observations:'El usuario autorizó el cambio. La versión nueva se guardó y su contenido fue leído y comparado con las huellas esperadas.',hypotheses:'El cambio puede resolver el problema que motivó la edición; el resultado funcional todavía debe comprobarse.',solution:'Se aplicó una sustitución exacta sobre una versión base identificada y se conservó el historial anterior.',tests:'Verificación de almacenamiento e integridad superada para la versión '+saved.id+'. No se ejecutaron pruebas funcionales del proyecto.',limitations:'La integridad de los archivos no demuestra que la aplicación o el juego funcione correctamente. Requiere pruebas funcionales.',references:['Versión base '+p.baseVersionId,'Versión resultante '+saved.id,'Archivo '+p.path,'Huella del parche '+patchFingerprint],tags:[ext,'patch','cambio-revisado'],status:'experimental',confidence:'moderate',testRun:{executed:false,result:'not-run',date:'',environment:'',evidence:'No se ejecutaron pruebas funcionales'},verificationBlocked:true,verificationReason:'Faltan pruebas funcionales del proyecto'})}catch(e){lessonSaved=false;lessonWarning=e?.message||'error desconocido';V.log('warn','Versión guardada, pero no se pudo registrar la lección: '+lessonWarning)}
+ try{const ext=p.path.split('.').pop().toLowerCase(),patchFingerprint=await V.sha(new TextEncoder().encode(JSON.stringify({baseVersionId:p.baseVersionId,files:p.prepared.summary.map(x=>({path:x.path,oldHash:x.oldHash,newHash:x.newHash,operations:x.operations}))}))),provenanceContext='baseVersionId='+p.baseVersionId+'; baseVersionNumber='+p.prepared.baseVersionNumber+'; resultVersionId='+saved.id+'; file='+p.path+'; patchFingerprint='+patchFingerprint;await saveLesson({scope:'project',projectId:pid,author:'raptor-generated',source:{type:'patch-accept',ref:saved.id,context:provenanceContext},title:'Cambio aprobado: '+p.path.slice(0,75),problem:'Se revisó y aceptó un cambio de texto en '+p.path+'.',observations:'El usuario autorizó el cambio. La versión nueva se guardó y su contenido fue leído y comparado con las huellas esperadas. '+reanalysisMessage,hypotheses:'El cambio puede resolver el problema que motivó la edición; el resultado funcional todavía debe comprobarse.',solution:'Se aplicó una sustitución exacta sobre una versión base identificada y se conservó el historial anterior.',tests:'Verificación de almacenamiento e integridad superada para la versión '+saved.id+'. '+reanalysisMessage+' No se ejecutaron pruebas funcionales del proyecto.',limitations:'La integridad de los archivos no demuestra que la aplicación o el juego funcione correctamente. Requiere pruebas funcionales.',references:['Versión base '+p.baseVersionId,'Versión resultante '+saved.id,'Archivo '+p.path,'Huella del parche '+patchFingerprint],tags:[ext,'patch','cambio-revisado'],status:'experimental',confidence:'moderate',testRun:{executed:false,result:'not-run',date:'',environment:'',evidence:'No se ejecutaron pruebas funcionales'},verificationBlocked:true,verificationReason:'Faltan pruebas funcionales del proyecto'})}catch(e){lessonSaved=false;lessonWarning=e?.message||'error desconocido';V.log('warn','Versión guardada, pero no se pudo registrar la lección: '+lessonWarning)}
  clearPatchReview();$('patchFind').value='';$('patchReplace').value='';
- out('Cambio aceptado. Versión #'+saved.n+' guardada y verificada; la versión anterior permanece intacta.'+(lessonSaved?'':'\nAviso: la lección experimental no se registró. Motivo: '+lessonWarning));
- await renderWork();
+ out('Cambio aceptado. Versión #'+saved.n+' guardada y verificada; la versión anterior permanece intacta.\n'+reanalysisMessage+(lessonSaved?'':'\nAviso: la lección experimental no se registró. Motivo: '+lessonWarning));
+  window.RaptorWorkspace?.activate('analysis');await renderWork();
 });
 async function refreshPatchFiles(id=pid,generation=seq){
  const sel=$('patchFile');
@@ -166,14 +320,15 @@ async function refreshPatchFiles(id=pid,generation=seq){
  if(pid!==id||seq!==generation)return false;sel.replaceChildren(...options);return true
 }
 $('browse').onclick=guard(async()=>{const id=pid;if(!id)return out('Abre primero un proyecto.');const snaps=await V.snaps(id);if(!snaps.length)return out('Este proyecto todavía no tiene una versión.');const latest=snaps.reduce((a,b)=>a.n>b.n?a:b),files=await V.read(latest.id),list=$('fileList');list.replaceChildren();$('fileContent').textContent='Selecciona un archivo para consultarlo.';for(const path of Object.keys(files).sort()){const bytes=files[path],info=classifyFile(path),b=D('button','sm',path+' · '+info.type+' · '+formatBytes(bytes.length));b.onclick=()=>{const binary=bytes.subarray(0,Math.min(bytes.length,4096)).some(x=>x===0);if(binary){$('fileContent').textContent='Archivo binario: '+path+'\nTipo: '+info.type+'\nTamaño: '+formatBytes(bytes.length)+'\nLa vista previa de este tipo de archivo todavía no está implementada.';return}if(bytes.length>524288){$('fileContent').textContent='Archivo de texto demasiado grande para mostrarlo aquí ('+formatBytes(bytes.length)+'). El archivo original permanece intacto.';return}const text=new TextDecoder('utf-8',{fatal:false}).decode(bytes);$('fileContent').textContent='ARCHIVO: '+path+'\nTIPO: '+info.type+' · '+formatBytes(bytes.length)+'\n\n'+text};list.append(b)}$('fileBrowser').hidden=false;$('fileBrowser').scrollIntoView({block:'nearest'});});
-$('analyze').onclick=guard(async()=>{const id=pid;if(!id)return out('Abre primero un proyecto.');const snaps=await V.snaps(id);if(!snaps.length)return out('Este proyecto todavía no tiene una versión. Añade archivos y vuelve a intentarlo.');const latest=snaps.reduce((a,b)=>a.n>b.n?a:b),files=await V.read(latest.id),r=await analyzeSnapshot(latest,files),rows=[];rows.push('RAPTOR ENGINE · ANÁLISIS LOCAL');rows.push('Versión analizada: #'+r.version+(r.message?' · '+r.message:''));rows.push('Archivos: '+r.fileCount+' · '+formatBytes(r.totalBytes)+' · '+r.textCount+' de texto · '+r.binaryCount+' binarios');rows.push('');rows.push('TIPOS DE ARCHIVO');for(const [k,v] of Object.entries(r.byType).sort((a,b)=>b[1]-a[1]))rows.push('• '+k+': '+v);rows.push('');rows.push('ARCHIVOS MÁS GRANDES');for(const f of r.largest)rows.push('• '+f.path+' — '+formatBytes(f.size));rows.push('');rows.push('PUNTOS PARA REVISAR: '+r.issues.length);for(const x of r.issues.slice(0,60))rows.push('['+x.level.toUpperCase()+'] '+x.path+(x.line?':'+x.line:'')+' — '+x.code+': '+x.detail);if(r.issues.length>60)rows.push('… y '+(r.issues.length-60)+' avisos más.');rows.push('');rows.push('LÍMITES');for(const x of r.limitations)rows.push('• '+x);$('analysisOut').textContent=rows.join('\n');$('analysis').hidden=false;$('analysis').scrollIntoView({block:'nearest'});});
+$('analyze').onclick=guard(async()=>{const id=pid;if(!id)return out('Abre primero un proyecto.');const snaps=await V.snaps(id);if(!snaps.length)return out('Este proyecto todavía no tiene una versión. Añade archivos y vuelve a intentarlo.');const latest=snaps.reduce((a,b)=>a.n>b.n?a:b),files=await V.read(latest.id),r=await analyzeSnapshot(latest,files),rows=[];rows.push('RAPTOR ENGINE · ANÁLISIS LOCAL');rows.push('Versión analizada: #'+r.version+(r.message?' · '+r.message:''));rows.push('Archivos: '+r.fileCount+' · '+formatBytes(r.totalBytes));rows.push('');rows.push('COBERTURA DEL ANÁLISIS');rows.push('Texto analizado: '+r.textCount);rows.push('Binarios omitidos: '+r.binaryCount);rows.push('Textos mayores de 1 MB omitidos: '+r.skippedLargeCount);rows.push('Formatos no reconocidos: '+r.unknownCount+' (sin reglas específicas del formato).');const omitted=r.items.filter(f=>f.analysisStatus!=='analyzed');if(omitted.length){rows.push('');rows.push('ARCHIVOS NO INSPECCIONADOS');for(const f of omitted.slice(0,30))rows.push('• '+f.path+' — '+(f.analysisStatus==='binary-skipped'?'contenido binario':'supera el límite de 1 MB'));if(omitted.length>30)rows.push('… y '+(omitted.length-30)+' archivos omitidos más.')}rows.push('');rows.push('TIPOS DE ARCHIVO');for(const [k,v] of Object.entries(r.byType).sort((a,b)=>b[1]-a[1]))rows.push('• '+k+': '+v);rows.push('');rows.push('ARCHIVOS MÁS GRANDES');for(const f of r.largest)rows.push('• '+f.path+' — '+formatBytes(f.size));rows.push('');rows.push('PUNTOS PARA REVISAR: '+r.issues.length);for(const x of r.issues.slice(0,60))rows.push('['+x.level.toUpperCase()+'] '+x.path+(x.line?':'+x.line:'')+' — '+x.code+': '+x.detail);if(r.issues.length>60)rows.push('… y '+(r.issues.length-60)+' resultados más (no mostrados).');rows.push('');rows.push('LÍMITES');for(const x of r.limitations)rows.push('• '+x);$('analysisOut').textContent=rows.join('\n');$('analysis').hidden=false;$('analysis').scrollIntoView({block:'nearest'});});
 $('cmp').onclick=guard(async()=>{const ids=[...document.querySelectorAll('#ls input:checked')].map(x=>x.value);if(ids.length!==2)return out('Marca exactamente 2 versiones en la lista (casilla «Elegir para comparar»).');
  const l=await V.snaps(pid),[a,b]=ids.map(i=>l.find(s=>s.id===i)).sort((x,y)=>x.n-y.n),d=V.diff(a,b);let t=`#${a.n} → #${b.n}\nAñadidos: ${d.added}\nEliminados: ${d.removed}\nModificados: ${d.modified}\n`;
  const fa=await V.read(a.id),fb=await V.read(b.id),D=new TextDecoder();for(const p of d.modified){let x;try{x=V.lineDiff(D.decode(fa[p]),D.decode(fb[p]))}catch{}t+=`\n== ${p} ==\n`+(x?x.slice(0,200).join('\n'):'(binario o muy grande: sin diff de líneas)')}out(t)});
 $('tt').onclick=guard(async()=>{out('Ejecutando…');const r=await run({ver:VER}),c=k=>r.rows.filter(x=>x[1]===k).length,ic={ok:'✔',fail:'✘',warn:'⚠',skip:'○'};
- out(`Raptor Engine v${VER} · ${new Date().toISOString()}\n${navigator.userAgent}\nSW: ${navigator.serviceWorker?.controller?'activo':'no activo'} · Instalada: ${matchMedia('(display-mode: standalone)').matches?'sí':'no'}\n`+r.rows.map(([a,o,d])=>`${ic[o]} ${a}${d?' — '+d:''}`).join('\n')+
-  `\nResumen: ${c('ok')} superadas · ${c('fail')} FALLIDAS · ${c('warn')} avisos · ${c('skip')} NO comprobadas (de ${r.rows.length})\n(✔ superada · ✘ fallida · ⚠ aviso · ○ no comprobada)\n${r.marker?'\n'+r.marker+'\n':''}\nNO comprobado por este autodiagnóstico:\n- `+r.notChecked.join('\n- '));await refresh()});
-$('cp').onclick=guard(async()=>{await navigator.clipboard.writeText($('out').textContent);out($('out').textContent+'\n\n(Copiado: pégalo en el chat)')});
+ const report=`Raptor Engine v${VER} · ${new Date().toISOString()}\n${navigator.userAgent}\nSW: ${navigator.serviceWorker?.controller?'activo':'no activo'} · Instalada: ${matchMedia('(display-mode: standalone)').matches?'sí':'no'}\n`+r.rows.map(([a,o,d])=>`${ic[o]} ${a}${d?' — '+d:''}`).join('\n')+
+  `\nResumen: ${c('ok')} superadas · ${c('fail')} FALLIDAS · ${c('warn')} avisos · ${c('skip')} NO comprobadas (de ${r.rows.length})\n(✔ superada · ✘ fallida · ⚠ aviso · ○ no comprobada)\n${r.marker?'\n'+r.marker+'\n':''}\nNO comprobado por este autodiagnóstico:\n- `+r.notChecked.join('\n- ');
+ $('selftestOut').textContent=report;$('selftestResult').hidden=false;out('Autodiagnóstico terminado. El informe está disponible aquí; puedes copiarlo directamente.');await refresh()});
+$('cp').onclick=guard(async()=>{const report=$('selftestOut').textContent;if(!report)return out('Primero ejecuta el autodiagnóstico.');await navigator.clipboard.writeText(report);out('✔ Informe de autodiagnóstico copiado. Ya puedes pegarlo en el chat.')});
 $('lg').onclick=guard(async()=>out((await V.logs(40)).map(x=>`${new Date(x.t).toLocaleTimeString()} ${x.lv} ${x.m}`).join('\n')||'El registro está vacío'));
 if('serviceWorker'in navigator){
  let hasController=Boolean(navigator.serviceWorker.controller);

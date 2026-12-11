@@ -5,6 +5,9 @@ import test from 'node:test';
 import { shouldCheckLegacyCaches, isOwnedLegacyCache } from '../selftest.js';
 
 const swSource = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
+const cacheIdentity = swSource.match(/const VER='([^']+)',PFX='([^']+)',C=PFX\+VER\+'(-r\d+)'/);
+assert.ok(cacheIdentity, 'no se pudo identificar la caché actual del Service Worker');
+const currentCache = `${cacheIdentity[2]}${cacheIdentity[1]}${cacheIdentity[3]}`;
 const appSource = await readFile(new URL('../app.js', import.meta.url), 'utf8');
 const learningSource = await readFile(new URL('../learning-ui.js', import.meta.url), 'utf8');
 const selftestSource = await readFile(new URL('../selftest.js', import.meta.url), 'utf8');
@@ -57,11 +60,11 @@ async function dispatch(h,name,event={}) {
 test('una instalación fallida elimina una caché nueva incompleta',async()=>{
   const h=harness({failPath:'/app/manifest.json'});
   await assert.rejects(dispatch(h,'install'),/simulated cache installation failure/);
-  assert.equal(h.store.has('oc-dev-0.3.0-r58'),false);
+  assert.equal(h.store.has(currentCache),false);
 });
 
 test('una instalación fallida no elimina una caché que ya existía',async()=>{
-  const name='oc-dev-0.3.0-r58';
+  const name=currentCache;
   const previous='https://raptor.test/app/previous-index.html';
   const h=harness({existing:{[name]:[previous]},failPath:'/app/manifest.json'});
   await assert.rejects(dispatch(h,'install'),/simulated cache installation failure/);
@@ -70,7 +73,7 @@ test('una instalación fallida no elimina una caché que ya existía',async()=>{
 });
 
 test('la activación conserva su caché, limpia cachés antiguas propias y respeta otro ámbito',async()=>{
-  const current='oc-dev-0.3.0-r58';
+  const current=currentCache;
   const h=harness({existing:{
     [current]:['https://raptor.test/app/index.html'],
     'oc-dev-0.3.0-r52':['https://raptor.test/app/selftest.js'],
@@ -99,16 +102,17 @@ test('la activación conserva cachés vacías cuyo propietario no puede demostra
   assert.equal(h.store.has('oc-dev-0.3.0-r52'),false);
 });
 
-test('INFO anuncia r58, incluye security.js y SKIP_WAITING solicita activar la actualización',()=>{
+test('INFO anuncia la caché actual, incluye security.js y SKIP_WAITING solicita activar la actualización',()=>{
   const h=harness();
   let info;
   h.listeners.get('message')({data:{type:'INFO'},ports:[{postMessage(value){info=value}}]});
-  assert.equal(info.cache,'oc-dev-0.3.0-r58');
-  assert.equal(info.ver,'0.3.0');
+  assert.equal(info.cache,currentCache);
+  assert.equal(info.ver,'0.3.3');
   assert.ok(info.files.includes('index.html'));
   assert.ok(info.files.includes('selftest.js'));
   assert.ok(info.files.includes('security.js'));
   assert.ok(info.files.includes('welcome.js'));
+  assert.ok(info.files.includes('workspace-ui.js'));
   assert.ok(info.files.includes('raptor-predator-core.svg'));
   assert.ok(info.files.includes('raptor-maskable.svg'));
   assert.ok(info.files.includes('raptor-predator-core.css'));
@@ -326,4 +330,90 @@ test('la prueba de coherencia detecta una regresión que elimina length>0 en sw.
   await dispatch(h,'activate');
   assert.equal(h.store.has('oc-dev-empty'),false);
   assert.throws(()=>assert.equal(h.store.has('oc-dev-empty'),true),assert.AssertionError);
+});
+
+
+// Protección de coherencia entre módulos, caché offline y publicación de GitHub Pages.
+// Estas comprobaciones son estáticas: no sustituyen la instalación real en Chrome.
+const indexSource = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+const deploySource = await readFile(new URL('../.github/workflows/deploy-pages.yml', import.meta.url), 'utf8');
+const cacheFilesMatch = swSource.match(/,F=(\[[^\]]+\])/);
+assert.ok(cacheFilesMatch, 'no se pudo leer la lista de recursos del Service Worker');
+const cachedFiles = JSON.parse(cacheFilesMatch[1].replace(/'/g, '"'));
+
+function staticImports(source) {
+  const found = [];
+  const pattern = /\b(?:import|export)\s+(?:[^'"]*?\s+from\s+)?['"]([^'"]+)['"]/g;
+  for (const match of source.matchAll(pattern)) {
+    const specifier = match[1];
+    if (specifier.startsWith('.') && /\.(?:js|mjs|cjs)$/.test(specifier)) found.push(specifier);
+  }
+  return found;
+}
+
+async function reachableModules() {
+  const pending = [];
+  const visited = new Set();
+  for (const match of indexSource.matchAll(/<script\b[^>]*type=["']module["'][^>]*src=["']([^"']+)["']/gi)) {
+    pending.push(new URL(match[1], new URL('../index.html', import.meta.url)));
+  }
+  while (pending.length) {
+    const url = pending.pop();
+    const key = url.pathname;
+    if (visited.has(key)) continue;
+    visited.add(key);
+    const source = await readFile(url, 'utf8');
+    for (const specifier of staticImports(source)) pending.push(new URL(specifier, url));
+  }
+  return [...visited].map(path => path.split('/').pop());
+}
+
+test('todos los módulos JavaScript estáticos alcanzables desde index.html están en la caché offline', async () => {
+  const reachable = await reachableModules();
+  for (const file of reachable) {
+    assert.ok(cachedFiles.includes(file), file + ' se importa desde la aplicación pero falta en la caché del Service Worker');
+  }
+});
+
+test('todos los recursos declarados en la caché del Service Worker existen en el repositorio', async () => {
+  for (const file of cachedFiles) {
+    if (file === './') continue;
+    await assert.doesNotReject(
+      readFile(new URL('../' + (file.startsWith('./') ? file.slice(2) : file), import.meta.url)),
+      'falta el recurso declarado en la caché: ' + file
+    );
+  }
+});
+
+test('todos los recursos de la caché offline se incluyen en la copia de GitHub Pages', () => {
+  const copyLine = deploySource.split('\n').find(line => /^\s*cp\s/.test(line));
+  assert.ok(copyLine, 'no se encontró el comando cp que prepara GitHub Pages');
+  const copied = new Set(copyLine.trim().split(/\s+/).slice(1, -1));
+  for (const file of cachedFiles) {
+    if (file === './') continue;
+    assert.ok(copied.has(file.replace(/^\.\//, '')), file + ' está en la caché pero no se copia a GitHub Pages');
+  }
+});
+
+test('los cambios de github-import.js activan el workflow de GitHub Pages', () => {
+  assert.ok(deploySource.includes("      - 'github-import.js'"));
+});
+
+test('la copia de GitHub Pages incluye github-import.js', () => {
+  const copyLine = deploySource.split('\n').find(line => /^\s*cp\s/.test(line));
+  assert.ok(copyLine && copyLine.trim().split(/\s+/).includes('github-import.js'));
+});
+
+
+test('la interfaz permite eliminar proyectos con confirmación y copiar el informe en Autodiagnóstico',async()=>{
+  const vcsSource=await readFile(new URL('../vcs.js',import.meta.url),'utf8');
+  assert.ok(appSource.includes("D('button','sm danger','Eliminar proyecto')"));
+  assert.ok(appSource.includes("if(!confirm('Vas a eliminar"));
+  assert.ok(appSource.includes('V.deleteProject(s.id)'));
+  assert.ok(vcsSource.includes('export async function deleteProject(pid)'));
+  assert.ok(vcsSource.includes("['projects','snaps','blobs','marks','backups','lessons','proposals','meta']"));
+  assert.ok(vcsSource.includes('if(!stillUsed.has(hash))await o.blobs.del(hash)'));
+  assert.ok(indexSource.includes('id="selftestOut"'));
+  assert.ok(indexSource.includes('id="cp">Copiar informe'));
+  assert.ok(appSource.includes("navigator.clipboard.writeText(report)"));
 });

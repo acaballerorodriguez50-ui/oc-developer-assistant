@@ -1,4 +1,4 @@
-// Autodiagnóstico v0.3.0. Usa una base temporal (prefijo oc-selftest-). La elimina al terminar una ejecución normal; si no puede verificar su contenido o encuentra datos previos, la conserva y avisa.
+// Autodiagnóstico v0.3.1. Usa una base temporal (prefijo oc-selftest-). La elimina al terminar una ejecución normal; si no puede verificar su contenido o encuentra datos previos, la conserva y avisa.
 // Cada fila es [nombre, estado, detalle]. Estados: ok (superada) · fail (fallida) · warn (aviso: no es un fallo del código) · skip (NO comprobada).
 import*as db from './db.js';import*as V from './vcs.js';import{zip,unzip,crc,checkPath,LIM}from './zip.js';import{analyzeSnapshot,classifyFile}from'./analyzer.js';import{preparePatch}from'./patch.js';import{saveLesson,listLessons,updateLessonState,createProposal,updateProposalStatus,proposeFromIssue,listProposals,findRelevantLessons,findHistoricalLessons,ensureInitialLessons}from'./learning.js';
 const e=new TextEncoder(),D=new TextDecoder(),F=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,e.encode(v)]));

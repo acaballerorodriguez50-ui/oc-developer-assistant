@@ -4,10 +4,18 @@ on:
     branches:
       - 'work/**'
       - 'candidate/**'
+      - 'candidate-*'
+      - 'integration/**'
+      - 'test/**'
   pull_request:
     branches:
       - main
+      - 'candidate/**'
+      - 'integration/**'
   workflow_dispatch:
+concurrency:
+  group: raptor-checks-${{ github.workflow }}-${{ github.event.pull_request.head.ref || github.ref }}
+  cancel-in-progress: true
 jobs:
   validate:
     runs-on: ubuntu-latest

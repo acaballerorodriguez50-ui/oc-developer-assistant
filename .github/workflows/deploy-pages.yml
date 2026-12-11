@@ -15,8 +15,10 @@ on:
       - 'patch.js'
       - 'learning.js'
       - 'learning-ui.js'
+      - 'github-import.js'
       - 'security.js'
       - 'welcome.js'
+      - 'workspace-ui.js'
       - 'sw.js'
       - 'manifest.json'
       - 'raptor.css'
@@ -63,7 +65,7 @@ jobs:
       - name: Preparar archivos de la aplicación
         run: |
           mkdir site
-          cp index.html app.js db.js vcs.js zip.js selftest.js analyzer.js patch.js learning.js learning-ui.js security.js welcome.js sw.js manifest.json raptor.css raptor-predator-core.css raptor-mark.svg raptor-predator-core.svg raptor-maskable.svg raptor-predator-core-192.png raptor-predator-core-512.png site/
+          cp index.html app.js db.js vcs.js zip.js selftest.js analyzer.js patch.js learning.js learning-ui.js github-import.js security.js welcome.js workspace-ui.js sw.js manifest.json raptor.css raptor-predator-core.css raptor-mark.svg raptor-predator-core.svg raptor-maskable.svg raptor-predator-core-192.png raptor-predator-core-512.png site/
           touch site/.nojekyll
       - name: Configurar GitHub Pages
         uses: actions/configure-pages@v5
@@ -79,3 +81,5 @@ jobs:
         uses: actions/deploy-pages@v4
         with:
           artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+
+# v0.3.2 candidate deployment trigger
