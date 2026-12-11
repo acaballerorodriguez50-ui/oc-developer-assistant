@@ -52,7 +52,8 @@ test('el comprobador unificado reconoce copias de versión y copias completas', 
   assert.equal(projectResult.type, 'project');
   assert.equal(projectResult.stats.versions, 2);
 
-  await assert.rejects(confirmAnyBackup(project.id, Uint8Array.from([1, 2, 3])), /Formato de copia desconocido/i);
+  const unknownZip = new Uint8Array(await zip({ 'otro.txt': enc.encode('no es una copia de Raptor') }).arrayBuffer());
+  await assert.rejects(confirmAnyBackup(project.id, unknownZip), /Formato de copia desconocido/i);
 });
 
 test('crea una copia completa con todo el historial y deduplica blobs compartidos', async () => {
