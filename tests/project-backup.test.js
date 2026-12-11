@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import * as db from '../db.js';
 import {
   newProject, commit, snaps, read, markStable,
-  makeBackup, makeProjectBackup, markProjectBackupDownloaded, projectBackupStatus, verifyProjectBackup, confirmProjectBackup, confirmAnyBackup
+  makeBackup, makeProjectBackup, markProjectBackupDownloaded, projectBackupStatus, verifyProjectBackup, confirmProjectBackup, confirmAnyBackup,
+  restoreProjectBackup, deleteProject
 } from '../vcs.js';
 import { zip, unzip } from '../zip.js';
 import { saveLesson, createProposal } from '../learning.js';
@@ -146,6 +147,97 @@ test('no exporta un estado intermedio mientras hay una operación del proyecto a
   await assert.rejects(makeProjectBackup(project.id), /operación del proyecto en curso/i);
   assert.equal((await snaps(project.id)).length, 2);
   await db.tx(['meta'], o => o.meta.del('restore-in-progress'));
+});
+
+
+
+test('recupera una copia completa en su identidad original y repetirla no duplica datos', async () => {
+  const lesson = await saveLesson({
+    scope: 'project', projectId: project.id, title: 'Memoria recuperable',
+    problem: 'Contexto', observations: 'Decisión', tests: 'Prueba'
+  });
+  const proposal = await createProposal({
+    projectId: project.id, sourceVersionId: second.id, title: 'Propuesta recuperable',
+    problem: 'Problema', evidence: 'Evidencia', recommendation: 'Recomendación'
+  });
+  const { blob } = await makeProjectBackup(project.id);
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  await deleteProject(project.id);
+
+  const restored = await restoreProjectBackup(bytes);
+  assert.equal(restored.created, true);
+  assert.equal(restored.project.id, project.id);
+  assert.equal(restored.addedVersions, 2);
+  assert.equal((await snaps(project.id)).length, 2);
+  assert.equal((await read(second.id))['src/main.txt'].length, enc.encode('contenido compartido').length);
+  assert.equal((await db.get('marks', first.id)).kind, 'stable');
+  assert.equal((await db.get('lessons', lesson.id)).projectId, project.id);
+  assert.equal((await db.get('proposals', proposal.id)).projectId, project.id);
+
+  const repeated = await restoreProjectBackup(bytes);
+  assert.equal(repeated.created, false);
+  assert.equal(repeated.alreadyPresent, true);
+  assert.equal(repeated.addedVersions, 0);
+  assert.equal((await snaps(project.id)).length, 2);
+});
+
+test('una copia antigua que ya es prefijo del historial actual no duplica ni revierte versiones', async () => {
+  const { blob } = await makeProjectBackup(project.id);
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  const third = await commit(project.id, {
+    'src/main.txt': enc.encode('tercera versión')
+  }, 'Tercera versión', 'dev', second.id);
+
+  const restored = await restoreProjectBackup(bytes);
+  assert.equal(restored.alreadyPresent, true);
+  assert.equal(restored.addedVersions, 0);
+  assert.equal((await snaps(project.id)).length, 3);
+  assert.equal((await snaps(project.id))[2].id, third.id);
+});
+
+test('una copia más nueva amplía un historial local coincidente sin sobrescribirlo', async () => {
+  const { blob } = await makeProjectBackup(project.id);
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  await db.tx(['snaps', 'projects'], async o => {
+    await o.snaps.del(second.id);
+    const current = await o.projects.get(project.id);
+    current.seq = 1;
+    await o.projects.put(current);
+  });
+
+  const restored = await restoreProjectBackup(bytes);
+  assert.equal(restored.addedVersions, 1);
+  assert.equal((await snaps(project.id)).length, 2);
+  assert.equal((await snaps(project.id))[1].id, second.id);
+  assert.equal((await db.get('projects', project.id)).seq, 2);
+});
+
+test('detiene la recuperación si el historial del mismo proyecto diverge', async () => {
+  const { blob } = await makeProjectBackup(project.id);
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  await db.tx(['snaps'], async o => {
+    const current = await o.snaps.get(second.id);
+    current.msg = 'Contenido local diferente';
+    await o.snaps.put(current);
+  });
+
+  await assert.rejects(restoreProjectBackup(bytes), /historial local y la copia divergen/i);
+  assert.equal((await snaps(project.id)).length, 2);
+  assert.equal((await db.get('snaps', second.id)).msg, 'Contenido local diferente');
+});
+
+test('evita nombres duplicados al recuperar un proyecto cuya identidad ya no existe', async () => {
+  const { blob } = await makeProjectBackup(project.id);
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  await deleteProject(project.id);
+  await newProject('Proyecto completo');
+
+  const restored = await restoreProjectBackup(bytes);
+  assert.equal(restored.created, true);
+  assert.equal(restored.renamed, true);
+  assert.match(restored.project.name, /\\(recuperado\\)/);
+  const projects = await db.all('projects');
+  assert.equal(new Set(projects.map(x => x.name.toLowerCase())).size, projects.length);
 });
 
 test('un proyecto vacío también puede conservarse como copia completa', async () => {
