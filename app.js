@@ -226,7 +226,16 @@ $('backupSave').onclick=guard(async()=>{
 $('backupLoad').onclick=()=>{if(!pid)return out('Abre primero un proyecto.');$('backupInput').click()};
 $('backupInput').onchange=guard(async e=>{
  const file=e.target.files[0],id=pid;e.target.value='';if(!file)return;if(!id)return out('Abre primero un proyecto.');
- const bytes=new Uint8Array(await file.arrayBuffer()),result=await V.loadAnyBackup(id,bytes);
+ const bytes=new Uint8Array(await file.arrayBuffer());let result;
+ try{result=await V.loadAnyBackup(id,bytes)}
+ catch(error){
+  if(error?.code!=='RESTORE_CONFIRMATION_REQUIRED')throw error;
+  if(!confirm(error.message+'\\n\\n¿Quieres incorporar esos datos al proyecto existente?')){
+   out('Carga cancelada. No se modificó el proyecto ni se creó otra copia.');
+   return;
+  }
+  result=await V.loadAnyBackup(id,bytes,{allowUpdate:true});
+ }
  if(result.type==='version'){
   await renderWork();
   out(result.alreadyPresent?
