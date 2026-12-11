@@ -16,6 +16,7 @@ function hasUnsavedDraft(){
  if(pendingPatch)return true;
  return [...document.querySelectorAll('input,textarea,select')].some(control=>{
   const type=(control.type||'').toLowerCase();
+  if(control.name==='backupVersionTarget')return false;
   if(['button','submit','reset'].includes(type))return false;
   if(type==='file')return Boolean(control.files?.length);
   if(type==='checkbox'||type==='radio')return control.checked!==control.defaultChecked;
