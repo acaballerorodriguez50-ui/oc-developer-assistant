@@ -403,7 +403,7 @@ const recoveredName=(base,projects)=>{
  const used=new Set(projects.map(p=>String(p?.name||'').normalize('NFC').toLowerCase()));
  const make=suffix=>String(base).slice(0,Math.max(1,60-suffix.length)).trimEnd()+suffix;
  let candidate=make(' (recuperado)'),n=2;
- while(used.has(candidate.normalize('NFC').toLowerCase()))candidate=make(' (recuperado '+n+++')');
+ while(used.has(candidate.normalize('NFC').toLowerCase()))candidate=make(' (recuperado '+n++ +')');
  return candidate;
 };
 
@@ -413,7 +413,7 @@ const recoveredName=(base,projects)=>{
  * añade versiones/metadata que falten. Si no existe, restaura la identidad
  * original; ante un nombre ocupado, usa un nombre explícito de recuperación.
  */
-export async function restoreProjectBackup(input,parsedEntries=null){
+export async function restoreProjectBackup(input,parsedEntries=null,{allowUpdate=false}={}){
  const bytes=input instanceof Uint8Array?input:new Uint8Array(input);
  const verified=await verifyProjectBackup(bytes,parsedEntries);
  const manifest=verified.manifest,original=manifest.project,archiveHash=await sha(bytes);
@@ -467,6 +467,15 @@ export async function restoreProjectBackup(input,parsedEntries=null){
    if(old&&!sameRecord(old,row))throw Error('Una propuesta existente no coincide con la copia. No se modificó nada.');
    if(!old)proposalAdds.push(row);
   }
+  if(existing&&!allowUpdate&&(addedVersions||markAdds.length||lessonAdds.length||proposalAdds.length)){
+   const detail=[];
+   if(addedVersions)detail.push(addedVersions+' versión(es) nuevas');
+   if(markAdds.length)detail.push(markAdds.length+' marca(s) de estabilidad');
+   if(lessonAdds.length)detail.push(lessonAdds.length+' lección(es)');
+   if(proposalAdds.length)detail.push(proposalAdds.length+' propuesta(s)');
+   const error=Error('La copia pertenece a un proyecto existente y contiene datos que faltan ('+detail.join(', ')+'). No se modificó nada. Confirma si quieres incorporarlos sin sobrescribir el historial actual.');
+   error.code='RESTORE_CONFIRMATION_REQUIRED';throw error;
+  }
   for(const [hash,content] of Object.entries(verified.blobs)){
    const old=await o.blobs.get(hash);
    if(old){
@@ -499,14 +508,14 @@ export async function restoreProjectBackup(input,parsedEntries=null){
 }
 
 /** Carga una copia ZIP y deriva al procedimiento correcto tras identificar su manifiesto. */
-export async function loadAnyBackup(pid,input){
+export async function loadAnyBackup(pid,input,options={}){
  if(typeof pid!=='string'||!pid)throw Error('Abre un proyecto antes de cargar una copia.');
  const bytes=input instanceof Uint8Array?input:new Uint8Array(input),entries=unzip(bytes);
  const hasVersion=own(entries,'MANIFEST.json'),hasProject=own(entries,'PROJECT.json');
  if(hasVersion===hasProject)throw Error(hasVersion?
   'La copia contiene dos manifiestos y no se puede identificar con seguridad.':
   'Formato de copia desconocido: no se encontró MANIFEST.json ni PROJECT.json.');
- if(hasProject)return{type:'project',...(await restoreProjectBackup(bytes,entries))};
+ if(hasProject)return{type:'project',...(await restoreProjectBackup(bytes,entries,options))};
  const {man,files}=await verifyZip(bytes,entries),history=await snaps(pid);
  let existing=null;
  for(const candidate of history){
