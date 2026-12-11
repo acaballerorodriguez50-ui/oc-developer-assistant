@@ -1,4 +1,5 @@
 import {test} from 'node:test';
+import {buildExternalContextFromProposal} from '../learning-ui.js';
 import assert from 'node:assert/strict';
 import {createProviderRouter,createRaptorCore,buildRaptorMessages,buildRaptorContext,PROVIDER_ROUTES} from '../raptor-core.js';
 
@@ -135,4 +136,12 @@ test('la consulta externa solo puede enviar la vista previa exacta que Raptor pr
  assert.equal(result.content,'respuesta');
  assert.ok(sent.includes('hecho aprobado'));
  assert.ok(!sent.includes('código privado'));
+});
+
+test('el contexto de una propuesta externa usa solo campos seleccionados y no expone identificadores ni código',()=>{
+ const context=buildExternalContextFromProposal({projectId:'private-project',versionId:'version-secret',path:'src/private.js',sourceContext:'codigo privado',problem:'No carga',evidence:'Error observado',cause:'Hipótesis A',hypotheses:['Hipótesis B'],alternatives:['Alternativa C'],recommendation:'Comprobar inicialización',risks:'Puede afectar carga',tests:'Probar arranque',relatedLessons:[{title:'Lección útil',status:'verified',limitations:'Solo Chrome'}],historicalLessons:[{title:'Fallo anterior',status:'failed',limitations:'No repetir'}],logs:'registro privado',apiKey:'secret'});
+ assert.deepEqual(Object.keys(context),['issueSummary','evidence','hypotheses','alternatives','recommendation','risks','tests','relatedLessons','historicalLessons']);
+ assert.equal(context.issueSummary,'No carga');assert.equal(context.hypotheses,'Hipótesis B');
+ assert.equal(context.relatedLessons[0].title,'Lección útil');
+ assert.ok(!JSON.stringify(context).includes('private-project'));assert.ok(!JSON.stringify(context).includes('codigo privado'));assert.ok(!JSON.stringify(context).includes('secret'));
 });

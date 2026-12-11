@@ -33,3 +33,8 @@ OpenAI advierte que las claves API no deben exponerse en código de navegador y 
 ## Validación prevista
 
 Las pruebas cubren orden de rutas, fallback, timeout, cancelación, consentimiento, redacción, límites y reutilización del razonamiento local. CI debe ejecutar la suite completa antes de aceptar esta fase.
+
+
+## Revisión de consultas externas
+
+La interfaz de aprendizaje prepara una vista previa de colaboración desde una propuesta concreta. Solo selecciona el resumen del hallazgo, evidencia, hipótesis, alternativas, recomendación, riesgos, pruebas y títulos/estado/límites de hasta cinco lecciones por grupo. No incluye identificadores de proyecto o versión, rutas, código fuente, registros ni memoria completa. El contenido se presenta antes de cualquier envío y exige autorización expresa. La consulta preparada queda vinculada a su vista previa inmutable; editar la pregunta o el tipo de tarea invalida la vista previa y obliga a prepararla de nuevo. La pasarela sigue sin configurarse, por lo que el envío permanece bloqueado y no se transmiten datos.
