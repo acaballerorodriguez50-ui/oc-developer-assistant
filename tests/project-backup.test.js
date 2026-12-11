@@ -5,7 +5,7 @@ import * as db from '../db.js';
 import {
   newProject, commit, snaps, read, markStable,
   makeBackup, makeProjectBackup, markProjectBackupDownloaded, projectBackupStatus, verifyProjectBackup, confirmProjectBackup, confirmAnyBackup,
-  restoreProjectBackup, deleteProject
+  restoreProjectBackup, deleteProject, loadAnyBackup
 } from '../vcs.js';
 import { zip, unzip } from '../zip.js';
 import { saveLesson, createProposal } from '../learning.js';
@@ -151,6 +151,28 @@ test('no exporta un estado intermedio mientras hay una operación del proyecto a
 
 
 
+
+test('la carga unificada reconoce una copia de versión y no crea duplicados', async () => {
+  const { blob } = await makeBackup(second.id);
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  const result = await loadAnyBackup(project.id, bytes);
+  assert.equal(result.type, 'version');
+  assert.equal(result.alreadyPresent, true);
+  assert.equal(result.snapshot.id, second.id);
+  assert.equal((await snaps(project.id)).length, 2);
+});
+
+test('la carga unificada recupera un proyecto completo y deja registrada su verificación', async () => {
+  const { blob } = await makeProjectBackup(project.id);
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  await deleteProject(project.id);
+  const result = await loadAnyBackup('proyecto-abierto-distinto', bytes);
+  assert.equal(result.type, 'project');
+  assert.equal(result.project.id, project.id);
+  assert.equal(result.created, true);
+  assert.equal((await projectBackupStatus(project.id)).verified.projectSeq, 2);
+});
+
 test('recupera una copia completa en su identidad original y repetirla no duplica datos', async () => {
   const lesson = await saveLesson({
     scope: 'project', projectId: project.id, title: 'Memoria recuperable',
@@ -205,7 +227,9 @@ test('una copia más nueva amplía un historial local coincidente sin sobrescrib
     await o.projects.put(current);
   });
 
-  const restored = await restoreProjectBackup(bytes);
+  await assert.rejects(restoreProjectBackup(bytes), error => error.code === 'RESTORE_CONFIRMATION_REQUIRED');
+  assert.equal((await snaps(project.id)).length, 1);
+  const restored = await restoreProjectBackup(bytes, null, { allowUpdate: true });
   assert.equal(restored.addedVersions, 1);
   assert.equal((await snaps(project.id)).length, 2);
   assert.equal((await snaps(project.id))[1].id, second.id);
@@ -235,7 +259,7 @@ test('evita nombres duplicados al recuperar un proyecto cuya identidad ya no exi
   const restored = await restoreProjectBackup(bytes);
   assert.equal(restored.created, true);
   assert.equal(restored.renamed, true);
-  assert.match(restored.project.name, /\\(recuperado\\)/);
+  assert.match(restored.project.name, /\(recuperado\)/);
   const projects = await db.all('projects');
   assert.equal(new Set(projects.map(x => x.name.toLowerCase())).size, projects.length);
 });
