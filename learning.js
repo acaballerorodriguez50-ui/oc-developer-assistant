@@ -83,10 +83,13 @@ export async function createProposal(input={}){
   affectedFiles:Array.isArray(input.affectedFiles)?input.affectedFiles.slice(0,30).map(x=>text(x,300,'Archivo')):[],
   patchHint:input.patchHint&&typeof input.patchHint==='object'?{code:text(input.patchHint.code||'',80,'Código de hallazgo'),path:text(input.patchHint.path||'',300,'Archivo de hallazgo'),line:Number.isSafeInteger(input.patchHint.line)&&input.patchHint.line>0?input.patchHint.line:null}:null,
   risks:text(input.risks||'',2000,'Riesgos'),tests:text(input.tests||'',2000,'Pruebas propuestas'),
+  observedFacts:Array.isArray(input.observedFacts)?input.observedFacts.slice(0,8).map(x=>text(x,1000,'Hecho observado')):[],
+  hypotheses:Array.isArray(input.hypotheses)?input.hypotheses.slice(0,8).map(x=>text(x,1000,'Hipótesis')):[],
+  reasoning:Array.isArray(input.reasoning)?input.reasoning.slice(0,8).map(x=>text(x,1000,'Paso de razonamiento')):[],
   confidence:CONFIDENCE.has(input.confidence)?input.confidence:'low',
   relatedLessons:Array.isArray(input.relatedLessons)?input.relatedLessons.slice(0,5).map(x=>({id:text(x.id,100,'Lección relacionada',true),title:text(x.title,120,'Título relacionado',true),scope:TYPES.has(x.scope)?x.scope:'project',status:LESSON_STATES.has(x.status)?x.status:'experimental',confidence:CONFIDENCE.has(x.confidence)?x.confidence:'low',author:AUTHORS.has(x.author)?x.author:'unknown',source:{type:SOURCE_TYPES.has(x.source?.type)?x.source.type:'unknown',ref:text(x.source?.ref||'',300,'Referencia relacionada'),context:text(x.source?.context||'',500,'Contexto relacionado')},verifiedBy:VERIFIERS.has(x.verifiedBy)?x.verifiedBy:'unknown',limitations:text(x.limitations||'',1000,'Limitaciones relacionadas')})):[],
   historicalLessons:Array.isArray(input.historicalLessons)?input.historicalLessons.slice(0,5).map(x=>({id:text(x.id,100,'Lección histórica',true),title:text(x.title,120,'Título histórico',true),scope:TYPES.has(x.scope)?x.scope:'project',status:LESSON_STATES.has(x.status)?x.status:'failed',confidence:CONFIDENCE.has(x.confidence)?x.confidence:'low',author:AUTHORS.has(x.author)?x.author:'unknown',source:{type:SOURCE_TYPES.has(x.source?.type)?x.source.type:'unknown',ref:text(x.source?.ref||'',300,'Referencia histórica'),context:text(x.source?.context||'',500,'Contexto histórico')},verifiedBy:VERIFIERS.has(x.verifiedBy)?x.verifiedBy:'unknown',limitations:text(x.limitations||'',1000,'Limitaciones históricas')})):[],
-  redactedFields:redactedFields(input,['title','problem','evidence','cause','alternatives','recommendation','risks','tests','affectedFiles']),status:'proposed',
+  redactedFields:redactedFields(input,['title','problem','evidence','cause','alternatives','recommendation','risks','tests','affectedFiles','observedFacts','hypotheses','reasoning']),status:'proposed',
   approvalNote:'',createdAt:stamp(),updatedAt:stamp(),revision:1,history:[{from:null,to:'proposed',at:stamp(),note:'Propuesta creada'}]};
  await db.tx(['proposals'],async o=>{const rows=await o.proposals.all();checkCapacity(rows,projectId,MAX_PROPOSALS,MAX_PROJECT_RECORDS);await o.proposals.add(record)});return record;
 }
@@ -208,8 +211,9 @@ export async function ensureInitialLessons(){
  }
  return added;
 }
-export async function proposeFromIssue(projectId,versionId,issue){
- const analysis=await reasonAboutIssue(projectId,versionId,issue);
+export async function proposeFromIssue(projectId,versionId,issue,{reasoner=reasonAboutIssue}={}){
+ if(typeof reasoner!=='function')throw Error('El razonador local no está disponible');
+ const analysis=await reasoner(projectId,versionId,issue);
  const previous=(await listProposals(projectId)).find(x=>x.sourceVersionId===versionId&&x.title===analysis.title&&x.problem===analysis.problem);
  if(previous)return previous;
  return createProposal({...analysis,projectId,sourceVersionId:versionId,

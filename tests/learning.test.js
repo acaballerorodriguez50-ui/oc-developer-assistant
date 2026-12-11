@@ -319,3 +319,35 @@ test('un cambio preparado pasa a guardado y exige evidencia para validarse',asyn
  const validated=await updateProposalStatus(p.id,'validated','Prueba manual de arranque y navegación superada en entorno registrado.');
  assert.equal(validated.status,'validated');
 });
+
+
+test('proposeFromIssue usa el razonador inyectado una sola vez y conserva su resultado',async()=>{
+ let calls=0;
+ const issue={code:'Eval',path:'src/app.js',line:9,detail:'Se encontró eval()'};
+ const result=await proposeFromIssue('central-core','central-core:1',issue,{
+  reasoner:async(projectId,versionId,currentIssue)=>{
+   calls++;
+   assert.equal(projectId,'central-core');
+   assert.equal(versionId,'central-core:1');
+   assert.equal(currentIssue,issue);
+   return {
+    title:'Revisar: Eval',problem:'src/app.js · línea 9 · Se encontró eval()',
+    evidence:'Hecho observado',observedFacts:['Hecho observado'],
+    hypotheses:['Hipótesis prudente'],alternatives:['Puede ser intencional.'],
+    reasoning:['No se ejecutó el proyecto.'],cause:'Causa posible',
+    recommendation:'Inspeccionar antes de cambiar',tests:'Probar tras revisar',
+    risks:'No es un diagnóstico confirmado.',confidence:'low',
+    relatedLessons:[],historicalLessons:[],affectedFiles:['src/app.js']
+   };
+  }
+ });
+ assert.equal(calls,1);
+ assert.deepEqual(result.observedFacts,['Hecho observado']);
+ assert.deepEqual(result.hypotheses,['Hipótesis prudente']);
+ assert.deepEqual(result.reasoning,['No se ejecutó el proyecto.']);
+ assert.match(result.alternatives,/intencional/);
+ const stored=(await listProposals('central-core'))[0];
+ assert.deepEqual(stored.observedFacts,['Hecho observado']);
+ assert.deepEqual(stored.hypotheses,['Hipótesis prudente']);
+ assert.deepEqual(stored.reasoning,['No se ejecutó el proyecto.']);
+});
