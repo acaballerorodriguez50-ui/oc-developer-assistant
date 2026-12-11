@@ -248,3 +248,10 @@ Resumen vinculante:
 **Límite importante:** la recuperación general todavía no reconstruye operaciones ni repara archivos. Para operaciones no GitHub, detecta que vencieron y registra el estado interrumpido. No se debe describir esto como una reparación automática.
 
 **Validación:** ejecución CI del commit de estos cambios pendiente al redactar esta sección. Prueba real en Chrome Android también pendiente.
+
+
+## 9. Primera reparación automática delimitada
+
+La primera reparación automática implementada en la rama es la reconciliación de un contador de versiones entero y atrasado con el historial existente. Su alcance, condiciones de bloqueo, registro de auditoría, reversión condicionada y pruebas están descritos en `docs/RAPTOR_AUTONOMY_POLICY_2026-12-11.md`.
+
+No se reparan automáticamente contadores de tipo inválido ni historiales con metadatos ambiguos. No se modifican archivos del proyecto, blobs o instantáneas existentes. La corrección se comunica en la interfaz. La implementación no se considera validada hasta superar CI y las pruebas posteriores en Android.
