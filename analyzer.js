@@ -29,53 +29,63 @@ const COMMENT_STYLES={
  html:new Set(["html","htm","xml","svg"])
 };
 const MARKER=/^(TODO|FIXME|HACK|XXX)(?:[ \t]*[:(].*|[ \t]*)$/;
-function markerInComment(value){
- return MARKER.test(value.replace(/^\s*\*?\s*/,"").trim());
-}
-function hasLineMarker(line,delimiter){
+function markerInComment(value){return MARKER.test(value.replace(/^\s*\*?\s*/,"").trim());}
+function lineCommentMarker(line,delimiter){
  let at=line.indexOf(delimiter);
  while(at>=0){
-  if(at===0||line[at-1]===" "||line[at-1]==="\t"){
-   if(markerInComment(line.slice(at+delimiter.length)))return true;
-   break;
-  }
+  if(at===0||line[at-1]===" "||line[at-1]==="\t")return markerInComment(line.slice(at+delimiter.length));
   at=line.indexOf(delimiter,at+delimiter.length);
  }
  return false;
 }
-function hasBlockMarker(text,open,close){
- let from=0;
- while(true){
-  const start=text.indexOf(open,from);if(start<0)return false;
-  const end=text.indexOf(close,start+open.length),stop=end<0?text.length:end;
-  if(text.slice(start+open.length,stop).split(/\r?\n/).some(markerInComment))return true;
-  if(end<0)return false;
-  from=end+close.length;
- }
-}
-function hasExplicitTextMarker(line,markdown){
+function explicitTextMarker(line,markdown){
  const prefix=markdown?/[ \t]{0,3}(?:(?:[-*+]\s+)|(?:\d+[.)]\s+)|(?:>\s*)|(?:\[\s\]\s+))*/:/^\s*/;
  return markerInComment(line.replace(prefix,""));
 }
-function hasPendingMarker(text,ext){
- if(ext==="json"||!text)return false;
+function pendingMarkerLines(text,ext){
+ const found=new Set(),lines=text.split(/\r?\n/);
+ if(ext==="json")return found;
  if(ext==="md"||ext==="txt"){
-  const markdown=ext==="md";let fence=null;
-  for(const line of text.split(/\r?\n/)){
+  const markdown=ext==="md";let fence=null,inHtml=false;
+  lines.forEach((line,index)=>{
    const match=line.trimStart().match(/^(\x60{3,}|~{3,})/);
-   if(markdown&&match){const token=match[1][0];if(!fence)fence=token;else if(fence===token)fence=null;continue;}
-   if(fence)continue;
-   if(markdown&&hasBlockMarker(line,"<!--","-->"))return true;
-   if(hasExplicitTextMarker(line,markdown))return true;
-  }
-  return false;
+   if(markdown&&match){const token=match[1][0];if(!fence)fence=token;else if(fence===token)fence=null;return;}
+   if(fence)return;
+   if(markdown){
+    if(inHtml){if(markerInComment(line))found.add(index+1);if(line.includes("-->"))inHtml=false;return;}
+    const open=line.indexOf("<!--");
+    if(open>=0){const close=line.indexOf("-->",open+4),body=line.slice(open+4,close<0?undefined:close);
+     if(body.split(/\r?\n/).some(markerInComment))found.add(index+1);
+     if(close<0)inHtml=true;
+     return;
+    }
+   }
+   if(explicitTextMarker(line,markdown))found.add(index+1);
+  });
+  return found;
  }
- if(COMMENT_STYLES.lineC.has(ext)&&text.split(/\r?\n/).some(line=>hasLineMarker(line,"//")))return true;
- if(ext==="sql"&&text.split(/\r?\n/).some(line=>hasLineMarker(line,"--")))return true;
- if(COMMENT_STYLES.hash.has(ext)&&text.split(/\r?\n/).some(line=>hasLineMarker(line,"#")))return true;
- if(COMMENT_STYLES.blockC.has(ext)&&hasBlockMarker(text,"/*","*/"))return true;
- if(COMMENT_STYLES.html.has(ext)&&hasBlockMarker(text,"<!--","-->"))return true;
- return false;
+ const lineDelim=COMMENT_STYLES.lineC.has(ext)?"//":ext==="sql"?"--":COMMENT_STYLES.hash.has(ext)?"#":null;
+ const blockDelim=COMMENT_STYLES.blockC.has(ext)?["/*","*/"]:COMMENT_STYLES.html.has(ext)?["<!--","-->"]:null;
+ let inBlock=false,open=blockDelim?.[0],close=blockDelim?.[1];
+ lines.forEach((line,index)=>{
+  if(lineDelim&&lineCommentMarker(line,lineDelim))found.add(index+1);
+  if(!blockDelim)return;
+  let rest=line,from=0;
+  if(inBlock){
+   const end=rest.indexOf(close);const body=end<0?rest:rest.slice(0,end);
+   if(markerInComment(body))found.add(index+1);
+   if(end<0)return;
+   rest=rest.slice(end+close.length);inBlock=false;
+  }
+  while(true){
+   const begin=rest.indexOf(open,from);if(begin<0)break;
+   const end=rest.indexOf(close,begin+open.length),body=rest.slice(begin+open.length,end<0?undefined:end);
+   if(body.split(/\r?\n/).some(markerInComment))found.add(index+1);
+   if(end<0){inBlock=true;break;}
+   from=end+close.length;
+  }
+ });
+ return found;
 }
 function inspectText(path,text,ext){
  const issues=[],notes=[],lines=text.split(/\r?\n/);
