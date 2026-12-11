@@ -73,7 +73,7 @@ const pendingCorpus = {
   'negative/url.js': encode('const url = "http://todo:8080";\n'),
   'negative/json.json': encode('{"task":"TODO: revisar"}\n'),
   'negative/unknown.custom': encode('// TODO: formato desconocido\n'),
-  'negative/fenced.md': encode('CODEFENCEjs\n// TODO: ejemplo\nCODEFENCE\n'),
+  'negative/fenced.md': encode(String.fromCharCode(96).repeat(3)+'js\n// TODO: ejemplo\n'+String.fromCharCode(96).repeat(3)+'\n'),
   'negative/string.js': encode('const sample = "// TODO: texto";\n'),
   'negative/trailing-word.js': encode('// el estado es TODO\n'),
   'negative/mixed-case.md': encode('Todo: revisar documentación\n')
@@ -89,7 +89,7 @@ test('benchmark PER v2: precisión, cobertura y comparación con la regla anteri
   const fp = negativePaths.filter(path => actual.has(path)).length;
   const tn = negativePaths.length - fp;
   const legacy = new Set(Object.entries(pendingCorpus)
-    .filter(([,bytes]) => /(TODO|FIXME|HACK|XXX)/i.test(new TextDecoder().decode(bytes)))
+    .filter(([,bytes]) => new RegExp('\\\\b(TODO|FIXME|HACK|XXX)\\\\b','i').test(new TextDecoder().decode(bytes)))
     .map(([path]) => path));
   const legacyFp = negativePaths.filter(path => legacy.has(path)).length;
 
