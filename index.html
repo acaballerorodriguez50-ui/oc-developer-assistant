@@ -71,7 +71,14 @@
  <button class="big" id="back">← Volver a Mis proyectos</button>
  <h2 id="wname"></h2><p id="wsum" class="dato"></p><p id="wsum2" class="hint"></p>
  <div id="bk"></div>
- <details class="workspace-group" open>
+ <nav id="workspaceNav" class="workspace-nav" role="tablist" aria-label="Áreas de trabajo del proyecto">
+  <button type="button" role="tab" data-workspace-target="files" aria-controls="workspaceFiles" aria-selected="true">Archivos</button>
+  <button type="button" role="tab" data-workspace-target="analysis" aria-controls="workspaceAnalysis" aria-selected="false">Análisis</button>
+  <button type="button" role="tab" data-workspace-target="changes" aria-controls="workspaceChanges" aria-selected="false">Cambios</button>
+  <button type="button" role="tab" data-workspace-target="history" aria-controls="workspaceHistory" aria-selected="false">Historial</button>
+ </nav>
+ <p id="workspaceHint" class="workspace-hint" aria-live="polite">Archivos, copias y exploración del proyecto.</p>
+ <details id="workspaceFiles" class="workspace-group" data-workspace-panel="files" open>
   <summary>Archivos y copias</summary>
   <div class="acc"><button class="big primary" id="im">Añadir archivos</button><small>Incorpora archivos y guarda una nueva versión sin perder la anterior.</small></div>
   <div class="acc"><button class="big" id="browse">Explorar archivos</button><small>Consulta los archivos de la última versión.</small></div>
@@ -80,20 +87,20 @@
   <div class="acc"><button class="big" id="backupLoad">Cargar copia</button><small>Selecciona un ZIP del teléfono. Raptor identifica automáticamente si contiene una versión o un proyecto completo, comprueba su integridad y evita crear duplicados.</small></div>
   
  </details>
- <details class="workspace-group">
+ <details id="workspaceHistory" class="workspace-group" data-workspace-panel="history">
   <summary>Versiones y recuperación</summary>
   <p class="hint">Compara versiones o recupera una anterior. Antes de restaurar, Raptor protege el estado actual.</p>
   <button class="big" id="cmp">Comparar dos versiones</button>
   <h3>Historial de versiones</h3>
   <section id="ls"></section>
  </details>
- <details class="workspace-group">
+ <details id="workspaceAnalysis" class="workspace-group" data-workspace-panel="analysis">
   <summary>Análisis y aprendizaje</summary>
   <div class="acc"><button class="big" id="analyze">Analizar archivos del proyecto</button><small>Busca formatos y señales que conviene revisar. No ejecuta el código.</small></div>
   <section id="analysis" hidden><h3>Informe de análisis</h3><pre id="analysisOut"></pre></section>
   <section id="learningPanel" aria-label="Aprendizaje de Raptor"></section>
  </details>
- <details class="workspace-group">
+ <details id="workspaceChanges" class="workspace-group" data-workspace-panel="changes">
   <summary>Cambios seguros</summary>
   <section id="patchEditor">
    <h3>Preparar un cambio seguro</h3>
@@ -120,4 +127,4 @@
  <button id="navWork" type="button" aria-current="false"><span aria-hidden="true">⌘</span><span>Trabajo</span></button>
  <button id="navTools" type="button" aria-current="false"><span aria-hidden="true">⚙</span><span>Herramientas</span></button>
 </nav>
-<script type="module" src="welcome.js"></script><script type="module" src="app.js"></script></body></html>
+<script type="module" src="welcome.js"></script><script type="module" src="workspace-ui.js"></script><script type="module" src="app.js"></script></body></html>
