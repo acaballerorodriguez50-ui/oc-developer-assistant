@@ -77,7 +77,7 @@ async function renderHome(newId){
   const syncDots=()=>{if(!dots.children.length)return;const center=cards.scrollLeft+cards.clientWidth/2;let best=0,distance=Infinity;items.forEach((item,i)=>{const x=item.offsetLeft-cards.offsetLeft+item.offsetWidth/2,d=Math.abs(x-center);if(d<distance){distance=d;best=i}});[...dots.children].forEach((dot,i)=>{dot.classList.toggle('active',i===best);dot.setAttribute('aria-current',i===best?'true':'false')})};
   cards.onscroll=syncDots;syncDots()
  }
- if(newId){const n=$('cards').querySelector('.nuevo');if(n)n.scrollIntoView({block:'center',inline:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth')}
+ if(newId){const n=$('cards').querySelector('.nuevo');if(n)n.scrollIntoView({block:'center',inline:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
 }
 async function openProject(id,fromPop){if(busy)return out('Espera un momento: hay otra operación en curso.');
  busy=true;try{if(pid!==id)backupTargetSid=null;pid=id;++seq;out('');clearPatchReview();$('fileBrowser').hidden=true;$('fileList').replaceChildren();$('fileContent').textContent='Selecciona un archivo para consultarlo.';$('analysis').hidden=true;$('analysisOut').textContent='';$('patchFind').value='';$('patchReplace').value='';for(const e of['wname','wsum','wsum2','bk','ls'])$(e).replaceChildren(); // nada del proyecto anterior queda a la vista
