@@ -83,9 +83,9 @@ async function renderWork(){const my=++seq,id=pid;$('fileBrowser').hidden=true;$
  if(ss.invalidVersions)w('warn',ss.invalidVersions+' registro(s) de versión dañados o incoherentes no se cuentan como versiones válidas.');
  if(bs.invalidSnapshots)w('warn',bs.invalidSnapshots+' instantánea(s) no superaron la validación y no se usan para comprobar copias.');
  if(bs.invalid)w('warn',bs.invalid+' registro(s) de copia dañados o incoherentes fueron ignorados.');
- if(V.needsBackup(bs))w('warn',bs.verN?`⚠ Tu última copia de seguridad comprobada es de la versión #${bs.verN}; la actual es la #${bs.head}. Descarga una copia ZIP nueva y compruébala.`:'⚠ Este proyecto no tiene ninguna copia de seguridad comprobada. Toca «Copia ZIP» en una versión, guarda el archivo y luego usa «Comprobar copia guardada».');
+ if(V.needsBackup(bs))w('warn',bs.verN?`⚠ Tu última copia de seguridad comprobada es de la versión #${bs.verN}; la actual es la #${bs.head}. Descarga una copia ZIP nueva y compruébala.`:'⚠ Este proyecto no tiene ninguna copia de seguridad comprobada. Toca «Copia ZIP» en una versión, guarda el archivo y luego usa «Comprobar copia».');
  else if(bs.head)w('info',`✔ Última copia de seguridad comprobada: versión #${bs.verN}.`);
- if(bs.pending)w('info',`${bs.pending} copia(s) descargada(s) sin comprobar. Usa «Comprobar copia guardada» para confirmar que el archivo está bien.`);
+ if(bs.pending)w('info',`${bs.pending} copia(s) descargada(s) sin comprobar. Usa «Comprobar copia» para confirmar que el archivo está bien.`);
  if(pbs.verified){const current=pbs.verified.projectSeq===ss.versions&&!ss.invalidVersions;w(current?'info':'warn',`Última copia completa comprobada: ${fmt(pbs.verified.tsVer)} · contiene ${nver(pbs.verified.projectSeq)}.`+(current?' Coincide con el historial válido actual.':' Hay cambios posteriores o versiones dañadas; conviene crear otra copia.'))}
  if(pbs.latest&&pbs.latest.state!=='verified')w('info',pbs.latest.state==='generated'?'Hay una copia completa generada; falta iniciar la descarga y comprobar el archivo guardado.':'La descarga de la copia completa se inició; falta seleccionar el archivo guardado para comprobarlo.');
  if(!snaps.length){l.append(D('p','','Aquí aparecerán tus versiones.'));await initLearningPanel({projectId:id,versionId:null});return}
@@ -94,10 +94,10 @@ async function renderWork(){const my=++seq,id=pid;$('fileBrowser').hidden=true;$
   cab.append(`Versión #${no}`,D('span','k '+kd,KIND[kd]||kd));r.append(cab,D('div','',msg),D('small','',`${stamp} · ${narch(count)}${tree?'':' · contenido no disponible'}`));
   const lb=D('label','');lb.htmlFor=c.id;lb.append(c,'Elegir para comparar');r.append(lb);
   const B=(t,f)=>{const x=D('button','sm',t);x.onclick=guard(f);r.append(x)};
-  const zipIt=async()=>{const{blob,rec}=await V.makeBackup(s.id);dl(blob,`${ss.name}_v${s.n}.zip`);await V.markDownloaded(rec.id);out(`Copia generada y descarga iniciada (${(rec.size/1024).toFixed(0)} KB). Aún NO cuenta como segura: busca el archivo en Descargas y usa «Comprobar copia guardada».`);await renderWork()};
+  const zipIt=async()=>{const{blob,rec}=await V.makeBackup(s.id);dl(blob,`${ss.name}_v${s.n}.zip`);await V.markDownloaded(rec.id);out(`Copia generada y descarga iniciada (${(rec.size/1024).toFixed(0)} KB). Aún NO cuenta como segura: busca el archivo en Descargas y usa «Comprobar copia».`);await renderWork()};
   if(kd!=='stable')B('Marcar como estable',async()=>{await V.markStable(s.id);await zipIt()});
   B('Volver a esta versión',async()=>{if(!confirm(`Vas a volver a la versión #${s.n}.\n\nAntes se guarda automáticamente lo que tienes ahora como «punto de restauración», así que no pierdes nada.\n\n¿Continuar?`))return;await V.restore(id,s.id);out('Listo: se volvió a esa versión y se comprobó que quedó bien.');await renderWork()});
-  B('Copia ZIP',zipIt);l.append(r)});await initLearningPanel({projectId:id,versionId:snaps[0]?.id||null})}
+  B('Guardar copia de esta versión',zipIt);l.append(r)});await initLearningPanel({projectId:id,versionId:snaps[0]?.id||null})}
 // ---- Crear proyecto ----
 const closeForm=()=>{$('newForm').hidden=true;$('newBtn').hidden=false};
 $('newBtn').onclick=()=>{out('');$('newForm').hidden=false;$('newBtn').hidden=true;$('newName').value='';$('newName').focus()};
@@ -198,25 +198,20 @@ $('fi').onchange=guard(async e=>{const fs=[...e.target.files],id=pid;e.target.va
  const msg=prompt('¿Qué cambiaste? Escribe una nota corta para esta versión','Cambios');if(msg===null)return out('Cancelado: no se guardó nada.');
  const s=await V.commit(id,m.files,msg,'dev',l.length?l[l.length-1].id:id+':0');out(`Versión #${s.n} guardada y comprobada.\n`+lst('Añadidos',m.added)+lst('Reemplazados',m.replaced)+lst('Sin cambios',m.unchanged));await renderWork()});
 $('zi').onchange=guard(async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const id=pid;if(!id)return out('Abre primero un proyecto.');const base=await V.snaps(id),head=base[base.length-1],expected=head?.id||id+':0';const bytes=new Uint8Array(await f.arrayBuffer());const s=await V.importZip(id,bytes,expected);out(`Copia recuperada y comprobada: quedó como versión #${s.n}.`);await renderWork()});
-$('vi').onchange=guard(async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const r=await V.confirmBackup(pid,new Uint8Array(await f.arrayBuffer()));out(`✔ Copia comprobada: el archivo guardado está bien y coincide con la versión #${r.n}.`);await renderWork()});
 
-$('pbMake').onclick=guard(async()=>{
- const id=pid;if(!id)return out('Abre primero un proyecto.');
- const project=(await V.summaries()).find(x=>x.id===id);if(!project)return out('El proyecto ya no está disponible.');
- const result=await V.makeProjectBackup(id);
- dl(result.blob,project.name+'_copia_completa.zip');
- let note='La descarga se ha iniciado, pero Chrome no confirma que el archivo haya quedado guardado.';
- try{await V.markProjectBackupDownloaded(result.recordId)}catch{note='La descarga se inició, pero no se pudo actualizar el registro local de descarga.'}
- await renderWork();
- out('Copia completa generada y verificada por Raptor.\n'+result.stats.versions+' versiones · '+result.stats.uniqueBlobs+' archivos únicos · '+(result.size/1048576).toFixed(2)+' MiB.\n'+note+' Selecciónalo después en «Comprobar copia completa guardada» para verificar el archivo externo.');
-});
-$('pbCheck').onclick=()=>{if(!pid)return out('Abre primero un proyecto.');$('pbi').click()};
-$('pbi').onchange=guard(async e=>{
+$('backupCheck').onclick=()=>{if(!pid)return out('Abre primero un proyecto.');$('backupInput').click()};
+$('backupInput').onchange=guard(async e=>{
  const file=e.target.files[0],id=pid;e.target.value='';if(!file)return;if(!id)return out('Abre primero un proyecto.');
- if(file.size>V.PROJECT_BACKUP_LIMIT+3*1024*1024)return out('El archivo supera el límite inicial de comprobación de copias completas.');
- const result=await V.confirmProjectBackup(id,new Uint8Array(await file.arrayBuffer())),s=result.stats;
+ const bytes=new Uint8Array(await file.arrayBuffer());
+ const result=await V.confirmAnyBackup(id,bytes);
  await renderWork();
- out('✔ Copia completa comprobada: el archivo seleccionado pertenece a este proyecto y su manifiesto, historial, marcas, memoria exclusiva y archivos superaron las comprobaciones de integridad.\n'+s.versions+' versiones · '+s.uniqueBlobs+' archivos únicos · '+(result.archiveBytes/1048576).toFixed(2)+' MiB.\nLa comprobación confirma el archivo seleccionado ahora; no garantiza que Chrome lo conserve indefinidamente.');
+ if(result.type==='version'){
+  const r=result.record;
+  out(`✔ Copia comprobada: el archivo guardado está bien y coincide con la versión #${r.n}.`);
+ }else{
+  const s=result.stats;
+  out('✔ Copia completa comprobada: el archivo seleccionado pertenece a este proyecto y su manifiesto, historial, marcas, memoria exclusiva y archivos superaron las comprobaciones de integridad.\\n'+s.versions+' versiones · '+s.uniqueBlobs+' archivos únicos · '+(result.archiveBytes/1048576).toFixed(2)+' MiB.\\nLa comprobación confirma el archivo seleccionado ahora; no garantiza que Chrome lo conserve indefinidamente.');
+ }
 });
 
 // ---- Cambios de texto con revisión y autorización explícita ----
