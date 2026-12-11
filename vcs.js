@@ -434,7 +434,11 @@ export async function restoreProjectBackup(input,parsedEntries=null){
     throw Error('El historial local no coincide con el contador del proyecto. La recuperación se detuvo para evitar mezclar versiones.');
    for(let i=0;i<local.length;i++){
     const s=local[i];
-    if(!s||s.n!==i+1||s.id!==original.id+':'+(i+1)||!sameRecord(s,manifest.snapshots[i]))
+    if(!s||s.n!==i+1||s.id!==original.id+':'+(i+1))
+     throw Error('El historial local no es secuencial en la versión #'+(i+1)+'. No se modificó nada.');
+   }
+   for(let i=0;i<Math.min(local.length,manifest.snapshots.length);i++){
+    if(!sameRecord(local[i],manifest.snapshots[i]))
      throw Error('El historial local y la copia divergen en la versión #'+(i+1)+'. No se sobrescribió ni se creó otro proyecto.');
    }
    project={...existing};
