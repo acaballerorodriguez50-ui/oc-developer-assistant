@@ -210,7 +210,8 @@ export async function proposeFromIssue(projectId,versionId,issue){
  const previous=(await listProposals(projectId)).find(x=>x.sourceVersionId===versionId&&x.title===analysis.title&&x.problem===analysis.problem);
  if(previous)return previous;
  return createProposal({...analysis,projectId,sourceVersionId:versionId,
-  risks:analysis.risks+' Hipótesis alternativas: '+analysis.alternatives+' Razonamiento: '+analysis.reasoning.join(' ')});
+  alternatives:analysis.alternatives.join(' '),
+  risks:analysis.risks+' Hipótesis alternativas: '+analysis.alternatives.join(' ')+' Razonamiento: '+analysis.reasoning.join(' ')});
 }
 
  
