@@ -90,3 +90,10 @@ test('el autoaprendizaje registra fallos como observaciones experimentales, nunc
   assert.match(app,/No se aplicó ninguna reparación/);
   assert.match(app,/Raptor no puede marcarla como conocimiento verificado por sí solo/);
 });
+
+test('el aprendizaje automático consulta lecciones actuales e históricas antes de guardar un fallo',()=>{
+  assert.match(app,/findRelevantLessons\(null,issue\)/);
+  assert.match(app,/findHistoricalLessons\(null,issue\)/);
+  assert.match(app,/Conocimientos relacionados/);
+  assert.match(app,/Antecedentes fallidos o sustituidos/);
+});
