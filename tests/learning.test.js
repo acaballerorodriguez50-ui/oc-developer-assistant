@@ -213,9 +213,10 @@ test('la tabla completa de transiciones de propuestas coincide con el contrato',
  await assert.rejects(updateProposalStatus(main.id,'validated'),/Transición no permitida/);
  const prepared=await updateProposalStatus(main.id,'prepared');
  await assert.rejects(updateProposalStatus(main.id,'rejected'),/Transición no permitida/);
- const validated=await updateProposalStatus(main.id,'validated');
- for(const terminal of ['proposed','approved-for-preparation','prepared','failed','rejected'])await assert.rejects(updateProposalStatus(main.id,terminal),/Transición no permitida/);
- assert.equal(validated.status,'validated');assert.equal(validated.history.length,4);
+ const applied=await updateProposalStatus(main.id,'applied','Cambio guardado e integridad comprobada; sin pruebas funcionales.');
+ const validated=await updateProposalStatus(main.id,'validated','Pruebas funcionales descritas y superadas.');
+ for(const terminal of ['proposed','approved-for-preparation','prepared','applied','failed','rejected'])await assert.rejects(updateProposalStatus(main.id,terminal),/Transición no permitida/);
+ assert.equal(applied.status,'applied');assert.equal(validated.status,'validated');assert.equal(validated.history.length,5);
  const rejected=await make();await updateProposalStatus(rejected.id,'rejected');
  await assert.rejects(updateProposalStatus(rejected.id,'approved-for-preparation'),/Transición no permitida/);
  const failed=await make();await updateProposalStatus(failed.id,'approved-for-preparation');await updateProposalStatus(failed.id,'prepared');
