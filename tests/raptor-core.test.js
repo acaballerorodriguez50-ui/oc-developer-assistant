@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import {buildExternalContextFromProposal} from '../learning-ui.js';
 import assert from 'node:assert/strict';
-import {createProviderRouter,createRaptorCore,buildRaptorMessages,buildRaptorContext,PROVIDER_ROUTES} from '../raptor-core.js';
+import {createProviderRouter,createRaptorCore,buildRaptorMessages,buildRaptorContext,PROVIDER_ROUTES,createGatewayTransport} from '../raptor-core.js';
 
 test('las rutas seleccionan proveedores según la tarea y conservan el orden de respaldo',()=>{
  const router=createProviderRouter({transport:async()=>({content:'ok'})});
@@ -145,3 +145,6 @@ test('el contexto de una propuesta externa usa solo campos seleccionados y no ex
  assert.equal(context.relatedLessons[0].title,'Lección útil');
  assert.ok(!JSON.stringify(context).includes('private-project'));assert.ok(!JSON.stringify(context).includes('codigo privado'));assert.ok(!JSON.stringify(context).includes('secret'));
 });
+
+test('el transporte Gateway exige HTTPS y envía consulta con cookies Access',async()=>{let c;const transport=createGatewayTransport({endpoint:'https://gateway.example/api/consult',fetcher:async(url,options)=>{c={url,options};return new Response(JSON.stringify({provider:'openai',content:'respuesta'}))}});const result=await transport({provider:'openai',task:'general',messages:[{role:'user',content:'hola'}]});assert.equal(result.content,'respuesta');assert.equal(c.options.credentials,'include');assert.equal(c.url,'https://gateway.example/api/consult');assert.deepEqual(JSON.parse(c.options.body),{provider:'openai',task:'general',messages:[{role:'user',content:'hola'}]});assert.throws(()=>createGatewayTransport({endpoint:'http://gateway.example/api'}),/HTTPS/)});
+test('el transporte Gateway rechaza respuestas inconsistentes y errores HTTP',async()=>{const mismatch=createGatewayTransport({endpoint:'https://gateway.example/api',fetcher:async()=>new Response(JSON.stringify({provider:'claude',content:'x'}))});await assert.rejects(mismatch({provider:'openai',task:'general',messages:[]}),/no cumple el contrato/);const failed=createGatewayTransport({endpoint:'https://gateway.example/api',fetcher:async()=>new Response(JSON.stringify({error:'Access denegado'}),{status:401})});await assert.rejects(failed({provider:'openai',task:'general',messages:[]}),/Access denegado/)});

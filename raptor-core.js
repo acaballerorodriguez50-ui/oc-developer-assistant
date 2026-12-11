@@ -1,6 +1,20 @@
 // Núcleo coordinador de inteligencia de Raptor Engine.
 import {redactSecrets} from './security.js';
 
+
+// Transporte HTTPS para Raptor Gateway. No contiene credenciales; el Worker conserva las claves.
+export function createGatewayTransport({endpoint,fetcher=fetch}={}){
+ let target;try{target=new URL(endpoint)}catch{throw Error('Configura una URL HTTPS válida para la pasarela')}
+ if(target.protocol!=='https:'||target.username||target.password||target.hash)throw Error('La pasarela debe usar HTTPS y no puede incluir credenciales ni fragmentos en la URL');
+ return async({provider,task,messages,signal})=>{
+  const response=await fetcher(target.href,{method:'POST',credentials:'include',headers:{'content-type':'application/json'},body:JSON.stringify({provider,task,messages}),signal});
+  let data;try{data=await response.json()}catch{throw Error('La pasarela devolvió una respuesta no válida')}
+  if(!response.ok)throw Error(typeof data?.error==='string'?data.error:'La pasarela rechazó la consulta');
+  if(data?.provider!==provider||typeof data?.content!=='string')throw Error('La respuesta de la pasarela no cumple el contrato');
+  return {content:data.content};
+ };
+}
+
 export const PROVIDER_ROUTES=Object.freeze({
  code:Object.freeze(['deepseek','claude','openai']),
  analysis:Object.freeze(['claude','openai','deepseek']),
