@@ -67,6 +67,15 @@ test('las copias registran generación y descarga iniciada sin afirmar que ya se
   assert.match(vcs,/pendiente de verificación/);
 });
 
+test('la interfaz muestra las reparaciones automáticas y recupera avisos pendientes al reabrir',()=>{
+  assert.match(vcs,/pendingSequenceRepairs/);
+  assert.match(vcs,/markSequenceRepairReported/);
+  assert.match(app,/sequenceRepairNote/);
+  assert.match(app,/V\.pendingSequenceRepairs\(\)/);
+  assert.match(app,/Resultado de reparaciones pendientes/);
+  assert.match(app,/V\.markSequenceRepairReported/);
+});
+
 test('el inicio muestra el estado persistente del autodiagnóstico',()=>{
   assert.match(html,/id="healthStatus"/);
   assert.match(html,/id="healthSummary"/);
