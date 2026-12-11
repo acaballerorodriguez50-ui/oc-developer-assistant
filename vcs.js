@@ -37,7 +37,7 @@ async function repairProjectSequence(pid){
   const previousSeq=project.seq,head=history.reduce((a,b)=>!a||b.n>a.n?b:a,null);
   const key='repair-project-seq:'+pid+':'+crypto.randomUUID();
   const record={k:key,op:'repair-project-seq',st:'applied',projectId:pid,previousSeq,repairedSeq:maxN,
-   headId:head?.id||null,headN:maxN,t:Date.now(),boot:BOOT};
+   headId:head?.id||null,headN:maxN,historyCount:history.length,t:Date.now(),boot:BOOT};
   await o.meta.add(record);
   await o.projects.put({...project,seq:maxN});
   const verified=await o.projects.get(pid);
@@ -52,7 +52,8 @@ async function rollbackProjectSequenceRepair(repair){
   const record=await o.meta.get(repair.key),project=await o.projects.get(repair.projectId);
   if(!record||record.st!=='applied'||!project||project.seq!==record.repairedSeq)return false;
   const history=await o.snaps.byP(repair.projectId),maxN=history.reduce((m,s)=>Number.isSafeInteger(s?.n)&&s.n>m?s.n:m,0);
-  if(maxN!==record.headN)return false;
+  const head=history.reduce((a,b)=>!a||Number.isSafeInteger(b?.n)&&b.n>a.n?b:a,null);
+  if(maxN!==record.headN||history.length!==record.historyCount||head?.id!==record.headId)return false;
   await o.projects.put({...project,seq:record.previousSeq});
   await o.meta.put({...record,st:'reverted',revertedAt:Date.now()});
   const verified=await o.projects.get(repair.projectId);
@@ -80,7 +81,11 @@ export async function commit(pid,files,msg,kind='dev',expectedHeadId=null){
   if(expectedHeadId!==null&&expectedHeadId!==pid+':'+currentSeq)throw Error('El proyecto cambió mientras se preparaba la operación. No se guardó nada; vuelve a revisar la versión más reciente.');
   const n=currentSeq+1,s={id:pid+':'+n,pid,n,parent:n-1,ts:Date.now(),msg:redactSecrets(String(msg)).value.slice(0,200),kind,tree,th:t};
   await o.snaps.add(s);pr.seq=n;await o.projects.put(pr);return s});
-  if(repair.status==='repaired')await log('warn',`reparación automática: contador de ${pid} ajustado de ${repair.previousSeq} a ${repair.repairedSeq} a partir de ${repair.headId}`);
+  if(repair.status==='repaired'){
+   await db.tx(['meta'],async o=>{const record=await o.meta.get(repair.key);if(record?.st==='applied')await o.meta.put({...record,st:'committed',committedVersionId:s.id,committedAt:Date.now()})})
+    .catch(e=>log('error','no se pudo cerrar el registro de reparación del contador: '+e.message));
+   await log('warn',`reparación automática: contador de ${pid} ajustado de ${repair.previousSeq} a ${repair.repairedSeq} a partir de ${repair.headId}`);
+  }
   await log('info',`#${s.n} [${kind}] ${s.msg}`);
   return repair.status==='repaired'?{...s,sequenceRepair:repair}:s}
  catch(e){
