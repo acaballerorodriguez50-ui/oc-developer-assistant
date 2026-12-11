@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import * as db from '../db.js';
 import {
   newProject, commit, snaps, read, markStable,
-  makeProjectBackup, markProjectBackupDownloaded, projectBackupStatus, verifyProjectBackup, confirmProjectBackup
+  makeBackup, makeProjectBackup, markProjectBackupDownloaded, projectBackupStatus, verifyProjectBackup, confirmProjectBackup, confirmAnyBackup
 } from '../vcs.js';
 import { zip, unzip } from '../zip.js';
 import { saveLesson, createProposal } from '../learning.js';
@@ -36,6 +36,23 @@ afterEach(async () => {
   await db.close();
   await db.dropTemp(activeDb);
   db.use('oc-assistant');
+});
+
+
+test('el comprobador unificado reconoce copias de versión y copias completas', async () => {
+  const versionZip = await makeBackup(second.id);
+  const versionBytes = new Uint8Array(await versionZip.blob.arrayBuffer());
+  const versionResult = await confirmAnyBackup(project.id, versionBytes);
+  assert.equal(versionResult.type, 'version');
+  assert.equal(versionResult.record.n, second.n);
+
+  const projectZip = await makeProjectBackup(project.id);
+  const projectBytes = new Uint8Array(await projectZip.blob.arrayBuffer());
+  const projectResult = await confirmAnyBackup(project.id, projectBytes);
+  assert.equal(projectResult.type, 'project');
+  assert.equal(projectResult.stats.versions, 2);
+
+  await assert.rejects(confirmAnyBackup(project.id, Uint8Array.from([1, 2, 3])), /Formato de copia desconocido/i);
 });
 
 test('crea una copia completa con todo el historial y deduplica blobs compartidos', async () => {
