@@ -223,17 +223,19 @@ const jsonCopy=(value,label)=>{
 };
 const validProjectRecord=p=>!!(p&&typeof p==='object'&&typeof p.id==='string'&&p.id&&typeof p.name==='string'&&p.name.trim()&&p.name.length<=60&&Number.isFinite(p.created)&&Number.isSafeInteger(p.seq)&&p.seq>=0);
 const projectBackupSnapshotSet=async(pid)=>{
- const raw=await db.tx(['projects','snaps','blobs','marks','lessons','proposals'],async o=>{
+ const raw=await db.tx(['projects','snaps','blobs','marks','lessons','proposals','meta'],async o=>{
   const project=await o.projects.get(pid),allSnaps=await o.snaps.all();
   const snapshots=allSnaps.filter(s=>s?.pid===pid||(typeof s?.id==='string'&&s.id.startsWith(pid+':')));
   const marks=(await o.marks.all()).filter(x=>snapshots.some(s=>s?.id===x?.id));
   const lessons=(await o.lessons.all()).filter(x=>x?.scope==='project'&&x.projectId===pid);
   const proposals=(await o.proposals.all()).filter(x=>x?.projectId===pid);
+  const activeOperations=(await o.meta.all()).filter(x=>x?.st==='start'&&(x.pid===pid||x.projectId===pid));
   const hashes=new Set();
   for(const s of snapshots)if(s?.tree&&typeof s.tree==='object'&&!Array.isArray(s.tree))for(const h of Object.values(s.tree))if(typeof h==='string')hashes.add(h);
   const blobs=nul();for(const h of hashes)blobs[h]=await o.blobs.get(h);
-  return{project,snapshots,marks,lessons,proposals,blobs};
+  return{project,snapshots,marks,lessons,proposals,activeOperations,blobs};
  },'readonly');
+ if(raw.activeOperations.length)throw Error('Hay una operación del proyecto en curso. Espera a que termine y vuelve a crear la copia completa.');
  if(!validProjectRecord(raw.project)||raw.project.id!==pid)throw Error('El proyecto no existe o sus metadatos no son coherentes. No se generó la copia.');
  const snapshots=raw.snapshots.sort((a,b)=>(a?.n||0)-(b?.n||0));
  if(snapshots.length!==raw.project.seq)throw Error('El contador y el historial de versiones no coinciden. No se generó una copia incompleta.');
