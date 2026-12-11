@@ -134,38 +134,53 @@ Estos hechos describen el código inspeccionado; no implican que cada función h
 - Fusionar, publicar o desplegar desde esta rama.
 
 
-## 8. Implementación inicial registrada (2026-12-11)
+## 8. Implementación y validación de la rama (2026-12-11)
 
-Cambios realizados únicamente en `work/raptor-ui-redesign-2026-12-11`:
+Los cambios siguientes se encuentran en `work/raptor-ui-redesign-2026-12-11`. No se modificó `main`, no se fusionó la rama y no se publicó una nueva versión estable.
 
-- La pantalla de proyectos presenta una galería horizontal con ajuste de desplazamiento, ordenada por última actividad y con indicadores de posición cuando hay varios proyectos.
-- La navegación inferior contiene únicamente **Inicio** y **Proyectos**. El área de trabajo se abre desde la tarjeta del proyecto.
-- El menú contextual del espacio de trabajo se trasladó debajo de sus paneles y permite desplazamiento horizontal.
-- Se añadió el menú general con accesos a Configuración y Registro de actividad.
-- Configuración muestra únicamente información y acciones que existen: identidad visual activa, estado de almacenamiento/protección y estado del Service Worker. No se añadieron controles ficticios de apariencia o seguridad.
-- Se mantuvieron las herramientas y operaciones existentes; no se modificó el esquema de IndexedDB ni se eliminaron funciones.
-- Se incrementó la caché del Service Worker de `oc-dev-0.3.3-r1` a `oc-dev-0.3.3-r2` para que los recursos modificados no reutilicen una caché anterior.
-- El registro existente se amplió para incluir los resultados de análisis estático, comparación de versiones, autodiagnóstico, solicitud de protección del almacenamiento y generación de copias. El registro distingue la copia generada/verificada de la descarga iniciada; no afirma que Chrome haya confirmado el guardado externo.
-- Se integraron seis comprobaciones de interfaz en el autodiagnóstico: navegación inferior, identificadores duplicados, acceso al menú/Configuración, galería horizontal, posición y desplazamiento del menú contextual y desbordamiento horizontal de página.
+### Interfaz implementada
 
-### Evidencia y límites de validación
+- La pantalla «Mis proyectos» conserva la galería horizontal, el proyecto más reciente destacado, los indicadores de posición y la acción «Crear proyecto».
+- La cabecera muestra el contexto de la pantalla: «Mis proyectos», «Inicio», «Configuración» o el nombre del proyecto abierto.
+- La navegación general inferior mantiene únicamente **Inicio** y **Proyectos**.
+- El espacio de trabajo conserva sus cuatro áreas: Archivos, Análisis, Cambios e Historial. El menú contextual ahora permanece fijado sobre la barra general, permite desplazamiento horizontal y no reemplaza ni elimina herramientas.
+- Configuración mantiene composición propia y utiliza iconos lineales de una sola familia para Apariencia, Almacenamiento, Seguridad y Motor.
+- Seguridad describe la redacción automática de patrones conocidos de credenciales. Se explican sus límites; no se inventó un interruptor ni se afirma que detecte todos los secretos.
+- Se corrigió la expectativa rígida de la prueba de caché: ahora acepta cualquier revisión numérica, en lugar de exigir `r1`.
 
-Comprobaciones realizadas sobre los archivos recuperados de esta rama:
+### Automatización y registro
 
-- Sintaxis JavaScript comprobada para `app.js`, `sw.js` y `workspace-ui.js`: correcta.
-- Identificadores HTML duplicados: ninguno.
-- Destinos inferiores: exactamente Inicio y Proyectos.
-- Referencias requeridas por el nuevo menú y Configuración: presentes.
-- Menú contextual ubicado después de los paneles del espacio de trabajo.
-- Nombre de caché del Service Worker actualizado a `r2`.
-- Comparación GitHub: la rama parte de `main` en `e8348998bd54f8ad5435d70110ee390544029c04`, está por delante y no está detrás; `main` no se modificó.
+- Se amplió el registro existente para guardar resultados de análisis estático, comparaciones de versiones, autodiagnóstico y solicitudes de protección del almacenamiento.
+- Se registra la generación de copias de versión y copias completas.
+- Se registra por separado el inicio de una descarga. Repetir la transición no crea eventos duplicados.
+- El registro distingue explícitamente «generada», «descarga iniciada» y «verificada». No afirma que Chrome haya confirmado el guardado externo del ZIP.
+- Se conserva el registro previo de creación, guardado, restauración, importación, recuperación de operaciones interrumpidas y errores.
+- No se añadieron una segunda base de datos, otro motor de eventos ni automatizaciones destructivas.
 
-No se ha ejecutado todavía `npm test`, no se ha ejecutado el autodiagnóstico en un navegador real con esta nueva interfaz y no se ha probado la apariencia, los gestos táctiles ni el modo avión en Android. La conexión de ejecución disponible no permitió clonar el repositorio para ejecutar las pruebas localmente. Por tanto, estos cambios **no se consideran terminados ni certificados**.
+### Caché PWA
 
-### Siguiente validación obligatoria
+La caché del Service Worker se actualizó a `oc-dev-0.3.3-r5` para evitar reutilizar recursos anteriores a estos cambios. La lista de recursos precargados mantiene los módulos actuales.
 
-1. Ejecutar `npm test` y `npm run check` en un entorno con el repositorio disponible.
-2. Abrir la rama en Chrome Android y ejecutar el autodiagnóstico; revisar las seis comprobaciones nuevas.
-3. Probar manualmente la galería, el menú general, Configuración, navegación de regreso desde un proyecto y ausencia de desbordamiento horizontal.
-4. Confirmar instalación de la caché `oc-dev-0.3.3-r2` y funcionamiento sin conexión.
-5. Corregir cualquier fallo antes de considerar la rama lista para revisión. No fusionar ni desplegar sin autorización separada.
+### Evidencia de pruebas automatizadas
+
+El flujo de GitHub Actions **Raptor Engine checks**, ejecución **#1036**, sobre el commit `2dd508e31927b119c9d145842b6982e10eebf242`, terminó correctamente:
+
+- Preparación del entorno y dependencias: superadas.
+- Comprobación de sintaxis JavaScript: superada.
+- Pruebas automatizadas: **213 superadas, 0 fallidas, 0 omitidas**.
+- Incluye pruebas estáticas para la cabecera contextual, el menú inferior fijo y desplazable, los iconos y la descripción de seguridad, el registro de copias y la revisión dinámica del identificador de caché.
+
+La rama continúa separada de `main`; la comparación confirma que parte del commit base `e8348998bd54f8ad5435d70110ee390544029c04` y no está detrás de `main`.
+
+### Límites pendientes
+
+Las pruebas de CI no equivalen a una prueba visual ni táctil en el teléfono. Todavía falta:
+
+1. Abrir esta rama en Chrome Android y comprobar la composición en pantalla pequeña.
+2. Probar el menú contextual fijo, los gestos horizontales y que no tape controles ni contenido.
+3. Recorrer Inicio, Mis proyectos, un proyecto abierto, Configuración y el regreso mediante los controles y el botón Atrás de Android.
+4. Ejecutar el autodiagnóstico de la aplicación y comprobar el resultado en el navegador.
+5. Probar instalación/actualización de la caché `r5` y reapertura real en modo avión.
+6. Revisar que los registros de copias distingan correctamente la descarga iniciada de la verificación posterior.
+
+Por tanto, el estado actual es **CI superada; validación manual en Android pendiente**. No se considera certificada para publicación hasta completar esas comprobaciones.
