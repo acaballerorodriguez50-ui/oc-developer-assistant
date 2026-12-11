@@ -206,14 +206,11 @@ export async function ensureInitialLessons(){
  return added;
 }
 export async function proposeFromIssue(projectId,versionId,issue){
- const g=guidanceForIssue(issue),related=await findRelevantLessons(projectId,issue),historical=await findHistoricalLessons(projectId,issue),title='Revisar: '+String(issue?.code||'hallazgo').slice(0,120),problem=[issue?.path,issue?.line?'línea '+issue.line:null,issue?.detail||issue?.code].filter(Boolean).join(' · ');
- const previous=(await listProposals(projectId)).find(x=>x.sourceVersionId===versionId&&x.title===title&&x.problem===problem);
+ const analysis=await reasonAboutIssue(projectId,versionId,issue);
+ const previous=(await listProposals(projectId)).find(x=>x.sourceVersionId===versionId&&x.title===analysis.title&&x.problem===analysis.problem);
  if(previous)return previous;
- return createProposal({projectId,sourceVersionId:versionId,title,
-  problem,
-  evidence:'Hallazgo del analizador local. Es una señal para revisar, no una demostración de defecto.',
-  cause:g.cause,recommendation:g.recommendation,tests:g.tests,confidence:g.confidence,
-  affectedFiles:issue?.path?[issue.path]:[],relatedLessons:related,historicalLessons:historical,risks:'La sugerencia es heurística. No aplicar cambios sin revisar el archivo y confirmar el contexto.'});
+ return createProposal({...analysis,projectId,sourceVersionId:versionId,
+  risks:analysis.risks+' Hipótesis alternativas: '+analysis.alternatives+' Razonamiento: '+analysis.reasoning.join(' ')});
 }
 
  
