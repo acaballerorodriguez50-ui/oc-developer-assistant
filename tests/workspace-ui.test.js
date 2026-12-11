@@ -6,6 +6,7 @@ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const controller=readFileSync(new URL('../workspace-ui.js',import.meta.url),'utf8');
 const cssFallback=readFileSync(new URL('../raptor.css',import.meta.url),'utf8');
 const worker=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
+const app=readFileSync(new URL('../app.js',import.meta.url),'utf8');
 
 test('la pantalla de trabajo ofrece cuatro áreas y cada pestaña apunta a un panel real',()=>{
   const targets=[...html.matchAll(/data-workspace-target="([^"]+)"/g)].map(x=>x[1]);
@@ -31,4 +32,11 @@ test('el service worker incluye el controlador nuevo y usa una caché versionada
   assert.match(worker,/'workspace-ui\.js'/);
   assert.match(worker,/const VER='0\.3\.3'/);
   assert.match(worker,/C=PFX\+VER\+'-r1'/);
+});
+
+test('un cambio aprobado activa el reanálisis estático de la versión guardada',()=>{
+  assert.ok(app.includes('const before=await analyzeSnapshot('));
+  assert.ok(app.includes('const after=await analyzeSnapshot(saved,verified)'));
+  assert.ok(app.includes("window.RaptorWorkspace?.activate('analysis')"));
+  assert.ok(app.includes('No ejecuta el proyecto ni demuestra que funcione correctamente.'));
 });
