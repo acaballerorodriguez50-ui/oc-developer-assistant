@@ -21,11 +21,81 @@ const CATS={
 const decoder=new TextDecoder("utf-8",{fatal:false});
 const extOf=p=>{const n=p.split("/").pop()||"",i=n.lastIndexOf(".");return i>0?n.slice(i+1).toLowerCase():""};
 const count=(s,re)=>[...s.matchAll(re)].length;
+// Reglas explícitas y conservadoras para comentarios por familia de archivo.
+const COMMENT_STYLES={
+ lineC:new Set(["js","mjs","cjs","jsx","ts","tsx","java","kt","cs","c","cpp","h","hpp","go","rs","scss","php"]),
+ hash:new Set(["py","rb","sh","yml","yaml","gd","php"]),
+ blockC:new Set(["js","mjs","cjs","jsx","ts","tsx","java","kt","cs","c","cpp","h","hpp","go","rs","scss","css","sql","php"]),
+ html:new Set(["html","htm","xml","svg"])
+};
+// Solo mayúsculas; se exige puntuación o marcador aislado para evitar prosa común.
+const MARKER=/^(TODO|FIXME|HACK|XXX)(?:[ \t]*[:(].*|[ \t]*)$/;
+function markerInComment(value){return MARKER.test(value.replace(/^\s*\*?\s*/,"").trim());}
+function lineCommentMarker(line,delimiter){
+ let at=line.indexOf(delimiter);
+ while(at>=0){
+  if(at===0||line[at-1]===" "||line[at-1]==="\t")return markerInComment(line.slice(at+delimiter.length));
+  at=line.indexOf(delimiter,at+delimiter.length);
+ }
+ return false;
+}
+function explicitTextMarker(line,markdown){
+ const prefix=markdown?/[ \t]{0,3}(?:(?:[-*+]\s+)|(?:\d+[.)]\s+)|(?:>\s*)|(?:\[\s\]\s+))*/:/^\s*/;
+ return markerInComment(line.replace(prefix,""));
+}
+function pendingMarkerLines(text,ext){
+ const found=new Set(),lines=text.split(/\r?\n/);
+ if(ext==="json")return found;
+ if(ext==="md"||ext==="txt"){
+  const markdown=ext==="md";let fence=null,inHtml=false;
+  lines.forEach((line,index)=>{
+   const match=line.trimStart().match(/^(\x60{3,}|~{3,})/);
+   if(markdown&&match){const token=match[1][0];if(!fence)fence=token;else if(fence===token)fence=null;return;}
+   if(fence)return;
+   if(markdown){
+    if(inHtml){if(markerInComment(line))found.add(index+1);if(line.includes("-->"))inHtml=false;return;}
+    const open=line.indexOf("<!--");
+    if(open>=0){const close=line.indexOf("-->",open+4),body=line.slice(open+4,close<0?undefined:close);
+     if(body.split(/\r?\n/).some(markerInComment))found.add(index+1);
+     if(close<0)inHtml=true;
+     return;
+    }
+   }
+   if(explicitTextMarker(line,markdown))found.add(index+1);
+  });
+  return found;
+ }
+ const lineDelimiters=[];
+ if(COMMENT_STYLES.lineC.has(ext))lineDelimiters.push("//");
+ if(ext==="sql")lineDelimiters.push("--");
+ if(COMMENT_STYLES.hash.has(ext))lineDelimiters.push("#");
+ const blockDelim=COMMENT_STYLES.blockC.has(ext)?["/*","*/"]:COMMENT_STYLES.html.has(ext)?["<!--","-->"]:null;
+ let inBlock=false,open=blockDelim?.[0],close=blockDelim?.[1];
+ lines.forEach((line,index)=>{
+  if(lineDelimiters.some(delimiter=>lineCommentMarker(line,delimiter)))found.add(index+1);
+  if(!blockDelim)return;
+  let rest=line,from=0;
+  if(inBlock){
+   const end=rest.indexOf(close);const body=end<0?rest:rest.slice(0,end);
+   if(markerInComment(body))found.add(index+1);
+   if(end<0)return;
+   rest=rest.slice(end+close.length);inBlock=false;
+  }
+  while(true){
+   const begin=rest.indexOf(open,from);if(begin<0)break;
+   const end=rest.indexOf(close,begin+open.length),body=rest.slice(begin+open.length,end<0?undefined:end);
+   if(body.split(/\r?\n/).some(markerInComment))found.add(index+1);
+   if(end<0){inBlock=true;break;}
+   from=end+close.length;
+  }
+ });
+ return found;
+}
 function inspectText(path,text,ext){
- const issues=[],notes=[],lines=text.split(/\r?\n/);
+ const issues=[],notes=[],lines=text.split(/\r?\n/),pendingLines=pendingMarkerLines(text,ext);
  const add=(level,code,detail,line)=>issues.push({level,code,detail,line:line||null});
  lines.forEach((line,i)=>{
-  if(/\b(TODO|FIXME|HACK|XXX)\b/i.test(line))add("note","Pendiente","Hay una anotación pendiente en el código",i+1);
+  if(pendingLines.has(i+1))add("note","Pendiente","Hay una anotación pendiente en el código",i+1);
   if(ext==="js"||ext==="mjs"||ext==="cjs"||ext==="jsx"||ext==="ts"||ext==="tsx"){
    if(/\bdebugger\b\s*;?/.test(line))add("review","Depuración","Se encontró una instrucción debugger",i+1);
    if(/\beval\s*\(/.test(line))add("review","Eval","eval() ejecuta texto como código; conviene revisar si es imprescindible",i+1);
@@ -59,13 +129,13 @@ export async function analyzeSnapshot(snapshot,files){
   else if(binary)binaryCount++;
   else skippedLargeCount++;
   for(const issue of report.issues)issues.push({...issue,path});
-  items.push({path,size:bytes.length,...info,isText,lines:report.lines,issues:report.issues});
+  items.push({path,size:bytes.length,...info,isText,isBinary:binary,analysisStatus:isText?'analyzed':binary?'binary-skipped':'size-limit',lines:report.lines,issues:report.issues});
  }
- const largest=[...items].sort((a,b)=>b.size-a.size).slice(0,5);
+ const largest=[...items].sort((a,b)=>b.size-a.size).slice(0,5),unknownCount=items.filter(item=>!item.known).length;
  return{
   version:snapshot.n??null,message:snapshot.msg||"",fileCount:items.length,totalBytes:total,textCount,binaryCount,skippedLargeCount,
-  byType,byCategory,largest,issues,items,createdAt:Date.now(),
-  limitations:["Análisis estático inicial: no ejecuta el proyecto.","No comprueba la sintaxis completa ni resuelve dependencias.","Los avisos son pistas para revisión, no pruebas de que exista un error."]
+  byType,byCategory,largest,issues,items,unknownCount,createdAt:Date.now(),
+  limitations:["Análisis estático inicial: no ejecuta el proyecto.","No comprueba la sintaxis completa ni resuelve dependencias.","Los formatos no reconocidos solo reciben comprobaciones genéricas.","Los archivos binarios y los textos mayores de 1 MB no se inspeccionan.","Los avisos son pistas para revisión, no pruebas de que exista un error."]
  };
 }
 export const formatBytes=n=>n<1024?n+" B":n<1048576?(n/1024).toFixed(1)+" KB":(n/1048576).toFixed(2)+" MB";

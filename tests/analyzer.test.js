@@ -67,3 +67,87 @@ test('formatea tamaños en unidades legibles', () => {
   assert.equal(formatBytes(2048), '2.0 KB');
   assert.equal(formatBytes(1048576), '1.00 MB');
 });
+
+test('las palabras comunes y el contenido que no es comentario no generan pendientes', async () => {
+  const report = await analyzeSnapshot({n:1}, fixture({
+    'README.md':'No reescribir todo el proyecto: corregir únicamente lo necesario.',
+    'notes.txt':'Esto es todo lo que tenemos por ahora.',
+    'src/url.js':'const endpoint = "http://todo:8080";',
+    'src/string.js':'const example = "// TODO: esto es texto";',
+    'src/plain.js':'// TODO revisar sin puntuación',
+    'src/lower.js':'// todo: revisar en minúsculas',
+    'config.json':'{"task":"TODO: revisar"}',
+    'unknown.custom':'// TODO: no se conoce este formato'
+  }));
+  assert.equal(report.issues.filter(x => x.code === 'Pendiente').length, 0);
+});
+
+test('reconoce marcadores explícitos en comentarios según la extensión', async () => {
+  const report = await analyzeSnapshot({n:2}, fixture({
+    'src/app.js':'// TODO: revisar\n/* FIXME(alguien): corregir */',
+    'src/module.py':'# HACK: simplificar',
+    'src/site.css':'/* XXX: validar estilos */',
+    'src/query.sql':'-- TODO: revisar consulta',
+    'src/view.html':'<!--\nTODO: revisar estructura\n-->',
+    'README.md':'- TODO: documentar instalación',
+    'notes.txt':'   FIXME: comprobar pasos'
+  }));
+  const pending = report.issues.filter(x => x.code === 'Pendiente');
+  assert.equal(pending.length, 8);
+  assert.deepEqual(new Set(pending.map(x => x.path)), new Set([
+    'src/app.js','src/module.py','src/site.css','src/query.sql',
+    'src/view.html','README.md','notes.txt'
+  ]));
+});
+
+test('ignora marcadores dentro de bloques de código Markdown', async () => {
+  const report = await analyzeSnapshot({n:3}, fixture({
+    'README.md':'Texto normal\n```js\n// TODO: ejemplo\n```\n- FIXME: tarea real'
+  }));
+  const pending = report.issues.filter(x => x.code === 'Pendiente');
+  assert.equal(pending.length, 1);
+  assert.equal(pending[0].line, 5);
+});
+
+test('acepta marcadores aislados solo si ocupan todo el comentario', async () => {
+  const report = await analyzeSnapshot({n:4}, fixture({
+    'src/alone.js':'// TODO\n// el estado es TODO\n// TODO   ',
+    'src/words.py':'# esto es todo'
+  }));
+  const pending = report.issues.filter(x => x.code === 'Pendiente');
+  assert.equal(pending.length, 2);
+  assert.deepEqual(pending.map(x => x.line), [1,3]);
+});
+
+test('PHP admite comentarios de línea y de bloque sin mezclar familias', async () => {
+  const report = await analyzeSnapshot({n:5}, fixture({
+    'src/page.php':'# TODO: revisar cabecera\n// FIXME: validar entrada\n/* HACK: simplificar */'
+  }));
+  const pending = report.issues.filter(x => x.code === 'Pendiente');
+  assert.equal(pending.length, 3);
+  assert.deepEqual(pending.map(x => x.line), [1,2,3]);
+});
+
+
+test('explica el estado de análisis de cada archivo y los formatos no reconocidos', async () => {
+  const large = new Uint8Array(1024 * 1024 + 1).fill(65);
+  const binary = Uint8Array.from([0x89, 0x50, 0x00, 0x01]);
+  const report = await analyzeSnapshot({n:6}, {
+    'large.txt': large,
+    'image.png': binary,
+    'notes.custom': bytes('Texto sin reglas específicas del formato')
+  });
+  const byPath = Object.fromEntries(report.items.map(item => [item.path, item]));
+
+  assert.equal(report.fileCount, 3);
+  assert.equal(report.textCount, 1);
+  assert.equal(report.binaryCount, 1);
+  assert.equal(report.skippedLargeCount, 1);
+  assert.equal(report.unknownCount, 1);
+  assert.equal(byPath['notes.custom'].analysisStatus, 'analyzed');
+  assert.equal(byPath['notes.custom'].known, false);
+  assert.equal(byPath['large.txt'].analysisStatus, 'size-limit');
+  assert.equal(byPath['large.txt'].isBinary, false);
+  assert.equal(byPath['image.png'].analysisStatus, 'binary-skipped');
+  assert.equal(byPath['image.png'].isBinary, true);
+});
