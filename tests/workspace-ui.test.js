@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const controller=readFileSync(new URL('../workspace-ui.js',import.meta.url),'utf8');
 const cssFallback=readFileSync(new URL('../raptor.css',import.meta.url),'utf8');
+const predatorCss=readFileSync(new URL('../raptor-predator-core.css',import.meta.url),'utf8');
 const worker=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
 const app=readFileSync(new URL('../app.js',import.meta.url),'utf8');
 const vcs=readFileSync(new URL('../vcs.js',import.meta.url),'utf8');
@@ -49,9 +50,9 @@ test('la cabecera refleja la sección actual y el proyecto abierto',()=>{
 });
 
 test('el menú contextual queda sobre la barra general y se desplaza horizontalmente',()=>{
-  assert.match(cssFallback,/overflow-x:auto/);
-  assert.match(cssFallback,/#work>#workspaceNav\{position:fixed/);
-  assert.match(cssFallback,/bottom:calc\(66px \+ env\(--safe-area-inset-bottom\)\)/);
+  assert.match(predatorCss,/overflow-x:auto/);
+  assert.match(predatorCss,/#work>#workspaceNav\{position:fixed/);
+  assert.match(predatorCss,/bottom:calc\(66px \+ env\(safe-area-inset-bottom\)\)/);
 });
 
 test('Configuración muestra iconos lineales y describe la protección real',()=>{
