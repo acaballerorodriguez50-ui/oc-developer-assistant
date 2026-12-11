@@ -22,12 +22,51 @@ export async function inspectSnapshot(s,pid,allowLegacy=false){
  const hash=await th(tree);if(s.th!==undefined&&(!isHash(s.th)||s.th!==hash))return{ok:false,files:0,th:null};
  return{ok:true,files:names.length,th:hash};
 }
+// Repara únicamente un contador numérico atrasado cuando el historial permite reconstruirlo sin ambigüedad.
+async function repairProjectSequence(pid){
+ return db.tx(['projects','snaps','meta'],async o=>{
+  const project=await o.projects.get(pid);
+  if(!project||project.id!==pid)throw Error('Proyecto inexistente o con identificador no válido');
+  const history=await o.snaps.byP(pid);
+  // Si hay metadatos de versión ambiguos, no se infiere nada automáticamente.
+  if(history.some(s=>s?.pid!==pid||!Number.isSafeInteger(s.n)||s.n<1||s.id!==pid+':'+s.n))
+   return{status:'blocked'};
+  const maxN=history.reduce((m,s)=>Math.max(m,s.n),0);
+  if(project.seq===undefined||!Number.isSafeInteger(project.seq)||project.seq<0||maxN<=project.seq)
+   return{status:'unchanged'};
+  const previousSeq=project.seq,head=history.reduce((a,b)=>!a||b.n>a.n?b:a,null);
+  const key='repair-project-seq:'+pid+':'+crypto.randomUUID();
+  const record={k:key,op:'repair-project-seq',st:'applied',projectId:pid,previousSeq,repairedSeq:maxN,
+   headId:head?.id||null,headN:maxN,t:Date.now(),boot:BOOT};
+  await o.meta.add(record);
+  await o.projects.put({...project,seq:maxN});
+  const verified=await o.projects.get(pid);
+  if(!verified||verified.seq!==maxN)throw Error('No se pudo verificar la reparación del contador; la transacción se revirtió.');
+  return{status:'repaired',key,previousSeq,repairedSeq:maxN,headId:record.headId};
+ });
+}
+// Si el guardado posterior falla, revierte solo si nadie creó una versión después del punto examinado.
+async function rollbackProjectSequenceRepair(repair){
+ if(!repair?.key)return false;
+ return db.tx(['projects','snaps','meta'],async o=>{
+  const record=await o.meta.get(repair.key),project=await o.projects.get(repair.projectId);
+  if(!record||record.st!=='applied'||!project||project.seq!==record.repairedSeq)return false;
+  const history=await o.snaps.byP(repair.projectId),maxN=history.reduce((m,s)=>Number.isSafeInteger(s?.n)&&s.n>m?s.n:m,0);
+  if(maxN!==record.headN)return false;
+  await o.projects.put({...project,seq:record.previousSeq});
+  await o.meta.put({...record,st:'reverted',revertedAt:Date.now()});
+  const verified=await o.projects.get(repair.projectId);
+  if(!verified||verified.seq!==record.previousSeq)throw Error('No se pudo verificar la reversión del contador.');
+  return true;
+ });
+}
 export async function commit(pid,files,msg,kind='dev',expectedHeadId=null){
  const ks=Object.keys(files),tree=nul(),bl=nul();let tot=0;if(!ks.length)throw Error('Sin archivos');if(ks.length>LIM.files)throw Error('Demasiados archivos');
  if(!['dev','restore'].includes(kind))throw Error('Tipo de versión no válido');
  for(const p of ks)checkPath(p);checkCollisions(ks);
  for(const p of ks){const b=files[p];if(!(b instanceof Uint8Array))throw Error('Contenido no válido: '+p);if(b.length>LIM.one||(tot+=b.length)>LIM.total)throw Error('Proyecto demasiado grande');const h=await sha(b);tree[p]=h;bl[h]=b}
  const t=await th(tree);
+ const repair=await repairProjectSequence(pid);
  // Contenido, instantánea y contador se confirman en UNA transacción.
  // Si cualquier escritura falla, IndexedDB revierte también los blobs nuevos: no deja contenido huérfano.
  try{const s=await db.tx(['blobs','projects','snaps'],async o=>{
@@ -41,8 +80,16 @@ export async function commit(pid,files,msg,kind='dev',expectedHeadId=null){
   if(expectedHeadId!==null&&expectedHeadId!==pid+':'+currentSeq)throw Error('El proyecto cambió mientras se preparaba la operación. No se guardó nada; vuelve a revisar la versión más reciente.');
   const n=currentSeq+1,s={id:pid+':'+n,pid,n,parent:n-1,ts:Date.now(),msg:redactSecrets(String(msg)).value.slice(0,200),kind,tree,th:t};
   await o.snaps.add(s);pr.seq=n;await o.projects.put(pr);return s});
-  await log('info',`#${s.n} [${kind}] ${s.msg}`);return s}
- catch(e){await log('error','commit falló: '+e.message);throw e}}
+  if(repair.status==='repaired')await log('warn',`reparación automática: contador de ${pid} ajustado de ${repair.previousSeq} a ${repair.repairedSeq} a partir de ${repair.headId}`);
+  await log('info',`#${s.n} [${kind}] ${s.msg}`);
+  return repair.status==='repaired'?{...s,sequenceRepair:repair}:s}
+ catch(e){
+  if(repair.status==='repaired'){
+   try{const reverted=await rollbackProjectSequenceRepair({...repair,projectId:pid});
+    await log(reverted?'warn':'error',reverted?'reparación del contador revertida porque el guardado no se completó':'no se pudo revertir el contador: el historial cambió después de la reparación');
+   }catch(rollbackError){await log('error','falló la reversión de la reparación del contador: '+rollbackError.message)}
+  }
+  await log('error','commit falló: '+e.message);throw e}}
 export async function read(sid){const s=await db.get('snaps',sid);if(!s)throw Error('Versión inexistente');
  // Validar la estructura antes de consultar blobs: una instantánea dañada nunca debe guiar una restauración.
  if(!s||typeof s!=='object'||typeof s.pid!=='string'||!s.pid||!Number.isInteger(s.n)||s.n<1||s.id!==s.pid+':'+s.n)throw Error('Metadatos de versión no válidos');
