@@ -96,5 +96,5 @@ export function initAssistantEditor(){
    document.dispatchEvent(new CustomEvent('raptor-editor-saved',{detail:{projectId,versionId:saved.id,number:saved.n}}));
   }catch(error){setStatus('No se pudo completar el guardado: '+(error.message||'error desconocido'),'warn');$('assistantSave').disabled=!dirty()||stale;await V.log('error','falló guardado desde editor integrado: '+(error.message||'error'))}
  };
- return{open,refresh:load};
+ return{open,refresh:load,hasUnsaved:dirty};
 }
