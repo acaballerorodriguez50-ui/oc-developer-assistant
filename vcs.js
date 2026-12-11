@@ -181,8 +181,8 @@ export async function makeBackup(sid){const s=await db.get('snaps',sid);if(!s)th
  for(const p in f){z['files/'+p]=f[p];bytes+=f[p].length}
  const man={app:'oc-assistant',v:FMT,project:pr.name,pid:s.pid,sid:s.id,n:s.n,ts:s.ts,created:Date.now(),msg:s.msg,kind:await kindOf(s),count:Object.keys(f).length,bytes,th:await th(s.tree),tree:s.tree};
  z['MANIFEST.json']=enc.encode(JSON.stringify(man,null,1));const blob=zip(z),u8=new Uint8Array(await blob.arrayBuffer());await verifyZip(u8);
- const rec={id:sid+'|'+await sha(u8),pid:s.pid,sid,n:s.n,th:man.th,state:'generated',tsGen:Date.now(),size:u8.length};await db.tx(['backups'],o=>o.backups.put(rec));return{blob,rec}}
-export const markDownloaded=id=>db.tx(['backups'],async o=>{const r=await o.backups.get(id);if(r&&r.state==='generated'){r.state='downloaded';r.tsDl=Date.now();await o.backups.put(r)}});
+ const rec={id:sid+'|'+await sha(u8),pid:s.pid,sid,n:s.n,th:man.th,state:'generated',tsGen:Date.now(),size:u8.length};await db.tx(['backups'],o=>o.backups.put(rec));await log('info',`copia de versión generada #${s.n} · ${s.pid}`);return{blob,rec}}
+export async function markDownloaded(id){const row=await db.tx(['backups'],async o=>{const r=await o.backups.get(id);if(r&&r.state==='generated'){r.state='downloaded';r.tsDl=Date.now();await o.backups.put(r);return r}return r||null});if(row?.state==='downloaded'&&row.tsDl)await log('info',`descarga de copia iniciada #${row.n} · pendiente de verificación`);return row}
 // Vincula la copia a UNA versión de ESTE proyecto: por identificador exacto (sid), si no por número (n) y, si no, la más reciente con ese contenido.
 export async function confirmBackup(pid,u8,parsedEntries=null){const{man}=await verifyZip(u8,parsedEntries);
  const pr=await db.get('projects',pid);if(!pr||pr.id!==pid)throw Error('El proyecto no existe o tiene metadatos dañados; no se registró la copia');
@@ -304,10 +304,13 @@ export async function makeProjectBackup(pid){
  if(verified.manifest.manifestHash!==manifest.manifestHash)throw Error('La verificación final no coincide con el manifiesto preparado.');
  const archiveHash=await sha(bytes),recordId='project-backup:'+pid+':'+archiveHash;
  await db.tx(['meta'],o=>o.meta.put({k:recordId,op:'project-backup',projectId:pid,archiveHash,state:'generated',tsGen:Date.now(),projectSeq:data.project.seq,size:blob.size,stats:manifest.stats}));
+ await log('info',`copia completa generada y autoverificada · ${data.project.name} · ${manifest.stats.versions} versiones`);
  return{blob,manifest,sha256:archiveHash,size:blob.size,stats:manifest.stats,recordId};
 }
 export async function markProjectBackupDownloaded(recordId){
- return db.tx(['meta'],async o=>{const row=await o.meta.get(recordId);if(row?.op==='project-backup'&&row.state==='generated'){row.state='downloaded';row.tsDl=Date.now();await o.meta.put(row);return row}return row||null});
+ const row=await db.tx(['meta'],async o=>{const current=await o.meta.get(recordId);if(current?.op==='project-backup'&&current.state==='generated'){current.state='downloaded';current.tsDl=Date.now();await o.meta.put(current);return current}return current||null});
+ if(row?.state==='downloaded'&&row.tsDl)await log('info',`descarga de copia completa iniciada · ${row.projectId} · pendiente de verificación`);
+ return row;
 }
 export async function projectBackupStatus(pid){
  const rows=(await db.all('meta')).filter(x=>x?.op==='project-backup'&&x.projectId===pid&&isHash(x.archiveHash)&&['generated','downloaded','verified'].includes(x.state));
