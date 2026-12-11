@@ -129,7 +129,7 @@ test('la consulta externa solo puede enviar la vista previa exacta que Raptor pr
  let sent='';
  const core=createRaptorCore({providerTransport:async({messages})=>{sent=messages[1].content;return{content:'respuesta'}}});
  const prepared=core.prepareExternalConsultation({question:'Analiza el fallo',context:{evidence:'hecho aprobado',rawSource:'código privado'}});
- prepared.messages[1].content='contenido alterado';
+ assert.throws(()=>{prepared.messages[1].content='contenido alterado'},TypeError);
  await assert.rejects(core.consultExternal({prepared:{...prepared},consent:true}),/vista previa válida/i);
  const result=await core.consultExternal({prepared,consent:true});
  assert.equal(result.content,'respuesta');

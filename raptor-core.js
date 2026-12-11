@@ -8,6 +8,13 @@ export const PROVIDER_ROUTES=Object.freeze({
 });
 const PROVIDERS=new Set(['deepseek','claude','openai']);
 const preparedConsultations=new WeakMap();
+const freezeConsultation=value=>{
+ if(value&&typeof value==='object'&&!Object.isFrozen(value)){
+  for(const child of Object.values(value))freezeConsultation(child);
+  Object.freeze(value);
+ }
+ return value;
+};
 const ROLES=new Set(['system','user','assistant']);
 const MAX_MESSAGE=12000,MAX_TOTAL=24000,MAX_ANSWER=24000;
 const CONTEXT_TEXT_LIMITS=Object.freeze({
@@ -126,7 +133,7 @@ export function createRaptorCore({localReasoner=null,providerTransport=null,enab
   prepareExternalConsultation({task='general',question,context={}}={}){
    if(!Object.hasOwn(PROVIDER_ROUTES,task))throw Error('Tipo de tarea no reconocido');
    const prepared=buildRaptorMessages({question,context});
-   const consultation=Object.freeze({...prepared,task,requiresApproval:true});
+   const consultation=freezeConsultation({...prepared,task,requiresApproval:true});
    preparedConsultations.set(consultation,{task,messages:prepared.messages});
    return consultation;
   },
