@@ -212,6 +212,166 @@ export async function backupStatus(pid){
  return backupStatusFrom(pid,b,checked)
 }
 export const needsBackup=s=>s.head>0&&(!s.verN||s.head-s.verN>=5||(s.head>s.verN&&Date.now()-s.verTs>7*864e5));
+
+// Copia completa de un proyecto. Reutiliza snapshots y blobs existentes; no crea otra base ni duplica blobs compartidos.
+export const PROJECT_BACKUP_LIMIT=40*1024*1024;
+const PROJECT_BACKUP_FORMAT='raptor-project-backup',PROJECT_BACKUP_VERSION=1;
+const jsonCopy=(value,label)=>{
+ let text;try{text=JSON.stringify(value)}catch{throw Error(label+' contiene datos que no se pueden exportar de forma segura')}
+ if(typeof text!=='string')throw Error(label+' no se puede serializar');
+ try{return JSON.parse(text)}catch{throw Error(label+' no se puede leer como JSON')}
+};
+const validProjectRecord=p=>!!(p&&typeof p==='object'&&typeof p.id==='string'&&p.id&&typeof p.name==='string'&&p.name.trim()&&p.name.length<=60&&Number.isFinite(p.created)&&Number.isSafeInteger(p.seq)&&p.seq>=0);
+const projectBackupSnapshotSet=async(pid)=>{
+ const raw=await db.tx(['projects','snaps','blobs','marks','lessons','proposals'],async o=>{
+  const project=await o.projects.get(pid),allSnaps=await o.snaps.all();
+  const snapshots=allSnaps.filter(s=>s?.pid===pid||(typeof s?.id==='string'&&s.id.startsWith(pid+':')));
+  const marks=(await o.marks.all()).filter(x=>snapshots.some(s=>s?.id===x?.id));
+  const lessons=(await o.lessons.all()).filter(x=>x?.scope==='project'&&x.projectId===pid);
+  const proposals=(await o.proposals.all()).filter(x=>x?.projectId===pid);
+  const hashes=new Set();
+  for(const s of snapshots)if(s?.tree&&typeof s.tree==='object'&&!Array.isArray(s.tree))for(const h of Object.values(s.tree))if(typeof h==='string')hashes.add(h);
+  const blobs=nul();for(const h of hashes)blobs[h]=await o.blobs.get(h);
+  return{project,snapshots,marks,lessons,proposals,blobs};
+ },'readonly');
+ if(!validProjectRecord(raw.project)||raw.project.id!==pid)throw Error('El proyecto no existe o sus metadatos no son coherentes. No se generó la copia.');
+ const snapshots=raw.snapshots.sort((a,b)=>(a?.n||0)-(b?.n||0));
+ if(snapshots.length!==raw.project.seq)throw Error('El contador y el historial de versiones no coinciden. No se generó una copia incompleta.');
+ if(snapshots.length>LIM.man/80)throw Error('El historial contiene demasiadas versiones para el límite seguro del manifiesto.');
+ const blobData=nul(),used=new Set();let total=0;
+ for(let i=0;i<snapshots.length;i++){
+  const s=snapshots[i],check=await inspectSnapshot(s,pid,false);
+  if(!check.ok||s.n!==i+1||s.parent!==i||!isHash(s.th)||s.th!==check.th||!['dev','restore'].includes(s.kind))
+   throw Error('La versión #'+(i+1)+' no superó la validación. No se exportó un historial incompleto.');
+  for(const hash of Object.values(s.tree))used.add(hash);
+ }
+ if(used.size>LIM.files)throw Error('El proyecto contiene demasiados archivos únicos para una copia completa.');
+ for(const hash of used){
+  const value=raw.blobs[hash];if(!value)throw Error('Falta un archivo compartido del proyecto ('+hash.slice(0,12)+'). No se generó la copia.');
+  const bytes=new Uint8Array(value);
+  if(bytes.length>LIM.one||(total+=bytes.length)>PROJECT_BACKUP_LIMIT)throw Error('La copia completa supera el límite inicial de '+Math.round(PROJECT_BACKUP_LIMIT/1048576)+' MiB. No se modificó el proyecto.');
+  if(await sha(bytes)!==hash)throw Error('Un archivo del proyecto no coincide con su huella SHA-256. No se generó la copia.');
+  blobData[hash]=bytes;
+ }
+ const snapshotIds=new Set(snapshots.map(s=>s.id)),markIds=new Set();
+ for(const mark of raw.marks){
+  if(!mark||!snapshotIds.has(mark.id)||mark.kind!=='stable'||!Number.isFinite(mark.ts)||markIds.has(mark.id))
+   throw Error('Hay una marca de versión estable incoherente. No se generó la copia.');
+  markIds.add(mark.id);
+ }
+ const lessonIds=new Set();
+ for(const lesson of raw.lessons){
+  if(!lesson||typeof lesson.id!=='string'||!lesson.id||lesson.scope!=='project'||lesson.projectId!==pid||lessonIds.has(lesson.id))
+   throw Error('La memoria exclusiva del proyecto contiene un registro incoherente. No se generó la copia.');
+  lessonIds.add(lesson.id);
+ }
+ const proposalIds=new Set();
+ for(const proposal of raw.proposals){
+  if(!proposal||typeof proposal.id!=='string'||!proposal.id||proposal.projectId!==pid||proposalIds.has(proposal.id))
+   throw Error('Las propuestas del proyecto contienen un registro incoherente. No se generó la copia.');
+  proposalIds.add(proposal.id);
+ }
+ return{
+  project:jsonCopy(raw.project,'Ficha del proyecto'),
+  snapshots:jsonCopy(snapshots,'Historial'),
+  marks:jsonCopy(raw.marks,'Marcas de estabilidad'),
+  lessons:jsonCopy(raw.lessons,'Memoria del proyecto'),
+  proposals:jsonCopy(raw.proposals,'Propuestas del proyecto'),
+  blobs:blobData,totalBytes:total
+ };
+};
+export async function makeProjectBackup(pid){
+ if(typeof pid!=='string'||!pid)throw Error('Identificador de proyecto no válido.');
+ const data=await projectBackupSnapshotSet(pid),descriptors=Object.keys(data.blobs).sort().map(hash=>({hash,size:data.blobs[hash].length}));
+ const manifest={
+  app:'raptor-engine',format:PROJECT_BACKUP_FORMAT,version:PROJECT_BACKUP_VERSION,createdAt:Date.now(),
+  project:data.project,snapshots:data.snapshots,marks:data.marks,lessons:data.lessons,proposals:data.proposals,
+  blobs:descriptors,stats:{versions:data.snapshots.length,stableVersions:data.marks.length,projectLessons:data.lessons.length,proposals:data.proposals.length,uniqueBlobs:descriptors.length,totalBytes:data.totalBytes}
+ };
+ const unsigned=enc.encode(JSON.stringify(manifest));
+ if(unsigned.length>LIM.man)throw Error('Los metadatos del proyecto superan el límite seguro de '+Math.round(LIM.man/1024)+' KiB.');
+ manifest.manifestHash=await sha(unsigned);
+ const entries=nul();entries['PROJECT.json']=enc.encode(JSON.stringify(manifest));
+ for(const hash of Object.keys(data.blobs))entries['blobs/'+hash]=data.blobs[hash];
+ const blob=zip(entries),maxArchive=PROJECT_BACKUP_LIMIT+LIM.man+1024*1024;
+ if(blob.size>maxArchive)throw Error('El ZIP supera el límite de memoria previsto. No se descargó ni se modificó el proyecto.');
+ const bytes=new Uint8Array(await blob.arrayBuffer());
+ const verified=await verifyProjectBackup(bytes);
+ if(verified.manifest.manifestHash!==manifest.manifestHash)throw Error('La verificación final no coincide con el manifiesto preparado.');
+ return{blob,manifest,sha256:await sha(bytes),size:blob.size,stats:manifest.stats};
+}
+export async function verifyProjectBackup(input){
+ const bytes=input instanceof Uint8Array?input:new Uint8Array(input);
+ if(bytes.length>PROJECT_BACKUP_LIMIT+LIM.man+1024*1024)throw Error('La copia supera el límite de tamaño admitido.');
+ const entries=unzip(bytes),manifestBytes=entries['PROJECT.json'];
+ if(!manifestBytes)throw Error('No es una copia completa de Raptor: falta PROJECT.json.');
+ if(manifestBytes.length>LIM.man)throw Error('El manifiesto de la copia completa es demasiado grande.');
+ let manifest;try{manifest=JSON.parse(dec.decode(manifestBytes))}catch{throw Error('El manifiesto de la copia completa no se puede leer.')}
+ if(!manifest||manifest.app!=='raptor-engine'||manifest.format!==PROJECT_BACKUP_FORMAT||manifest.version!==PROJECT_BACKUP_VERSION)
+  throw Error('Formato de copia completa no compatible.');
+ const {manifestHash,...unsigned}=manifest;
+ if(!isHash(manifestHash)||await sha(enc.encode(JSON.stringify(unsigned)))!==manifestHash)
+  throw Error('La huella del manifiesto no coincide. La copia fue alterada o está dañada.');
+ const project=manifest.project;
+ if(!validProjectRecord(project))throw Error('La ficha del proyecto no es válida.');
+ if(!Array.isArray(manifest.snapshots)||manifest.snapshots.length!==project.seq||!Array.isArray(manifest.marks)||!Array.isArray(manifest.lessons)||!Array.isArray(manifest.proposals)||!Array.isArray(manifest.blobs))
+  throw Error('La copia no contiene todos los registros esperados.');
+ if(manifest.blobs.length>LIM.files)throw Error('La copia contiene demasiados archivos únicos.');
+ const descriptors=new Map();let total=0;
+ for(const item of manifest.blobs){
+  if(!item||!isHash(item.hash)||!Number.isSafeInteger(item.size)||item.size<0||item.size>LIM.one||descriptors.has(item.hash))
+   throw Error('El inventario de archivos de la copia no es válido.');
+  descriptors.set(item.hash,item.size);total+=item.size;
+  if(total>PROJECT_BACKUP_LIMIT)throw Error('El contenido supera el límite inicial de la copia completa.');
+ }
+ const snapshots=[...manifest.snapshots].sort((a,b)=>(a?.n||0)-(b?.n||0)),snapshotIds=new Set(),used=new Set();
+ for(let i=0;i<snapshots.length;i++){
+  const s=snapshots[i],check=await inspectSnapshot(s,project.id,false);
+  if(!check.ok||s.n!==i+1||s.parent!==i||!isHash(s.th)||s.th!==check.th||!['dev','restore'].includes(s.kind)||snapshotIds.has(s.id))
+   throw Error('El historial de la copia contiene una versión inválida o repetida.');
+  snapshotIds.add(s.id);for(const hash of Object.values(s.tree))used.add(hash);
+ }
+ if(used.size!==descriptors.size)throw Error('El inventario de archivos no coincide con las versiones del historial.');
+ const blobs=nul();
+ for(const [hash,size] of descriptors){
+  const path='blobs/'+hash,value=entries[path];
+  if(!value||value.length!==size)throw Error('Falta un archivo o su tamaño no coincide: '+hash.slice(0,12));
+  if(await sha(value)!==hash)throw Error('SHA-256 incorrecto en un archivo de la copia: '+hash.slice(0,12));
+  blobs[hash]=value;
+ }
+ for(const path of Object.keys(entries))if(path!=='PROJECT.json'&&!/^blobs\/[0-9a-f]{64}$/.test(path))
+  throw Error('La copia contiene una entrada inesperada: '+path);
+ if(Object.keys(entries).length!==descriptors.size+1)throw Error('La copia contiene archivos no declarados.');
+ for(const hash of used)if(!descriptors.has(hash))throw Error('Una versión referencia un archivo que no está incluido en la copia.');
+ const marks=new Set();
+ for(const mark of manifest.marks){
+  if(!mark||!snapshotIds.has(mark.id)||mark.kind!=='stable'||!Number.isFinite(mark.ts)||marks.has(mark.id))
+   throw Error('La copia contiene una marca de estabilidad inválida.');
+  marks.add(mark.id);
+ }
+ const lessonIds=new Set();
+ for(const lesson of manifest.lessons){
+  if(!lesson||typeof lesson.id!=='string'||!lesson.id||lesson.scope!=='project'||lesson.projectId!==project.id||lessonIds.has(lesson.id))
+   throw Error('La copia contiene memoria ajena o registros de aprendizaje inválidos.');
+  lessonIds.add(lesson.id);
+ }
+ const proposalIds=new Set();
+ for(const proposal of manifest.proposals){
+  if(!proposal||typeof proposal.id!=='string'||!proposal.id||proposal.projectId!==project.id||proposalIds.has(proposal.id))
+   throw Error('La copia contiene propuestas ajenas o registros inválidos.');
+  proposalIds.add(proposal.id);
+ }
+ const stats=manifest.stats;
+ if(!stats||stats.versions!==snapshots.length||stats.stableVersions!==marks.size||stats.projectLessons!==lessonIds.size||stats.proposals!==proposalIds.size||stats.uniqueBlobs!==descriptors.size||stats.totalBytes!==total)
+  throw Error('El resumen de la copia no coincide con su contenido.');
+ return{manifest,blobs,stats:{...stats},archiveBytes:bytes.length};
+}
+export async function confirmProjectBackup(pid,input){
+ const result=await verifyProjectBackup(input);
+ if(result.manifest.project.id!==pid)throw Error('Esta copia pertenece a otro proyecto. No se registró como copia de este proyecto.');
+ return result;
+}
+
 // Combina archivos nuevos con los de la última versión sin sobrescrituras silenciosas: rechaza repetidos y colisiones de mayúsculas/minúsculas;
 // informa de qué se añade, qué se reemplaza y qué no cambia. inc = [[nombre, Uint8Array], …]
 export async function mergeFiles(base,inc){const files=nul(),idx=new Map(),seen=new Map(),added=[],replaced=[],unchanged=[];
