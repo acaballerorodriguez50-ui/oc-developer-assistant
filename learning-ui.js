@@ -13,13 +13,13 @@ const sourceContextForIssue=(issue,files)=>{
  const bytes=files?.[issue.path];
  if(!(bytes instanceof Uint8Array)||bytes.length>1024*1024||bytes.subarray(0,Math.min(bytes.length,4096)).some(x=>x===0))return '';
  try{
-  const source=new TextDecoder('utf-8',{fatal:true}).decode(bytes),lines=source.split(/\\r?\\n/);
+  const source=new TextDecoder('utf-8',{fatal:true}).decode(bytes),lines=source.split(/\r?\n/);
   if(issue.line>lines.length)return '';
   const start=Math.max(1,issue.line-3),end=Math.min(lines.length,issue.line+3);
   return lines.slice(start-1,end).map((value,index)=>{
    const number=start+index,prefix=number===issue.line?'> ':'  ';
    return prefix+String(number).padStart(5,' ')+' | '+value;
-  }).join('\\n').slice(0,1800);
+  }).join('\n').slice(0,1800);
  }catch{return ''}
 };
 const authorName={raptor:'Raptor (registro anterior)', 'raptor-generated':'Generada por Raptor',user:'Usuario', 'user-reported':'Usuario (declaración manual)',imported:'Importada',unknown:'Desconocida'};

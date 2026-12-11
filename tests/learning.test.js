@@ -269,9 +269,9 @@ test('el razonamiento rechaza entradas sin proyecto o versión de origen',async(
 
 test('el razonamiento incorpora un fragmento real acotado y redacta secretos antes de exponerlo',async()=>{
  const secret='ghp_abcdefghijklmnopqrstuvwxyz1234567890';
- const source='const a = 1;\\nconst b = 2;\\nconst c = 3;\\nconst result = eval(input);\\nconst d = 5;\\nconst e = 6;\\nconst f = 7;';
- const fragment='  1 | '+source.split('\\n')[0]+'\\n  2 | '+source.split('\\n')[1]+'\\n  3 | '+source.split('\\n')[2]+'\\n> 4 | '+source.split('\\n')[3]+'\\n  5 | '+source.split('\\n')[4]+'\\n  6 | '+source.split('\\n')[5]+'\\n  7 | '+source.split('\\n')[6];
- const result=await reasonAboutIssue('reasoning-context','reasoning-context:1',{code:'Eval',path:'src/app.js',line:4,detail:'Se encontró eval()',sourceContext:fragment+'\\nconst token = "'+secret+'";'});
+ const source='const a = 1;\nconst b = 2;\nconst c = 3;\nconst result = eval(input);\nconst d = 5;\nconst e = 6;\nconst f = 7;';
+ const fragment='  1 | '+source.split('\n')[0]+'\n  2 | '+source.split('\n')[1]+'\n  3 | '+source.split('\n')[2]+'\n> 4 | '+source.split('\n')[3]+'\n  5 | '+source.split('\n')[4]+'\n  6 | '+source.split('\n')[5]+'\n  7 | '+source.split('\n')[6];
+ const result=await reasonAboutIssue('reasoning-context','reasoning-context:1',{code:'Eval',path:'src/app.js',line:4,detail:'Se encontró eval()',sourceContext:fragment+'\nconst token = "'+secret+'";'});
  assert.match(result.evidence,/const result = eval/);
  assert.match(result.evidence,/CONTEXTO|Contexto de código leído/i);
  assert.ok(!result.evidence.includes(secret));
