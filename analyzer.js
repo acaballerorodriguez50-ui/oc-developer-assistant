@@ -88,10 +88,10 @@ function pendingMarkerLines(text,ext){
  return found;
 }
 function inspectText(path,text,ext){
- const issues=[],notes=[],lines=text.split(/\r?\n/);
+ const issues=[],notes=[],lines=text.split(/\r?\n/),pendingLines=pendingMarkerLines(text,ext);
  const add=(level,code,detail,line)=>issues.push({level,code,detail,line:line||null});
  lines.forEach((line,i)=>{
-  if(hasPendingMarker(line,ext))add("note","Pendiente","Hay una anotación pendiente en el código",i+1);
+  if(pendingLines.has(i+1))add("note","Pendiente","Hay una anotación pendiente en el código",i+1);
   if(ext==="js"||ext==="mjs"||ext==="cjs"||ext==="jsx"||ext==="ts"||ext==="tsx"){
    if(/\bdebugger\b\s*;?/.test(line))add("review","Depuración","Se encontró una instrucción debugger",i+1);
    if(/\beval\s*\(/.test(line))add("review","Eval","eval() ejecuta texto como código; conviene revisar si es imprescindible",i+1);
