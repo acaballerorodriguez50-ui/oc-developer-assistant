@@ -317,3 +317,46 @@ test('si el almacenamiento contiene un blob dañado no crea una copia ni modific
   assert.equal(savedProject.seq, 2);
   assert.equal((await snaps(project.id)).length, 2);
 });
+
+test('una interrupción durante la restauración revierte todas las escrituras y permite reintentar', async () => {
+  const lesson = await saveLesson({
+    scope: 'project', projectId: project.id, title: 'Lección atómica',
+    problem: 'Problema', observations: 'Contexto', tests: 'Prueba'
+  });
+  const proposal = await createProposal({
+    projectId: project.id, sourceVersionId: second.id, title: 'Propuesta atómica',
+    problem: 'Problema', evidence: 'Evidencia', recommendation: 'Recomendación'
+  });
+  const { blob } = await makeProjectBackup(project.id);
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  const archiveHash = await crypto.subtle.digest('SHA-256', bytes);
+  const digest = [...new Uint8Array(archiveHash)].map(x => x.toString(16).padStart(2, '0')).join('');
+  const restoreKey = 'project-restore:' + project.id + ':' + digest;
+  const backupKey = 'project-backup:' + project.id + ':' + digest;
+
+  await deleteProject(project.id);
+
+  // La segunda escritura de blob falla: la primera ya se había solicitado
+  // dentro de la misma transacción y debe quedar revertida también.
+  db.inject(2);
+  await assert.rejects(restoreProjectBackup(bytes), /Fallo de almacenamiento simulado/i);
+
+  assert.equal(await db.get('projects', project.id), undefined);
+  assert.deepEqual(await db.all('snaps'), []);
+  assert.deepEqual(await db.all('blobs'), []);
+  assert.deepEqual(await db.all('marks'), []);
+  assert.deepEqual(await db.all('lessons'), []);
+  assert.deepEqual(await db.all('proposals'), []);
+  assert.equal(await db.get('meta', restoreKey), undefined);
+  assert.equal(await db.get('meta', backupKey), undefined);
+
+  // El fallo simulado no deja la base bloqueada ni registros parciales.
+  const retried = await restoreProjectBackup(bytes);
+  assert.equal(retried.created, true);
+  assert.equal(retried.project.id, project.id);
+  assert.equal((await snaps(project.id)).length, 2);
+  assert.equal((await read(second.id))['docs/nota.md'].length, enc.encode('segunda versión').length);
+  assert.equal((await db.get('lessons', lesson.id)).projectId, project.id);
+  assert.equal((await db.get('proposals', proposal.id)).projectId, project.id);
+  assert.equal((await db.get('meta', restoreKey)).state, 'restored');
+});
