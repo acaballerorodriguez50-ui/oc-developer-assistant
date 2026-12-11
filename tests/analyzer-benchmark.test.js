@@ -89,7 +89,7 @@ test('benchmark PER v2: precisión, cobertura y comparación con la regla anteri
   const fp = negativePaths.filter(path => actual.has(path)).length;
   const tn = negativePaths.length - fp;
   const legacy = new Set(Object.entries(pendingCorpus)
-    .filter(([,bytes]) => new RegExp('\b(TODO|FIXME|HACK|XXX)\b','i').test(new TextDecoder().decode(bytes)))
+    .filter(([,bytes]) => new RegExp('\\\\b(TODO|FIXME|HACK|XXX)\\\\b','i').test(new TextDecoder().decode(bytes)))
     .map(([path]) => path));
   const legacyFp = negativePaths.filter(path => legacy.has(path)).length;
 
