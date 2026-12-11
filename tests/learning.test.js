@@ -307,3 +307,14 @@ test('solo prepara la eliminación de una instrucción debugger aislada y única
  assert.equal(buildSafeDebuggerPatch('debugger;\r\nconst a = 1;',1).find,'debugger;\r\n');
  assert.equal(buildSafeDebuggerPatch('debugger;',2),null);
 });
+
+test('un cambio preparado pasa a guardado y exige evidencia para validarse',async()=>{
+ const p=await createProposal({projectId:'applied-flow',title:'Cambio seguro',problem:'Retirar debugger',evidence:'Instrucción aislada',recommendation:'Eliminar línea'});
+ await updateProposalStatus(p.id,'approved-for-preparation','Autorizada');
+ await updateProposalStatus(p.id,'prepared','Diff listo');
+ const applied=await updateProposalStatus(p.id,'applied','El usuario aceptó el cambio y la integridad del snapshot fue comprobada; no hubo pruebas funcionales.');
+ assert.equal(applied.status,'applied');
+ await assert.rejects(updateProposalStatus(p.id,'validated',''),/obligatorio/);
+ const validated=await updateProposalStatus(p.id,'validated','Prueba manual de arranque y navegación superada en entorno registrado.');
+ assert.equal(validated.status,'validated');
+});

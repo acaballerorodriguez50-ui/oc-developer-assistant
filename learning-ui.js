@@ -51,7 +51,7 @@ const sourceContextForIssue=(issue,files)=>{
 const authorName={raptor:'Raptor (registro anterior)', 'raptor-generated':'Generada por Raptor',user:'Usuario', 'user-reported':'Usuario (declaración manual)',imported:'Importada',unknown:'Desconocida'};
 const sourceName={manual:'Registro manual','manual-test':'Prueba manual', 'patch-accept':'Cambio aceptado en Raptor',seed:'Lección inicial',import:'Importación',legacy:'Registro anterior',unknown:'Sin clasificar'};
 const verifierName={user:'Verificada por el usuario (Raptor no ejecutó las pruebas).','external-tool':'Verificada con evidencia de una herramienta externa (no ejecutada por Raptor).',raptor:'Verificada por Raptor',unknown:'Verificación histórica: no consta quién la realizó.'};
-const stateName={experimental:'Experimental',verified:'Verificada',failed:'Fallida',superseded:'Sustituida',proposed:'Propuesta','approved-for-preparation':'Autorizada para preparar',rejected:'Rechazada',prepared:'Cambio preparado',validated:'Validada'};
+const stateName={experimental:'Experimental',verified:'Verificada',failed:'Fallida',superseded:'Sustituida',proposed:'Propuesta','approved-for-preparation':'Autorizada para preparar',rejected:'Rechazada',prepared:'Cambio preparado',applied:'Cambio guardado',validated:'Validada'};
 
 export async function initLearningPanel({projectId,versionId,onPreparePatch}={}){
  const root=document.getElementById('learningPanel');if(!root)return;
@@ -151,6 +151,10 @@ export async function initLearningPanel({projectId,versionId,onPreparePatch}={})
     }else if(proposal.status==='prepared'){
      note(card,'El cambio está preparado, pero aún requiere revisión y aceptación explícita en el panel de cambios.','learning-success');
      card.append(button('Reintentar preparación',async()=>{await updateProposalStatus(proposal.id,'approved-for-preparation','El usuario solicitó volver a preparar el cambio.');await generateProposals()}));
+    }else if(proposal.status==='applied'){
+     note(card,'El cambio ya se guardó en una nueva versión y se comprobó su integridad. Aún faltan pruebas funcionales para considerarlo validado.','learning-success');
+     card.append(button('Registrar pruebas superadas',async()=>{const evidence=prompt('Describe las pruebas funcionales que realizaste y su resultado:');if(!evidence?.trim())return note(card,'Para validar, hace falta registrar evidencia de pruebas.','warn');await updateProposalStatus(proposal.id,'validated',evidence);await generateProposals()}));
+     card.append(button('Registrar fallo',async()=>{const evidence=prompt('Describe el fallo observado y cómo se reprodujo:');if(!evidence?.trim())return note(card,'Para registrar un fallo, hace falta describir la evidencia.','warn');await updateProposalStatus(proposal.id,'failed',evidence);await generateProposals()}));
     }else card.append(el('small','', 'Estado: '+(stateName[proposal.status]||proposal.status)+'.'));
     proposals.append(card)
    }

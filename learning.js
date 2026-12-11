@@ -4,7 +4,7 @@ import {redactSecrets} from './security.js';
 
 const TYPES=new Set(['project','reusable']);
 const LESSON_STATES=new Set(['experimental','verified','failed','superseded']);
-const PROPOSAL_STATES=new Set(['proposed','approved-for-preparation','rejected','prepared','validated','failed']);
+const PROPOSAL_STATES=new Set(['proposed','approved-for-preparation','rejected','prepared','applied','validated','failed']);
 const CONFIDENCE=new Set(['low','moderate','high']);
 // 'raptor' es el valor legacy anterior a v0.3.0: equivale a 'raptor-generated' y se conserva para lectura; las nuevas escrituras usan 'raptor-generated'.
 const AUTHORS=new Set(['raptor','raptor-generated','user','user-reported','imported','unknown']);
@@ -95,19 +95,21 @@ export async function listProposals(projectId){
  return all.filter(x=>x.projectId===projectId).sort((a,b)=>b.updatedAt-a.updatedAt);
 }
 // Contrato de transiciones: proposed → approved-for-preparation/rejected;
-// approved-for-preparation → prepared/rejected; prepared → approved-for-preparation (reintento), validated/failed;
+// approved-for-preparation → prepared/rejected; prepared → approved-for-preparation (reintento), applied/failed; applied → validated/failed;
 // validated, rejected y failed son estados terminales.
 const NEXT={
  proposed:new Set(['approved-for-preparation','rejected']),
  'approved-for-preparation':new Set(['prepared','rejected']),
- prepared:new Set(['approved-for-preparation','validated','failed']),
+ prepared:new Set(['approved-for-preparation','applied','failed']),
+ applied:new Set(['validated','failed']),
  validated:new Set(),rejected:new Set(),failed:new Set()
 };
 export async function updateProposalStatus(proposalId,status,note=''){
  if(!PROPOSAL_STATES.has(status))throw Error('Estado de propuesta no válido');
  return db.tx(['proposals'],async o=>{const old=await o.proposals.get(proposalId);if(!old)throw Error('Propuesta no encontrada');
   if(!NEXT[old.status]?.has(status))throw Error('Transición no permitida: '+old.status+' → '+status);
-  const at=stamp(),history=[...(Array.isArray(old.history)?old.history:[]),{from:old.status,to:status,at,note:text(note,1000,'Nota')}];
+  const detail=text(note,1000,'Nota',old.status==='applied'&&(status==='validated'||status==='failed'));
+  const at=stamp(),history=[...(Array.isArray(old.history)?old.history:[]),{from:old.status,to:status,at,note:detail}];
   const next={...old,status,approvalNote:text(note,1000,'Nota'),history,updatedAt:at,revision:(old.revision||1)+1};
   await o.proposals.put(next);return next});
 }
