@@ -31,7 +31,8 @@ test('repara automáticamente un contador entero atrasado usando el historial ex
  assert.equal(after.seq,2);
  assert.equal(history.length,2);
  assert.equal(repairs.length,1);
- assert.equal(repairs[0].st,'applied');
+ assert.equal(repairs[0].st,'committed');
+ assert.equal(repairs[0].committedVersionId,saved.id);
 });
 
 test('revierte el contador si falla el guardado posterior a la reparación',async()=>{
@@ -79,13 +80,13 @@ test('conserva el aviso de reparación hasta que la interfaz lo registra',async(
  await db.tx(['projects'],o=>o.projects.put({...current,seq:0}));
 
  const saved=await V.commit(project.id,files('next'),'next','dev',first.id);
- let pending=await V.pendingSequenceRepairs();
+ let pending=(await V.pendingSequenceRepairs()).filter(row=>row.projectId===project.id);
  assert.equal(pending.length,1);
  assert.equal(pending[0].st,'committed');
  assert.equal(pending[0].committedVersionId,saved.id);
  assert.equal(await V.markSequenceRepairReported(pending[0].k),true);
  assert.equal(await V.markSequenceRepairReported(pending[0].k),false);
- pending=await V.pendingSequenceRepairs();
+ pending=(await V.pendingSequenceRepairs()).filter(row=>row.projectId===project.id);
  assert.equal(pending.length,0);
 });
 
