@@ -107,7 +107,7 @@ test('INFO anuncia la caché actual, incluye security.js y SKIP_WAITING solicita
   let info;
   h.listeners.get('message')({data:{type:'INFO'},ports:[{postMessage(value){info=value}}]});
   assert.equal(info.cache,currentCache);
-  assert.equal(info.ver,'0.3.1');
+  assert.equal(info.ver,'0.3.2');
   assert.ok(info.files.includes('index.html'));
   assert.ok(info.files.includes('selftest.js'));
   assert.ok(info.files.includes('security.js'));
