@@ -1,6 +1,12 @@
+// La bienvenida visual se conserva íntegra, pero queda desactivada temporalmente.
+// Para recuperarla, cambia ENABLE_WELCOME_ANIMATION a true.
+const ENABLE_WELCOME_ANIMATION = false;
 const panel=document.getElementById('predatorWelcome');
 const skip=document.getElementById('welcomeSkip');
-if(panel&&skip){
+if(panel&&skip&&!ENABLE_WELCOME_ANIMATION){
+ panel.hidden=true;
+ document.body.classList.remove('welcome-active');
+}else if(panel&&skip){
  let closed=false;
  let timer=0;
  const close=()=>{
