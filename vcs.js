@@ -363,6 +363,32 @@ export async function updateExternalProject(projectId,files,source,operationGuar
 // Resumen de cada proyecto para «Mis proyectos». Solo lectura: no cambia el esquema ni escribe nada.
 // versions = nº de versiones; last = fecha de la última versión (null si no hay ninguna: no se inventa);
 // files = archivos de la última versión. Tolera datos antiguos sin nombre, sin fecha o sin árbol.
+// Elimina un proyecto y sus datos propios en una sola transacción. Conserva los blobs que aún usan otros proyectos.
+export async function deleteProject(pid){
+ if(typeof pid!=='string'||!pid.trim())throw Error('Identificador de proyecto no válido');
+ const removed=await db.tx(['projects','snaps','blobs','marks','backups','lessons','proposals','meta'],async o=>{
+  const project=await o.projects.get(pid);
+  if(!project||project.id!==pid)throw Error('El proyecto no existe o su identificador no coincide. No se eliminó nada.');
+  const snapshots=await o.snaps.all(),owned=snapshots.filter(s=>s?.pid===pid||(typeof s?.id==='string'&&s.id.startsWith(pid+':')));
+  const ownedIds=new Set(owned.filter(s=>typeof s?.id==='string').map(s=>s.id));
+  const remaining=snapshots.filter(s=>!owned.includes(s)),stillUsed=new Set(),candidates=new Set();
+  for(const s of remaining)for(const hash of Object.values(s?.tree||{}))if(typeof hash==='string')stillUsed.add(hash);
+  for(const s of owned){
+   for(const hash of Object.values(s?.tree||{}))if(typeof hash==='string')candidates.add(hash);
+   if(typeof s?.id==='string')await o.snaps.del(s.id);
+  }
+  for(const mark of await o.marks.all())if(ownedIds.has(mark?.id))await o.marks.del(mark.id);
+  for(const backup of await o.backups.all())if(backup?.pid===pid||(typeof backup?.sid==='string'&&backup.sid.startsWith(pid+':'))||(typeof backup?.id==='string'&&(backup.id.startsWith(pid+':')||backup.id.includes('|')&&backup.id.split('|',1)[0].startsWith(pid+':'))))await o.backups.del(backup.id);
+  for(const lesson of await o.lessons.all())if(lesson?.scope==='project'&&lesson.projectId===pid)await o.lessons.del(lesson.id);
+  for(const proposal of await o.proposals.all())if(proposal?.projectId===pid)await o.proposals.del(proposal.id);
+  for(const record of await o.meta.all())if(record?.projectId===pid)await o.meta.del(record.k);
+  for(const hash of candidates)if(!stillUsed.has(hash))await o.blobs.del(hash);
+  await o.projects.del(pid);
+  return{name:typeof project.name==='string'?project.name:'Sin nombre',versions:owned.length};
+ });
+ await log('warn','proyecto eliminado: '+removed.name+' · '+removed.versions+' versiones');
+ return removed;
+}
 export async function summaries(){const ps=await projects(),all=await db.all('snaps'),backups=await db.all('backups'),by=new Map(),projectIds=new Set(ps.filter(p=>typeof p?.id==='string'&&p.id).map(p=>p.id));
  for(const s of all){const owners=new Set();
   if(typeof s?.pid==='string'&&projectIds.has(s.pid))owners.add(s.pid);
