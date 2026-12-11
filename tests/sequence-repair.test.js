@@ -56,6 +56,22 @@ test('revierte el contador si falla el guardado posterior a la reparación',asyn
  assert.equal(repairs[0].st,'reverted');
 });
 
+test('propaga el resultado de la reparación cuando se restaura una versión',async()=>{
+ const project=await V.newProject('Sequence repair restore');
+ const first=await V.commit(project.id,files('base'),'base');
+ const current=await db.get('projects',project.id);
+ await db.tx(['projects'],o=>o.projects.put({...current,seq:0}));
+
+ const restored=await V.restore(project.id,first.id);
+ const after=await db.get('projects',project.id);
+
+ assert.equal(restored.sequenceRepair?.previousSeq,0);
+ assert.equal(restored.sequenceRepair?.repairedSeq,1);
+ assert.equal(restored.sequenceRepair?.headId,first.id);
+ assert.equal(after.seq,3);
+ assert.equal((await V.snaps(project.id)).length,3);
+});
+
 test('no repara automáticamente un contador de tipo inválido',async()=>{
  const project=await V.newProject('Sequence repair invalid');
  const first=await V.commit(project.id,files('base'),'base');
