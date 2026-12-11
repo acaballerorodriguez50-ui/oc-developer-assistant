@@ -298,7 +298,18 @@ export async function makeProjectBackup(pid){
  const bytes=new Uint8Array(await blob.arrayBuffer());
  const verified=await verifyProjectBackup(bytes);
  if(verified.manifest.manifestHash!==manifest.manifestHash)throw Error('La verificación final no coincide con el manifiesto preparado.');
- return{blob,manifest,sha256:await sha(bytes),size:blob.size,stats:manifest.stats};
+ const archiveHash=await sha(bytes),recordId='project-backup:'+pid+':'+archiveHash;
+ await db.tx(['meta'],o=>o.meta.put({k:recordId,op:'project-backup',projectId:pid,archiveHash,state:'generated',tsGen:Date.now(),projectSeq:data.project.seq,size:blob.size,stats:manifest.stats}));
+ return{blob,manifest,sha256:archiveHash,size:blob.size,stats:manifest.stats,recordId};
+}
+export async function markProjectBackupDownloaded(recordId){
+ return db.tx(['meta'],async o=>{const row=await o.meta.get(recordId);if(row?.op==='project-backup'&&row.state==='generated'){row.state='downloaded';row.tsDl=Date.now();await o.meta.put(row);return row}return row||null});
+}
+export async function projectBackupStatus(pid){
+ const rows=(await db.all('meta')).filter(x=>x?.op==='project-backup'&&x.projectId===pid&&isHash(x.archiveHash)&&['generated','downloaded','verified'].includes(x.state));
+ rows.sort((a,b)=>(b.tsVer||b.tsDl||b.tsGen||0)-(a.tsVer||a.tsDl||a.tsGen||0));
+ const verified=rows.filter(x=>x.state==='verified').sort((a,b)=>(b.tsVer||0)-(a.tsVer||0));
+ return{latest:rows[0]||null,verified:verified[0]||null};
 }
 export async function verifyProjectBackup(input){
  const bytes=input instanceof Uint8Array?input:new Uint8Array(input);
@@ -369,7 +380,11 @@ export async function verifyProjectBackup(input){
 export async function confirmProjectBackup(pid,input){
  const result=await verifyProjectBackup(input);
  if(result.manifest.project.id!==pid)throw Error('Esta copia pertenece a otro proyecto. No se registró como copia de este proyecto.');
- return result;
+ const project=await db.get('projects',pid);if(!project||project.id!==pid)throw Error('El proyecto abierto ya no existe. No se registró la comprobación.');
+ const archiveHash=await sha(input instanceof Uint8Array?input:new Uint8Array(input)),recordId='project-backup:'+pid+':'+archiveHash;
+ const record={k:recordId,op:'project-backup',projectId:pid,archiveHash,state:'verified',tsVer:Date.now(),projectSeq:result.manifest.project.seq,size:result.archiveBytes,stats:result.stats};
+ await db.tx(['meta'],o=>o.meta.put(record));
+ return{...result,record};
 }
 
 // Combina archivos nuevos con los de la última versión sin sobrescrituras silenciosas: rechaza repetidos y colisiones de mayúsculas/minúsculas;
