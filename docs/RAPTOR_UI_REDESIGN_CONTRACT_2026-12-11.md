@@ -13,8 +13,8 @@ Este documento conserva las decisiones expresadas y confirmadas por el usuario. 
 - No añadir funciones por añadirlas; cada función debe resolver una necesidad real.
 - Conservar los sistemas existentes que funcionan. No reconstruirlos sin una razón demostrada.
 - Priorizar Android, legibilidad, controles táctiles, simplicidad, estabilidad, seguridad y funcionamiento sin conexión.
-- La IA puede analizar y preparar propuestas; el núcleo controla integridad, persistencia y permisos.
-- No ejecutar cambios destructivos ni aplicar reparaciones sin autorización explícita.
+- La IA puede analizar y preparar propuestas; el núcleo controla integridad, persistencia y permisos. RE puede ejecutar automáticamente actuaciones seguras y reparaciones expresamente permitidas, reversibles y verificables, notificando cada intervención.
+- Aplicar autonomía por niveles: actuaciones seguras automáticas; cambios locales, limitados, reversibles y verificables sin autorización puntual cuando estén expresamente permitidos; y autorización explícita para acciones críticas o irreversibles.
 - No declarar una operación exitosa hasta verificar que realmente terminó.
 - Toda automatización debe tener límites, registro de resultado y pruebas; si falla, debe informar sin ocultarlo.
 
@@ -217,3 +217,20 @@ Por tanto, el estado actual es **CI superada; validación manual en Android pend
 GitHub Actions, flujo **Raptor Engine checks**, ejecución **#1043**: sintaxis JavaScript superada y **217/217 pruebas superadas**. La comparación explícita con lecciones previas también quedó incluida en la ejecución #1046.
 
 Estado: implementación inicial en rama de trabajo; pendiente nueva ejecución CI tras el último ajuste, y prueba real en Chrome Android.
+
+
+## 10. Autonomía operativa aprobada (2026-12-11)
+
+El usuario confirmó que Raptor Engine debe actuar automáticamente cuando sea necesario dentro de límites seguros y notificar lo realizado; no debe pedir autorización para cada operación rutinaria. Esta decisión sustituye la restricción anterior que exigía autorización explícita para cualquier reparación.
+
+La política completa y los límites de cada nivel se documentan en [RAPTOR_AUTONOMY_POLICY_2026-12-11.md](./RAPTOR_AUTONOMY_POLICY_2026-12-11.md).
+
+Resumen vinculante:
+- Nivel 1: diagnósticos, investigación, comparación de lecciones, registro y otras acciones seguras de solo lectura, automáticas.
+- Nivel 2: reparaciones locales expresamente permitidas, limitadas, con punto de recuperación comprobado, pruebas posteriores y reversión automática si fallan. Notificar al usuario.
+- Nivel 3: autorización explícita para borrados/sobrescrituras, migraciones riesgosas, cambios de seguridad o permisos, acciones externas, publicaciones, despliegues, costes o efectos irreversibles.
+- El aprendizaje no puede elevar sus permisos, modificar sus propias reglas de seguridad ni borrar auditorías.
+- Una reparación aplicada no se convierte por ello en conocimiento verificado: hacen falta pruebas y evidencia independiente.
+- La PWA no garantiza ejecución en segundo plano cuando está cerrada; los resultados deben persistirse y mostrarse al volver a abrirla.
+
+**Estado real:** la rama ya contiene autodiagnóstico periódico y registro de observaciones experimentales, pero todavía no implementa un motor general de reparación autónoma. La primera implementación debe ser gradual y limitada a una reparación regenerable/reversible elegida tras auditar un problema real. No se autoriza modificar automáticamente el código de los proyectos del usuario.
