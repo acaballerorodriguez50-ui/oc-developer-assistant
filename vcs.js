@@ -426,7 +426,7 @@ export async function restoreProjectBackup(input,parsedEntries=null,{allowUpdate
    .sort((a,b)=>(a?.n||0)-(b?.n||0));
   const active=(await o.meta.all()).filter(x=>x?.st==='start'&&(x.pid===original.id||x.projectId===original.id));
   if(active.length)throw Error('El proyecto tiene una operación en curso. No se inició la recuperación; espera y vuelve a intentarlo.');
-  let project,created=false,renamed=false,addedVersions=0;
+  let project,created=false,renamed=false,addedVersions=0,addedBlobs=0;
   if(existing){
    if(!validProjectRecord(existing)||existing.id!==original.id||existing.created!==original.created)
     throw Error('Ya existe un proyecto con esta identidad, pero sus datos de origen no coinciden. No se modificó nada.');
@@ -451,7 +451,7 @@ export async function restoreProjectBackup(input,parsedEntries=null,{allowUpdate
    created=true;addedVersions=manifest.snapshots.length;
   }
   const marks=await o.marks.all(),lessons=await o.lessons.all(),proposals=await o.proposals.all();
-  const markAdds=[],lessonAdds=[],proposalAdds=[];
+  const markAdds=[],lessonAdds=[],proposalAdds=[],blobWrites=[];
   for(const row of manifest.marks){
    const old=marks.find(x=>x?.id===row.id);
    if(old&&!sameRecord(old,row))throw Error('Una marca de estabilidad existente no coincide con la copia. No se modificó nada.');
@@ -467,15 +467,6 @@ export async function restoreProjectBackup(input,parsedEntries=null,{allowUpdate
    if(old&&!sameRecord(old,row))throw Error('Una propuesta existente no coincide con la copia. No se modificó nada.');
    if(!old)proposalAdds.push(row);
   }
-  if(existing&&!allowUpdate&&(addedVersions||markAdds.length||lessonAdds.length||proposalAdds.length)){
-   const detail=[];
-   if(addedVersions)detail.push(addedVersions+' versión(es) nuevas');
-   if(markAdds.length)detail.push(markAdds.length+' marca(s) de estabilidad');
-   if(lessonAdds.length)detail.push(lessonAdds.length+' lección(es)');
-   if(proposalAdds.length)detail.push(proposalAdds.length+' propuesta(s)');
-   const error=Error('La copia pertenece a un proyecto existente y contiene datos que faltan ('+detail.join(', ')+'). No se modificó nada. Confirma si quieres incorporarlos sin sobrescribir el historial actual.');
-   error.code='RESTORE_CONFIRMATION_REQUIRED';throw error;
-  }
   for(const [hash,content] of Object.entries(verified.blobs)){
    const old=await o.blobs.get(hash);
    if(old){
@@ -483,8 +474,20 @@ export async function restoreProjectBackup(input,parsedEntries=null,{allowUpdate
     if(current.length!==content.length)throw Error('Un archivo local con la misma huella tiene un tamaño distinto. No se modificó nada.');
     for(let i=0;i<content.length;i++)if(current[i]!==content[i])
      throw Error('Un archivo local no coincide con su huella. No se modificó nada.');
-   }else await o.blobs.put(content.slice(),hash);
+   }else blobWrites.push([hash,content]);
   }
+  if(existing&&!allowUpdate&&(addedVersions||markAdds.length||lessonAdds.length||proposalAdds.length||blobWrites.length)){
+   const detail=[];
+   if(addedVersions)detail.push(addedVersions+' versión(es) nuevas');
+   if(blobWrites.length)detail.push(blobWrites.length+' archivo(s) que faltan');
+   if(markAdds.length)detail.push(markAdds.length+' marca(s) de estabilidad');
+   if(lessonAdds.length)detail.push(lessonAdds.length+' lección(es)');
+   if(proposalAdds.length)detail.push(proposalAdds.length+' propuesta(s)');
+   const error=Error('La copia pertenece a un proyecto existente y contiene datos que faltan ('+detail.join(', ')+'). No se modificó nada. Confirma si quieres incorporarlos sin sobrescribir el historial actual.');
+   error.code='RESTORE_CONFIRMATION_REQUIRED';throw error;
+  }
+  for(const [hash,content] of blobWrites)await o.blobs.put(content.slice(),hash);
+  addedBlobs=blobWrites.length;
   for(let i=local.length;i<manifest.snapshots.length;i++)await o.snaps.add(manifest.snapshots[i]);
   for(const row of markAdds)await o.marks.add(row);
   for(const row of lessonAdds)await o.lessons.add(row);
@@ -498,9 +501,9 @@ export async function restoreProjectBackup(input,parsedEntries=null,{allowUpdate
   if(backup?.state!=='verified')await o.meta.put({k:backupKey,op:'project-backup',projectId:original.id,
    archiveHash,state:'verified',tsVer:Date.now(),projectSeq:manifest.snapshots.length,
    size:bytes.length,stats:verified.stats});
-  return{project,created,renamed,addedVersions,addedLessons:lessonAdds.length,
+  return{project,created,renamed,addedVersions,addedBlobs,addedLessons:lessonAdds.length,
    addedProposals:proposalAdds.length,addedMarks:markAdds.length,
-   alreadyPresent:!created&&!addedVersions&&!lessonAdds.length&&!proposalAdds.length&&!markAdds.length};
+   alreadyPresent:!created&&!addedVersions&&!addedBlobs&&!lessonAdds.length&&!proposalAdds.length&&!markAdds.length};
  });
  await log('info',result.alreadyPresent?'copia completa ya estaba recuperada: '+result.project.name:
   'copia completa recuperada: '+result.project.name+' · versiones añadidas '+result.addedVersions);
