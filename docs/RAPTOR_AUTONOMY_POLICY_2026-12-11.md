@@ -108,7 +108,7 @@ La política no autoriza una reparación genérica de cualquier error ni una mod
 **Alcance:** metadato interno del proyecto; no modifica archivos del proyecto, blobs ni instantáneas existentes.
 
 - Se activa al intentar guardar cuando el contador `seq` es un entero no negativo pero está por debajo del número de versión más alto ya presente en el historial.
-- Solo se corrige si los metadatos de todas las instantáneas del proyecto permiten identificar sin ambigüedad su número e identificador.
+- Solo se corrige si los metadatos de todas las instantáneas del proyecto permiten identificar sin ambigüedad su número e identificador y el historial contiene exactamente una versión por cada número desde #1 hasta la última. Si hay huecos o duplicados, la reparación se bloquea.
 - El nuevo valor se reconstruye desde el máximo número ya utilizado. Nunca reduce el contador ni reutiliza números.
 - El registro de auditoría conserva el valor anterior, el nuevo valor y la última versión que justificó la corrección.
 - La corrección y su auditoría se escriben en una transacción IndexedDB y se leen de nuevo antes de confirmarla.
@@ -116,6 +116,6 @@ La política no autoriza una reparación genérica de cualquier error ni una mod
 - Un contador de tipo inválido, negativo, no entero o un historial con metadatos ambiguos no se repara automáticamente: el guardado sigue bloqueado para proteger los datos.
 - La interfaz informa al usuario cuando se aplica la corrección.
 
-**Validación automatizada añadida:** reparación correcta, reversión cuando falla el guardado posterior y rechazo de contadores de tipo inválido. Estas pruebas deben pasar en CI antes de considerar la capacidad validada. No se ha probado todavía en Chrome Android real.
+**Validación automatizada:** reparación correcta, reversión cuando falla el guardado posterior, rechazo de contadores de tipo inválido y bloqueo de historiales con huecos. En CI #1078 (commit `5e69da775b1d8d223a0ff25f893001939e23fc14`) pasaron la comprobación de sintaxis de 37 archivos JavaScript y **224/224 pruebas**, con 0 fallidas y 0 omitidas. No se ha probado todavía en Chrome Android real.
 
 Esta capacidad repara un metadato derivable del historial; no constituye autorización para reparar archivos o contenido de proyectos.
