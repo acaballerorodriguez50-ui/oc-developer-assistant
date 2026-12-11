@@ -30,5 +30,5 @@ test('la navegación mantiene una sola sección abierta y admite teclado',()=>{
 test('el service worker incluye el controlador nuevo y usa una caché versionada',()=>{
   assert.match(worker,/'workspace-ui\.js'/);
   assert.match(worker,/const VER='0\.3\.3'/);
-  assert.match(worker,/oc-dev-.*0\.3\.3/);
+  assert.match(worker,/C=PFX\+VER\+'-r1'/);
 });
