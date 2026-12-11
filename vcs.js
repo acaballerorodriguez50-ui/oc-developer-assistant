@@ -61,6 +61,19 @@ async function rollbackProjectSequenceRepair(repair){
   return true;
  });
 }
+// Avisos persistentes: una reparación no notificada antes de cerrar la PWA se muestra al volver a abrirla.
+export async function pendingSequenceRepairs(){
+ return(await db.all('meta')).filter(x=>x?.op==='repair-project-seq'&&!x.reportedAt&&['applied','committed','reverted'].includes(x.st))
+  .sort((a,b)=>(a.t||0)-(b.t||0));
+}
+export async function markSequenceRepairReported(key){
+ if(typeof key!=='string'||!key)return false;
+ return db.tx(['meta'],async o=>{
+  const row=await o.meta.get(key);
+  if(!row||row.op!=='repair-project-seq'||row.reportedAt)return false;
+  await o.meta.put({...row,reportedAt:Date.now()});return true;
+ });
+}
 export async function commit(pid,files,msg,kind='dev',expectedHeadId=null){
  const ks=Object.keys(files),tree=nul(),bl=nul();let tot=0;if(!ks.length)throw Error('Sin archivos');if(ks.length>LIM.files)throw Error('Demasiados archivos');
  if(!['dev','restore'].includes(kind))throw Error('Tipo de versión no válido');
