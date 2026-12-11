@@ -172,6 +172,8 @@ export async function importZip(pid,u8,expectedHeadId=null,parsedEntries=null){
  // Fijar la versión base ANTES de verificar el ZIP: esa verificación es asíncrona y otra pestaña podría guardar mientras tanto.
  const base=await snaps(pid),head=base[base.length-1],expected=expectedHeadId??(head?.id||pid+':0');
  const{man,files}=await verifyZip(u8,parsedEntries);
+ if(man.pid!==undefined&&man.pid!==pid)
+  throw Error('Esta copia de versión pertenece a otro proyecto. Abre el proyecto correcto o carga una copia completa; no se mezclaron archivos.');
  return commit(pid,files,'Importado de copia ZIP (#'+man.n+')','dev',expected)}
 // Copia en 3 estados: generated (ZIP creado y autoverificado) → downloaded (descarga lanzada; el navegador no confirma el guardado) → verified (el usuario eligió el archivo guardado y coincide).
 export async function makeBackup(sid){const s=await db.get('snaps',sid);if(!s)throw Error('Versión inexistente');const f=await read(sid),z={},pr=await db.get('projects',s.pid);if(!pr||pr.id!==s.pid)throw Error('El proyecto de esta versión no existe o tiene metadatos dañados. No se generó la copia.');let bytes=0;
@@ -519,7 +521,10 @@ export async function loadAnyBackup(pid,input,options={}){
   'La copia contiene dos manifiestos y no se puede identificar con seguridad.':
   'Formato de copia desconocido: no se encontró MANIFEST.json ni PROJECT.json.');
  if(hasProject)return{type:'project',...(await restoreProjectBackup(bytes,entries,options))};
- const {man,files}=await verifyZip(bytes,entries),history=await snaps(pid);
+ const {man,files}=await verifyZip(bytes,entries);
+ if(man.pid!==undefined&&man.pid!==pid)
+  throw Error('Esta copia de versión pertenece a otro proyecto. Abre el proyecto correcto o carga una copia completa; no se mezclaron archivos.');
+ const history=await snaps(pid);
  let existing=null;
  for(const candidate of history){
   const check=await inspectSnapshot(candidate,pid,false);
