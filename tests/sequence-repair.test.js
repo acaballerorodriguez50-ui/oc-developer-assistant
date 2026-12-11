@@ -55,6 +55,9 @@ test('revierte el contador si falla el guardado posterior a la reparación',asyn
  assert.equal(history.length,1);
  assert.equal(repairs.length,1);
  assert.equal(repairs[0].st,'reverted');
+ const pending=(await V.pendingSequenceRepairs()).filter(row=>row.projectId===project.id);
+ assert.equal(pending.length,1);
+ assert.equal(pending[0].st,'reverted');
 });
 
 test('propaga el resultado de la reparación cuando se restaura una versión',async()=>{
