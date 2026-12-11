@@ -118,3 +118,12 @@ test('acepta marcadores aislados solo si ocupan todo el comentario', async () =>
   assert.equal(pending.length, 2);
   assert.deepEqual(pending.map(x => x.line), [1,3]);
 });
+
+test('PHP admite comentarios de línea y de bloque sin mezclar familias', async () => {
+  const report = await analyzeSnapshot({n:5}, fixture({
+    'src/page.php':'# TODO: revisar cabecera\n// FIXME: validar entrada\n/* HACK: simplificar */'
+  }));
+  const pending = report.issues.filter(x => x.code === 'Pendiente');
+  assert.equal(pending.length, 3);
+  assert.deepEqual(pending.map(x => x.line), [1,2,3]);
+});
