@@ -265,8 +265,8 @@ No se reparan automáticamente contadores de tipo inválido ni historiales con m
 - La interfaz comunica la reparación al usuario en los flujos de añadir archivos, aceptar un cambio preparado, restaurar una versión y cargar una copia de versión.
 - Se añadió una prueba automatizada que verifica la propagación de la reparación a través de una restauración completa.
 - Los avisos de reparación no vistos se conservan en IndexedDB y se muestran al volver a abrir RE. La interfaz marca el aviso como presentado después de mostrarlo; tanto las reparaciones confirmadas como las revertidas quedan notificables.
-- La CI #1075, sobre el commit `e3ee8e7730043b07985083b40e83791d3d058cd7`, terminó correctamente: sintaxis de 37 archivos JavaScript superada y **223/223 pruebas superadas, 0 fallidas y 0 omitidas**.
+- La CI #1078, sobre el commit `5e69da775b1d8d223a0ff25f893001939e23fc14`, terminó correctamente: sintaxis de 37 archivos JavaScript superada y **224/224 pruebas superadas, 0 fallidas y 0 omitidas**. Se añadió además un bloqueo explícito: un historial con huecos no permite reconstruir el contador automáticamente.
 
-**Pendiente fuera de CI:** abrir la rama candidata en Chrome Android y comprobar navegación táctil, diseño, restauración, notificación de reparación, persistencia y funcionamiento sin conexión. No se puede declarar cerrada la validación del dispositivo hasta ejecutar esas comprobaciones reales.
+**Pendiente fuera de CI:** abrir la rama candidata en Chrome Android y comprobar navegación táctil, diseño, restauración, notificación de reparación, persistencia y funcionamiento sin conexión. Esta comprobación requiere ejecutar la PWA en el teléfono; CI no la sustituye. No se puede declarar cerrada la validación del dispositivo hasta ejecutar esas comprobaciones reales.
 
 La rama permanece aislada. No se ha fusionado con `main`, publicado ni desplegado.
