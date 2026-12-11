@@ -4,8 +4,10 @@ import {redactSecrets} from './security.js';
 
 // Transporte HTTPS para Raptor Gateway. No contiene credenciales; el Worker conserva las claves.
 export function createGatewayTransport({endpoint,fetcher=fetch}={}){
- let target;try{target=new URL(endpoint)}catch{throw Error('Configura una URL HTTPS válida para la pasarela')}
- if(target.protocol!=='https:'||target.username||target.password||target.hash)throw Error('La pasarela debe usar HTTPS y no puede incluir credenciales ni fragmentos en la URL');
+ let target;
+ if(typeof endpoint==='string'&&endpoint.startsWith('/')&&!endpoint.startsWith('//')&&!endpoint.includes('?')&&!endpoint.includes('#'))target=endpoint;
+ else{try{target=new URL(endpoint)}catch{throw Error('Configura una URL HTTPS válida para la pasarela')}
+  if(target.protocol!=='https:'||target.username||target.password||target.hash)throw Error('La pasarela debe usar HTTPS y no puede incluir credenciales ni fragmentos en la URL');}
  return async({provider,task,messages,signal})=>{
   const response=await fetcher(typeof target==='string'?target:target.href,{method:'POST',credentials:'include',headers:{'content-type':'application/json'},body:JSON.stringify({provider,task,messages}),signal});
   let data;try{data=await response.json()}catch{throw Error('La pasarela devolvió una respuesta no válida')}
