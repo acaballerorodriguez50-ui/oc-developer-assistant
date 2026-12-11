@@ -28,6 +28,7 @@ const COMMENT_STYLES={
  blockC:new Set(["js","mjs","cjs","jsx","ts","tsx","java","kt","cs","c","cpp","h","hpp","go","rs","scss","css","sql","php"]),
  html:new Set(["html","htm","xml","svg"])
 };
+// Solo mayúsculas; se exige puntuación o marcador aislado para evitar prosa común.
 const MARKER=/^(TODO|FIXME|HACK|XXX)(?:[ \t]*[:(].*|[ \t]*)$/;
 function markerInComment(value){return MARKER.test(value.replace(/^\s*\*?\s*/,"").trim());}
 function lineCommentMarker(line,delimiter){
