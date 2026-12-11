@@ -250,7 +250,7 @@ const projectBackupSnapshotSet=async(pid)=>{
  if(used.size>LIM.files)throw Error('El proyecto contiene demasiados archivos únicos para una copia completa.');
  for(const hash of used){
   const value=raw.blobs[hash];if(!value)throw Error('Falta un archivo compartido del proyecto ('+hash.slice(0,12)+'). No se generó la copia.');
-  const bytes=new Uint8Array(value);
+  const bytes=value instanceof Uint8Array?value:new Uint8Array(value);
   if(bytes.length>LIM.one||(total+=bytes.length)>PROJECT_BACKUP_LIMIT)throw Error('La copia completa supera el límite inicial de '+Math.round(PROJECT_BACKUP_LIMIT/1048576)+' MiB. No se modificó el proyecto.');
   if(await sha(bytes)!==hash)throw Error('Un archivo del proyecto no coincide con su huella SHA-256. No se generó la copia.');
   blobData[hash]=bytes;
@@ -320,7 +320,7 @@ export async function verifyProjectBackup(input){
  if(!manifestBytes)throw Error('No es una copia completa de Raptor: falta PROJECT.json.');
  if(manifestBytes.length>LIM.man)throw Error('El manifiesto de la copia completa es demasiado grande.');
  let manifest;try{manifest=JSON.parse(dec.decode(manifestBytes))}catch{throw Error('El manifiesto de la copia completa no se puede leer.')}
- if(!manifest||manifest.app!=='raptor-engine'||manifest.format!==PROJECT_BACKUP_FORMAT||manifest.version!==PROJECT_BACKUP_VERSION)
+ if(!manifest||manifest.app!=='raptor-engine'||manifest.format!==PROJECT_BACKUP_FORMAT||manifest.version!==PROJECT_BACKUP_VERSION||!Number.isFinite(manifest.createdAt))
   throw Error('Formato de copia completa no compatible.');
  const {manifestHash,...unsigned}=manifest;
  if(!isHash(manifestHash)||await sha(enc.encode(JSON.stringify(unsigned)))!==manifestHash)
@@ -337,7 +337,7 @@ export async function verifyProjectBackup(input){
   descriptors.set(item.hash,item.size);total+=item.size;
   if(total>PROJECT_BACKUP_LIMIT)throw Error('El contenido supera el límite inicial de la copia completa.');
  }
- const snapshots=[...manifest.snapshots].sort((a,b)=>(a?.n||0)-(b?.n||0)),snapshotIds=new Set(),used=new Set();
+ const snapshots=manifest.snapshots,snapshotIds=new Set(),used=new Set();
  for(let i=0;i<snapshots.length;i++){
   const s=snapshots[i],check=await inspectSnapshot(s,project.id,false);
   if(!check.ok||s.n!==i+1||s.parent!==i||!isHash(s.th)||s.th!==check.th||!['dev','restore'].includes(s.kind)||snapshotIds.has(s.id))
