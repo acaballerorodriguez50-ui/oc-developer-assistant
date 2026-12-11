@@ -152,6 +152,20 @@ test('no exporta un estado intermedio mientras hay una operación del proyecto a
 
 
 
+test('rechaza cargar una copia de versión de otro proyecto sin mezclar archivos', async () => {
+  const other = await newProject('Otro proyecto');
+  const otherVersion = await commit(other.id, {
+    'src/secret.txt': enc.encode('contenido de otro proyecto')
+  }, 'Versión ajena', 'dev', other.id + ':0');
+  const { blob } = await makeBackup(otherVersion.id);
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+
+  await assert.rejects(loadAnyBackup(project.id, bytes), /pertenece a otro proyecto/i);
+  assert.equal((await snaps(project.id)).length, 2);
+  assert.equal((await read(second.id))['src/main.txt'].length, enc.encode('contenido compartido').length);
+  assert.equal((await db.get('projects', project.id)).seq, 2);
+});
+
 test('la carga unificada reconoce una copia de versión y no crea duplicados', async () => {
   const { blob } = await makeBackup(second.id);
   const bytes = new Uint8Array(await blob.arrayBuffer());
