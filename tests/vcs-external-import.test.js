@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import {beforeEach,afterEach,test} from 'node:test';
 import assert from 'node:assert/strict';
 import * as db from '../db.js';
-import {importExternalProject,updateExternalProject,commit,summaries,snaps,read,beginGitHubImport,updateGitHubImport,heartbeatGitHubImport,finishGitHubImport,recover} from '../vcs.js';
+import {importExternalProject,updateExternalProject,commit,summaries,snaps,read,beginGitHubImport,updateGitHubImport,heartbeatGitHubImport,finishGitHubImport,recover,deleteProject} from '../vcs.js';
 
 let source;
 beforeEach(()=>{
@@ -206,4 +206,46 @@ test('la recuperación no concilia como done si cambia el commit',async()=>{
  await updateGitHubImport(op,{commitSha:source.commitSha,treeSha:source.treeSha});
  await db.tx(['meta'],o=>o.meta.put({...op,boot:'previous-session',t:Date.now()-360000,heartbeatAt:Date.now()-360000,commitSha:source.commitSha,treeSha:source.treeSha}));
  assert.equal(await recover(),1);assert.equal((await db.get('meta',op.k)).st,'interrupted');
+});
+
+
+test('eliminar proyecto borra sus datos propios y conserva los blobs compartidos por otro proyecto',async()=>{
+ const first=await importExternalProject('proyecto A',{
+  'shared.txt':new TextEncoder().encode('contenido compartido'),
+  'only-a.txt':new TextEncoder().encode('solo A')
+ },source);
+ const second=await importExternalProject('proyecto B',{
+  'shared.txt':new TextEncoder().encode('contenido compartido')
+ },{...source,owner:'other-owner',repo:'other-project'});
+ const pid=first.project.id,sid=first.snapshot.id;
+ await db.tx(['marks','backups','lessons','proposals','meta'],async o=>{
+  await o.marks.put({id:sid,kind:'stable'});
+  await o.backups.put({id:sid+'|test',pid,sid,state:'checked'});
+  await o.lessons.put({id:'lesson-project-a',scope:'project',projectId:pid,title:'Lección A'});
+  await o.proposals.put({id:'proposal-project-a',projectId:pid,title:'Propuesta A'});
+  await o.meta.put({k:'meta-project-a',projectId:pid});
+ });
+ const result=await deleteProject(pid);
+ assert.equal(result.name,'proyecto A');
+ assert.equal(result.versions,1);
+ assert.equal(await db.get('projects',pid),undefined);
+ assert.equal((await db.all('snaps')).length,1);
+ assert.equal((await db.all('blobs')).length,1);
+ assert.equal((await db.all('marks')).length,0);
+ assert.equal((await db.all('backups')).length,0);
+ assert.equal((await db.all('lessons')).length,0);
+ assert.equal((await db.all('proposals')).length,0);
+ assert.equal((await db.all('meta')).some(x=>x.projectId===pid),false);
+ const remaining=await read(second.snapshot.id);
+ assert.equal(new TextDecoder().decode(remaining['shared.txt']),'contenido compartido');
+});
+
+test('si falla una escritura al eliminar un proyecto, se revierte toda la eliminación',async()=>{
+ const created=await importExternalProject('proyecto protegido',{'a.txt':new TextEncoder().encode('conservar')},source);
+ db.inject(2);
+ await assert.rejects(deleteProject(created.project.id),/Fallo de almacenamiento simulado/);
+ db.inject(0);
+ assert.equal((await db.get('projects',created.project.id)).name,'proyecto protegido');
+ assert.equal((await snaps(created.project.id)).length,1);
+ assert.equal((await db.all('blobs')).length,1);
 });
