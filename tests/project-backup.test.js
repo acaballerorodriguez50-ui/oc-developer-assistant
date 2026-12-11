@@ -236,6 +236,21 @@ test('una copia más nueva amplía un historial local coincidente sin sobrescrib
   assert.equal((await db.get('projects', project.id)).seq, 2);
 });
 
+
+test('pide autorización antes de reparar un archivo ausente en un proyecto existente', async () => {
+  const { blob } = await makeProjectBackup(project.id);
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  const hash = first.tree['src/main.txt'];
+  await db.tx(['blobs'], o => o.blobs.del(hash));
+
+  await assert.rejects(restoreProjectBackup(bytes), error => error.code === 'RESTORE_CONFIRMATION_REQUIRED');
+  assert.equal(await db.get('blobs', hash), undefined);
+
+  const restored = await restoreProjectBackup(bytes, null, { allowUpdate: true });
+  assert.equal(restored.addedBlobs, 1);
+  assert.equal((await read(first.id))['src/main.txt'].length, enc.encode('contenido compartido').length);
+});
+
 test('detiene la recuperación si el historial del mismo proyecto diverge', async () => {
   const { blob } = await makeProjectBackup(project.id);
   const bytes = new Uint8Array(await blob.arrayBuffer());
