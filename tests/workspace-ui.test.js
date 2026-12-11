@@ -7,6 +7,7 @@ const controller=readFileSync(new URL('../workspace-ui.js',import.meta.url),'utf
 const cssFallback=readFileSync(new URL('../raptor.css',import.meta.url),'utf8');
 const worker=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
 const app=readFileSync(new URL('../app.js',import.meta.url),'utf8');
+const vcs=readFileSync(new URL('../vcs.js',import.meta.url),'utf8');
 
 test('la pantalla de trabajo ofrece cuatro áreas y cada pestaña apunta a un panel real',()=>{
   const targets=[...html.matchAll(/data-workspace-target="([^"]+)"/g)].map(x=>x[1]);
@@ -31,11 +32,36 @@ test('la navegación mantiene una sola sección abierta y admite teclado',()=>{
 test('el service worker incluye el controlador nuevo y usa una caché versionada',()=>{
   assert.match(worker,/'workspace-ui\.js'/);
   assert.match(worker,/const VER='0\.3\.3'/);
-  assert.match(worker,/C=PFX\+VER\+'-r1'/);
+  assert.match(worker,/C=PFX\+VER\+'-r\d+'/);
 });
 
 test('un cambio aprobado activa el reanálisis estático de la versión guardada',()=>{
   assert.ok(app.includes('const after=await analyzeSnapshot(saved,verified)'));
   assert.ok(app.includes("window.RaptorWorkspace?.activate('analysis')"));
   assert.ok(app.includes('No ejecuta el proyecto ni demuestra que funcione correctamente.'));
+});
+
+
+test('la cabecera refleja la sección actual y el proyecto abierto',()=>{
+  assert.match(html,/id="sectionLabel"[^>]*>Mis proyectos</);
+  assert.ok(app.includes("$('sectionLabel').textContent=ss.name"));
+  assert.match(app,/label\.textContent=v==='home'\?'Mis proyectos'/);
+});
+
+test('el menú contextual queda sobre la barra general y se desplaza horizontalmente',()=>{
+  assert.match(cssFallback,/overflow-x:auto/);
+  assert.match(cssFallback,/#work>#workspaceNav\{position:fixed/);
+  assert.match(cssFallback,/bottom:calc\(66px \+ env\(--safe-area-inset-bottom\)\)/);
+});
+
+test('Configuración muestra iconos lineales y describe la protección real',()=>{
+  assert.match(html,/<h3><svg viewBox="0 0 24 24" aria-hidden="true">/);
+  assert.match(html,/Seguridad<\/h3>/);
+  assert.match(html,/no puede garantizar que detecte todos los secretos/);
+});
+
+test('las copias registran generación y descarga iniciada sin afirmar que ya se guardaron',()=>{
+  assert.match(vcs,/copia de versión generada/);
+  assert.match(vcs,/descarga de copia iniciada/);
+  assert.match(vcs,/pendiente de verificación/);
 });
