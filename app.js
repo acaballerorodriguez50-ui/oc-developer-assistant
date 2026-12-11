@@ -96,6 +96,9 @@ async function renderWork(){const my=++seq,id=pid;$('fileBrowser').hidden=true;$
  if(!snaps.some(x=>x.id===backupTargetSid))backupTargetSid=null;updateBackupTargetHint(snaps);
  if(!snaps.length){l.append(D('p','','Aquí aparecerán tus versiones.'));await initLearningPanel({projectId:id,versionId:null});return}
  l.append(D('p','hint','«Estable» marca una versión que sabes que funciona bien y conserva la descarga ZIP automática. También puedes elegir cualquier versión y usar «Guardar copia».'));
+ const projectChoice=Object.assign(document.createElement('input'),{type:'radio',name:'backupVersionTarget',value:'',id:'backupProjectTarget',checked:!backupTargetSid});
+ projectChoice.onchange=()=>{backupTargetSid=null;updateBackupTargetHint(snaps)};
+ const projectLabel=D('label','');projectLabel.htmlFor=projectChoice.id;projectLabel.append(projectChoice,'Usar el proyecto completo para «Guardar copia»');l.append(projectLabel);
  snaps.forEach((s,i)=>{const rawKind=kinds[i],kd=['dev','restore','stable'].includes(rawKind)?rawKind:'unknown',no=Number.isSafeInteger(s?.n)?s.n:'?',tree=s?.tree&&typeof s.tree==='object'&&!Array.isArray(s.tree)?s.tree:null,count=tree?Object.keys(tree).length:0,stamp=Number.isFinite(s?.ts)?fmt(s.ts):'fecha desconocida',msg=typeof s?.msg==='string'&&s.msg?s.msg:'(descripción no disponible)',r=D('div','v'),cab=D('div','cab'),c=Object.assign(document.createElement('input'),{type:'checkbox',value:s.id,id:'c'+i});
   cab.append(`Versión #${no}`,D('span','k '+kd,KIND[kd]||kd));r.append(cab,D('div','',msg),D('small','',`${stamp} · ${narch(count)}${tree?'':' · contenido no disponible'}`));
   const lb=D('label','');lb.htmlFor=c.id;lb.append(c,'Elegir para comparar');r.append(lb);
