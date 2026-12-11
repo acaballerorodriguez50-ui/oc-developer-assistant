@@ -9,6 +9,19 @@ const select=(items)=>{const s=el('select');for(const [value,label] of items){co
 const button=(label,fn,cls='sm')=>{const b=el('button',cls,label);b.type='button';b.addEventListener('click',fn);return b};
 const note=(parent,message,kind='hint')=>parent.append(el('p',kind,message));
 
+export function buildSafeDebuggerPatch(source,line){
+ if(typeof source!=='string'||source.length>1024*1024||!Number.isSafeInteger(line)||line<1)return null;
+ const lines=source.split(/\r\n|\n|\r/);
+ if(line>lines.length)return null;
+ const target=lines[line-1];
+ if(!/^\s*debugger\s*;?\s*$/.test(target))return null;
+ const newline=source.match(/\r\n|\n|\r/)?.[0]||'';
+ const find=target+(line<lines.length?newline:'');
+ if(!find.trim())return null;
+ let occurrences=0;for(let at=source.indexOf(find);at>=0;at=source.indexOf(find,at+1))occurrences++;
+ if(occurrences!==1)return null;
+ return {find,replace:''};
+}
 const automaticChangeForProposal=async proposal=>{
  const hint=proposal?.patchHint;
  if(hint?.code!=='Depuración'||typeof hint.path!=='string'||!Number.isSafeInteger(hint.line)||hint.line<1)return null;
@@ -17,14 +30,9 @@ const automaticChangeForProposal=async proposal=>{
  const files=await V.read(base.id),bytes=files[hint.path];
  if(!(bytes instanceof Uint8Array)||bytes.length>1024*1024||bytes.some(x=>x===0))return null;
  let source;try{source=new TextDecoder('utf-8',{fatal:true}).decode(bytes)}catch{return null}
- const lines=source.split(/\\r\\n|\\n|\\r/);
- if(hint.line>lines.length)return null;
- const target=lines[hint.line-1];
- if(!/^\\s*debugger\\s*;?\\s*$/.test(target))return null;
- const newline=source.match(/\\r\\n|\\n|\\r/)?.[0]||'';
- const find=target+(hint.line<lines.length?newline:'');
- if(!find.trim())return null;
- return {baseVersionId:base.id,changes:[{path:hint.path,expectedHash:await V.sha(bytes),operations:[{find,replace:''}]}]};
+ const operation=buildSafeDebuggerPatch(source,hint.line);
+ if(!operation)return null;
+ return {baseVersionId:base.id,changes:[{path:hint.path,expectedHash:await V.sha(bytes),operations:[operation]}]};
 };
 const sourceContextForIssue=(issue,files)=>{
  if(!issue||typeof issue.path!=='string'||!Number.isSafeInteger(issue.line)||issue.line<1)return '';

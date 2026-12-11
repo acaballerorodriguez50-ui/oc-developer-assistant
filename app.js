@@ -297,7 +297,7 @@ async function prepareLearningPatch({proposal,baseVersionId,changes}={}){
  if(prepared.changedFiles!==1)throw Error('Esta preparación automática esperaba exactamente un archivo.');
  const path=prepared.summary[0].path,oldText=new TextDecoder('utf-8',{fatal:true}).decode(files[path]),newText=new TextDecoder('utf-8',{fatal:true}).decode(prepared.files[path]),lines=V.lineDiff(oldText,newText);
  pendingPatch={pid,baseVersionId:base.id,prepared,path,proposalId:proposal.id};
- $('patchDiff').textContent=lines?lines.slice(0,240).join('\\n'):'El cambio está preparado, pero el diff supera el límite de comparación.';
+ $('patchDiff').textContent=lines?lines.slice(0,240).join('\n'):'El cambio está preparado, pero el diff supera el límite de comparación.';
  $('patchMeta').textContent='Propuesta: '+proposal.title+' · Proyecto: '+$('wname').textContent+' · Archivo: '+path+' · Versión base: #'+base.n+' · '+prepared.summary[0].oldBytes+' → '+prepared.summary[0].newBytes+' bytes. Aún no se ha guardado.';
  $('patchReview').hidden=false;$('patchReview').scrollIntoView({block:'nearest'});
  return true;
