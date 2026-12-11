@@ -113,6 +113,7 @@ test('INFO anuncia la caché actual, incluye security.js y SKIP_WAITING solicita
   assert.ok(info.files.includes('security.js'));
   assert.ok(info.files.includes('welcome.js'));
   assert.ok(info.files.includes('workspace-ui.js'));
+  assert.ok(info.files.includes('assistant-editor.js'));
   assert.ok(info.files.includes('raptor-predator-core.svg'));
   assert.ok(info.files.includes('raptor-maskable.svg'));
   assert.ok(info.files.includes('raptor-predator-core.css'));
