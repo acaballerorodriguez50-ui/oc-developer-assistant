@@ -45,7 +45,7 @@ const nver=n=>`${n} ${n===1?'versión':'versiones'}`,narch=n=>`${n} ${n===1?'arc
 const KIND={dev:'normal',stable:'estable',restore:'punto de restauración'};
 const same=n=>n.normalize('NFC').toLowerCase();
 // ---- Navegación: «Mis proyectos» ⇄ «Trabajo del proyecto». pid = proyecto abierto (null en «Mis proyectos») ----
-const show=v=>{$('home').hidden=v!=='home';$('work').hidden=v!=='work';scrollTo(0,0)};
+const show=v=>{$('home').hidden=v!=='home';$('toolsScreen').hidden=v!=='tools';$('work').hidden=v!=='work';for(const [id,active] of [['navProjects',v==='home'],['navWork',v==='work'],['navTools',v==='tools']]){const b=$(id);if(b)b.setAttribute('aria-current',active?'page':'false')}scrollTo(0,0)};
 const refresh=()=>pid?renderWork():renderHome();
 async function renderHome(newId){const my=++seq,ss=await V.summaries(),items=[];if(my!==seq)return;
  if(!ss.length){const d=D('div','card');d.append(D('h2','','Todavía no tienes ningún proyecto'),D('p','dato mut','Pulsa «Crear proyecto» para empezar. Después podrás añadir sus archivos y guardar versiones.'));items.push(d)}
@@ -64,6 +64,9 @@ async function openProject(id,fromPop){if(busy)return out('Espera un momento: ha
   if(!fromPop)history.pushState({v:'work',id},'');show('work');await renderWork()
  }finally{busy=false}}
 async function goHome(){if(busy)return out('Espera un momento: hay otra operación en curso.');pid=null;++seq;out('');show('home');await renderHome();await status()}
+$('navProjects').onclick=safe(()=>goHome());
+$('navWork').onclick=safe(async()=>{if(busy)return out('Espera un momento: hay otra operación en curso.');if(!pid)return out('Abre primero un proyecto desde «Proyectos».');show('work');await renderWork()});
+$('navTools').onclick=safe(()=>{if(busy)return out('Espera un momento: hay otra operación en curso.');show('tools')});
 $('back').onclick=safe(()=>{if(history.state&&history.state.v==='work')history.back();else return goHome()});
 addEventListener('popstate',e=>safe(async()=>{const s=e.state;if(busy){history.pushState({v:'work',id:pid},'');return out('Espera un momento: hay otra operación en curso.')}
  if(s&&s.v==='work'&&s.id)await openProject(s.id,true);else await goHome()})());
