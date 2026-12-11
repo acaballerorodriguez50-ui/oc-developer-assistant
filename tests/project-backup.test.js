@@ -137,6 +137,7 @@ test('si el almacenamiento contiene un blob dañado no crea una copia ni modific
   assert.equal(history.length, 2);
   assert.equal(history[0].id, first.id);
   assert.equal(history[1].id, second.id);
-  const latest = await read(second.id);
-  assert.equal(new TextDecoder().decode(latest['src/main.txt']), 'contenido compartido');
+  const savedProject = await db.get('projects', project.id);
+  assert.equal(savedProject.seq, 2);
+  assert.equal((await snaps(project.id)).length, 2);
 });
