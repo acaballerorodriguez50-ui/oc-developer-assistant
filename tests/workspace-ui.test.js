@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const controller=readFileSync(new URL('../workspace-ui.js',import.meta.url),'utf8');
+const cssFallback=readFileSync(new URL('../raptor.css',import.meta.url),'utf8');
 const worker=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
 
 test('la pantalla de trabajo ofrece cuatro áreas y cada pestaña apunta a un panel real',()=>{
