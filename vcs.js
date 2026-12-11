@@ -78,23 +78,21 @@ export async function beginGitHubImport({owner,repo,requestedRef}){
   await o.meta.put(record);return record;
  });
 }
-export async function updateGitHubImport(record,patch={}){
+// Una sola ruta transaccional mantiene la concesión; el heartbeat no modifica datos de progreso.
+async function touchGitHubImport(record,patch={},strict=false){
  return db.tx(['meta'],async o=>{
   const current=await o.meta.get(record.k);
-  if(!current||current.idempotencyKey!==record.idempotencyKey||current.attemptId!==record.attemptId)throw Error('La operación de importación fue reemplazada por un intento más reciente.');
+  if(!current||current.idempotencyKey!==record.idempotencyKey||current.attemptId!==record.attemptId){
+   if(strict)throw Error('La operación de importación fue reemplazada por un intento más reciente.');
+   return null;
+  }
   if(current.st!=='start')return current;
   const now=Date.now(),next={...current,...patch,t:now,heartbeatAt:now};
   await o.meta.put(next);return next;
  });
 }
-export async function heartbeatGitHubImport(record){
- return db.tx(['meta'],async o=>{
-  const current=await o.meta.get(record.k);
-  if(!current||current.idempotencyKey!==record.idempotencyKey||current.attemptId!==record.attemptId||current.st!=='start')return current||null;
-  const now=Date.now(),next={...current,t:now,heartbeatAt:now};
-  await o.meta.put(next);return next;
- });
-}
+export const updateGitHubImport=(record,patch={})=>touchGitHubImport(record,patch,true);
+export const heartbeatGitHubImport=record=>touchGitHubImport(record);
 export async function finishGitHubImport(record,state,extra={}){
  if(!['done','failed','interrupted'].includes(state))throw Error('Estado de importación no válido.');
  return db.tx(['meta'],async o=>{
@@ -123,40 +121,43 @@ export async function restore(pid,sid){
   throw e}}
 // Recupera solo operaciones vencidas. GitHub usa una concesión renovada por heartbeat;
 // cada transición vuelve a leer el registro dentro de una transacción para no pisar un "done" concurrente.
-export async function recover(){
+export async function recoverDetailed(){
  const now=Date.now(),all=await db.all('meta');
  const candidates=all.filter(x=>x.op&&x.st==='start'&&x.boot!==BOOT&&
   now-(x.op==='github-import'?(x.heartbeatAt||x.t||0):(x.t||0))>=(x.op==='github-import'?GITHUB_IMPORT_LEASE_MS:30000));
- let interrupted=0;
+ const report={checked:candidates.length,confirmed:0,interrupted:0,results:[]};
  for(const x of candidates){
+  let state=null,detail='';
   if(x.op==='github-import'&&typeof x.projectId==='string'){
    const project=await db.get('projects',x.projectId),versions=project?await snaps(x.projectId):[];
    const legacyKey=typeof x.idempotencyKey==='string'&&/^[0-9a-f-]{36}$/i.test(x.idempotencyKey);
-   const operationMatches=project?.source?.idempotencyKey===x.idempotencyKey||
-    (!project?.source?.idempotencyKey&&legacyKey);
+   const operationMatches=project?.source?.idempotencyKey===x.idempotencyKey||(!project?.source?.idempotencyKey&&legacyKey);
    const imported=project?.source?.type==='github'&&project.source.owner===x.owner&&project.source.repo===x.repo&&
-    operationMatches&&(!x.commitSha||project.source.commitSha===x.commitSha)&&
-    (!x.treeSha||project.source.treeSha===x.treeSha)&&versions.some(s=>s.pid===x.projectId&&
-     (s.source?.commitSha===project.source.commitSha||(s.n===1&&!s.source)));
-   const state=await db.tx(['meta'],async o=>{
+    operationMatches&&(!x.commitSha||project.source.commitSha===x.commitSha)&&(!x.treeSha||project.source.treeSha===x.treeSha)&&
+    versions.some(s=>s.pid===x.projectId&&(s.source?.commitSha===project.source.commitSha||(s.n===1&&!s.source)));
+   state=await db.tx(['meta'],async o=>{
     const current=await o.meta.get(x.k);
     if(!current||current.st!=='start'||current.boot===BOOT||current.attemptId!==x.attemptId||
        now-(current.heartbeatAt||current.t||0)<GITHUB_IMPORT_LEASE_MS)return null;
-    await o.meta.put({...current,st:imported?'done':'interrupted',recoveredAt:now});return imported?'done':'interrupted';
+    await o.meta.put({...current,st:imported?'done':'interrupted',recoveredAt:now});return imported?'confirmed':'interrupted';
    });
-   if(state==='interrupted'){interrupted++;await log('warn','importación GitHub interrumpida: '+x.owner+'/'+x.repo)}
-   else if(state==='done')await log('info','importación GitHub confirmada al recuperar '+x.projectId);
+   detail=state==='confirmed'?'El proyecto y su versión coinciden con la importación registrada.':'No se pudo confirmar que la importación terminara; se conservó el proyecto y se marcó la operación como interrumpida.';
   }else{
-   const changed=await db.tx(['meta'],async o=>{
+   state=await db.tx(['meta'],async o=>{
     const current=await o.meta.get(x.k);
-    if(!current||current.st!=='start'||current.boot===BOOT||now-(current.t||0)<30000)return false;
-    await o.meta.put({...current,st:'interrupted'});return true;
+    if(!current||current.st!=='start'||current.boot===BOOT||now-(current.t||0)<30000)return null;
+    await o.meta.put({...current,st:'interrupted',recoveredAt:now});return 'interrupted';
    });
-   if(changed){interrupted++;await log('warn','operación interrumpida: '+x.op+' '+x.sid)}
+   detail='Se detectó una operación vencida. Se registró como interrumpida; no se reconstruyeron ni modificaron archivos.';
   }
+  if(state==='confirmed'){report.confirmed++;await log('info','importación GitHub confirmada al recuperar '+x.projectId)}
+  else if(state==='interrupted'){report.interrupted++;await log('warn','operación interrumpida: '+x.op+' '+(x.sid||x.projectId||''))}
+  if(state)report.results.push({key:x.k,operation:x.op,state,projectId:x.projectId||x.pid||null,detail});
  }
- return interrupted;
+ return report;
 }
+// Compatibilidad: consumidores anteriores siguen recibiendo el número de operaciones interrumpidas.
+export async function recover(){return(await recoverDetailed()).interrupted;}
 export async function verifyZip(u8,parsedEntries=null){const z=parsedEntries||unzip(u8),m=z['MANIFEST.json'];if(!m)throw Error('Falta MANIFEST.json');if(m.length>LIM.man)throw Error('Manifiesto demasiado grande');
  let man;try{man=JSON.parse(dec.decode(m))}catch{throw Error('Manifiesto ilegible')}
  if(!man||typeof man!=='object'||man.app!=='oc-assistant'||![1,FMT].includes(man.v))throw Error('Formato no compatible (v'+(man&&man.v)+')');
