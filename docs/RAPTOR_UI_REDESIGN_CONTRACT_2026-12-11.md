@@ -214,6 +214,6 @@ Por tanto, el estado actual es **CI superada; validación manual en Android pend
 
 ### Validación automatizada
 
-GitHub Actions, flujo **Raptor Engine checks**, ejecución **#1043**: sintaxis JavaScript superada y **216/216 pruebas superadas**. La ampliación posterior que añade comparación explícita con lecciones previas debe volver a pasar CI antes de considerarse validada.
+GitHub Actions, flujo **Raptor Engine checks**, ejecución **#1043**: sintaxis JavaScript superada y **217/217 pruebas superadas**. La comparación explícita con lecciones previas también quedó incluida en la ejecución #1046.
 
 Estado: implementación inicial en rama de trabajo; pendiente nueva ejecución CI tras el último ajuste, y prueba real en Chrome Android.
