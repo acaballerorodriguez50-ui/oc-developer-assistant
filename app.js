@@ -357,6 +357,7 @@ $('analyze').onclick=guard(async()=>{const id=pid;if(!id)return out('Abre primer
 $('cmp').onclick=guard(async()=>{const ids=[...document.querySelectorAll('#ls input:checked')].map(x=>x.value);if(ids.length!==2)return out('Marca exactamente 2 versiones en la lista (casilla «Elegir para comparar»).');
  const l=await V.snaps(pid),[a,b]=ids.map(i=>l.find(s=>s.id===i)).sort((x,y)=>x.n-y.n),d=V.diff(a,b);await V.log('info',`comparación de versiones: proyecto ${pid} · #${a.n} → #${b.n}`);let t=`#${a.n} → #${b.n}\nAñadidos: ${d.added}\nEliminados: ${d.removed}\nModificados: ${d.modified}\n`;
  const fa=await V.read(a.id),fb=await V.read(b.id),D=new TextDecoder();for(const p of d.modified){let x;try{x=V.lineDiff(D.decode(fa[p]),D.decode(fb[p]))}catch{}t+=`\n== ${p} ==\n`+(x?x.slice(0,200).join('\n'):'(binario o muy grande: sin diff de líneas)')}out(t)});
+$('healthRunNow').onclick=()=>void runAutomaticDiagnostic(true);
 $('tt').onclick=guard(async()=>{out('Ejecutando…');const r=await run({ver:VER});
  const uiChecks=[
   ['Interfaz: navegación inferior Inicio y Proyectos',()=>{const items=[...document.querySelectorAll('#bottomNav button')];return items.length===2&&items.some(x=>x.id==='navTools'&&x.textContent.includes('Inicio'))&&items.some(x=>x.id==='navProjects'&&x.textContent.includes('Proyectos'))&&!$('navWork')}],
