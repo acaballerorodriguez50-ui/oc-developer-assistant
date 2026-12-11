@@ -168,10 +168,10 @@ export async function verifyZip(u8,parsedEntries=null){const z=parsedEntries||un
  const calc=await th(man.tree);
  if(man.v>=2){if(man.th!==calc)throw Error('El hash del árbol del manifiesto no coincide con su contenido');if(!Number.isInteger(man.n)||man.n<1)throw Error('Manifiesto con número de versión no válido')} // v1 (v0.1.1) no se exige: se recalcula
  man.th=calc;return{man,files:f}}
-export async function importZip(pid,u8,expectedHeadId=null){
+export async function importZip(pid,u8,expectedHeadId=null,parsedEntries=null){
  // Fijar la versión base ANTES de verificar el ZIP: esa verificación es asíncrona y otra pestaña podría guardar mientras tanto.
  const base=await snaps(pid),head=base[base.length-1],expected=expectedHeadId??(head?.id||pid+':0');
- const{man,files}=await verifyZip(u8);
+ const{man,files}=await verifyZip(u8,parsedEntries);
  return commit(pid,files,'Importado de copia ZIP (#'+man.n+')','dev',expected)}
 // Copia en 3 estados: generated (ZIP creado y autoverificado) → downloaded (descarga lanzada; el navegador no confirma el guardado) → verified (el usuario eligió el archivo guardado y coincide).
 export async function makeBackup(sid){const s=await db.get('snaps',sid);if(!s)throw Error('Versión inexistente');const f=await read(sid),z={},pr=await db.get('projects',s.pid);if(!pr||pr.id!==s.pid)throw Error('El proyecto de esta versión no existe o tiene metadatos dañados. No se generó la copia.');let bytes=0;
@@ -387,6 +387,121 @@ export async function confirmProjectBackup(pid,input,parsedEntries=null){
  const record={k:recordId,op:'project-backup',projectId:pid,archiveHash,state:'verified',tsVer:Date.now(),projectSeq:result.manifest.project.seq,size:result.archiveBytes,stats:result.stats};
  await db.tx(['meta'],o=>o.meta.put(record));
  return{...result,record};
+}
+
+
+const stableRecordJSON=value=>{
+ if(Array.isArray(value))return '['+value.map(stableRecordJSON).join(',')+']';
+ if(value&&typeof value==='object'){
+  const keys=Object.keys(value).filter(k=>value[k]!==undefined).sort();
+  return '{'+keys.map(k=>JSON.stringify(k)+':'+stableRecordJSON(value[k])).join(',')+'}';
+ }
+ return JSON.stringify(value);
+};
+const sameRecord=(a,b)=>stableRecordJSON(a)===stableRecordJSON(b);
+const recoveredName=(base,projects)=>{
+ const used=new Set(projects.map(p=>String(p?.name||'').normalize('NFC').toLowerCase()));
+ const make=suffix=>String(base).slice(0,Math.max(1,60-suffix.length)).trimEnd()+suffix;
+ let candidate=make(' (recuperado)'),n=2;
+ while(used.has(candidate.normalize('NFC').toLowerCase()))candidate=make(' (recuperado '+n+++')');
+ return candidate;
+};
+
+/**
+ * Recupera una copia completa sin reemplazar silenciosamente el proyecto.
+ * Si la identidad existe, exige que el historial coincida como prefijo y solo
+ * añade versiones/metadata que falten. Si no existe, restaura la identidad
+ * original; ante un nombre ocupado, usa un nombre explícito de recuperación.
+ */
+export async function restoreProjectBackup(input,parsedEntries=null){
+ const bytes=input instanceof Uint8Array?input:new Uint8Array(input);
+ const verified=await verifyProjectBackup(bytes,parsedEntries);
+ const manifest=verified.manifest,original=manifest.project,archiveHash=await sha(bytes);
+ const restoreKey='project-restore:'+original.id+':'+archiveHash;
+ const result=await db.tx(['projects','snaps','blobs','marks','lessons','proposals','meta'],async o=>{
+  const allProjects=await o.projects.all(),existing=await o.projects.get(original.id);
+  const allSnapshots=await o.snaps.all();
+  const local=allSnapshots.filter(s=>s?.pid===original.id||
+   (typeof s?.id==='string'&&s.id.startsWith(original.id+':')))
+   .sort((a,b)=>(a?.n||0)-(b?.n||0));
+  const active=(await o.meta.all()).filter(x=>x?.st==='start'&&(x.pid===original.id||x.projectId===original.id));
+  if(active.length)throw Error('El proyecto tiene una operación en curso. No se inició la recuperación; espera y vuelve a intentarlo.');
+  let project,created=false,renamed=false,addedVersions=0;
+  if(existing){
+   if(!validProjectRecord(existing)||existing.id!==original.id||existing.created!==original.created)
+    throw Error('Ya existe un proyecto con esta identidad, pero sus datos de origen no coinciden. No se modificó nada.');
+   if(local.length!==existing.seq)
+    throw Error('El historial local no coincide con el contador del proyecto. La recuperación se detuvo para evitar mezclar versiones.');
+   for(let i=0;i<local.length;i++){
+    const s=local[i];
+    if(!s||s.n!==i+1||s.id!==original.id+':'+(i+1)||!sameRecord(s,manifest.snapshots[i]))
+     throw Error('El historial local y la copia divergen en la versión #'+(i+1)+'. No se sobrescribió ni se creó otro proyecto.');
+   }
+   project={...existing};
+   addedVersions=Math.max(0,manifest.snapshots.length-local.length);
+  }else{
+   if(local.length)throw Error('Hay versiones huérfanas con el identificador de esta copia. No se creó ni modificó ningún proyecto.');
+   const nameConflict=allProjects.some(p=>String(p?.name||'').normalize('NFC').toLowerCase()===String(original.name).normalize('NFC').toLowerCase());
+   project={...original};
+   if(nameConflict){project.name=recoveredName(original.name,allProjects);renamed=true}
+   created=true;addedVersions=manifest.snapshots.length;
+  }
+  const marks=await o.marks.all(),lessons=await o.lessons.all(),proposals=await o.proposals.all();
+  const markAdds=[],lessonAdds=[],proposalAdds=[];
+  for(const row of manifest.marks){
+   const old=marks.find(x=>x?.id===row.id);
+   if(old&&!sameRecord(old,row))throw Error('Una marca de estabilidad existente no coincide con la copia. No se modificó nada.');
+   if(!old)markAdds.push(row);
+  }
+  for(const row of manifest.lessons){
+   const old=lessons.find(x=>x?.id===row.id);
+   if(old&&!sameRecord(old,row))throw Error('Una lección existente no coincide con la copia. No se modificó nada.');
+   if(!old)lessonAdds.push(row);
+  }
+  for(const row of manifest.proposals){
+   const old=proposals.find(x=>x?.id===row.id);
+   if(old&&!sameRecord(old,row))throw Error('Una propuesta existente no coincide con la copia. No se modificó nada.');
+   if(!old)proposalAdds.push(row);
+  }
+  for(const [hash,content] of Object.entries(verified.blobs)){
+   const old=await o.blobs.get(hash);
+   if(old){
+    const current=old instanceof Uint8Array?old:new Uint8Array(old);
+    if(current.length!==content.length)throw Error('Un archivo local con la misma huella tiene un tamaño distinto. No se modificó nada.');
+    for(let i=0;i<content.length;i++)if(current[i]!==content[i])
+     throw Error('Un archivo local no coincide con su huella. No se modificó nada.');
+   }else await o.blobs.put(content.slice(),hash);
+  }
+  for(let i=local.length;i<manifest.snapshots.length;i++)await o.snaps.add(manifest.snapshots[i]);
+  for(const row of markAdds)await o.marks.add(row);
+  for(const row of lessonAdds)await o.lessons.add(row);
+  for(const row of proposalAdds)await o.proposals.add(row);
+  if(created){project.seq=manifest.snapshots.length;await o.projects.add(project)}
+  else if(addedVersions){project.seq=manifest.snapshots.length;await o.projects.put(project)}
+  const prior=await o.meta.get(restoreKey);
+  if(!prior)await o.meta.put({k:restoreKey,op:'project-restore',projectId:original.id,archiveHash,
+   state:'restored',tsRestore:Date.now(),projectSeq:manifest.snapshots.length});
+  return{project,created,renamed,addedVersions,addedLessons:lessonAdds.length,
+   addedProposals:proposalAdds.length,addedMarks:markAdds.length,
+   alreadyPresent:!created&&!addedVersions&&!lessonAdds.length&&!proposalAdds.length&&!markAdds.length};
+ });
+ await log('info',result.alreadyPresent?'copia completa ya estaba recuperada: '+result.project.name:
+  'copia completa recuperada: '+result.project.name+' · versiones añadidas '+result.addedVersions);
+ return{...result,archiveHash,stats:verified.stats};
+}
+
+/** Carga una copia ZIP y deriva al procedimiento correcto tras identificar su manifiesto. */
+export async function loadAnyBackup(pid,input){
+ if(typeof pid!=='string'||!pid)throw Error('Abre un proyecto antes de cargar una copia.');
+ const bytes=input instanceof Uint8Array?input:new Uint8Array(input),entries=unzip(bytes);
+ const hasVersion=own(entries,'MANIFEST.json'),hasProject=own(entries,'PROJECT.json');
+ if(hasVersion===hasProject)throw Error(hasVersion?
+  'La copia contiene dos manifiestos y no se puede identificar con seguridad.':
+  'Formato de copia desconocido: no se encontró MANIFEST.json ni PROJECT.json.');
+ if(hasProject)return{type:'project',...(await restoreProjectBackup(bytes,entries))};
+ const {man}=await verifyZip(bytes,entries),history=await snaps(pid),head=history[history.length-1];
+ const snapshot=await importZip(pid,bytes,head?.id||pid+':0',entries);
+ return{type:'version',snapshot,manifest:man};
 }
 
 /**
