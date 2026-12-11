@@ -105,3 +105,18 @@ pre{white-space:pre-wrap;word-break:break-word;font-size:13px;max-height:50vh;ov
 .workspace-group[open]>summary{margin-bottom:8px;border-bottom:1px solid var(--raptor-line)}
 .tool-card{margin:12px 0}
 @media(min-width:480px){#bottomNav{border-left:1px solid var(--raptor-line);border-right:1px solid var(--raptor-line)}}
+
+/* Espacio de trabajo unificado: una sola zona central, una sección activa. */
+.workspace-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:12px 0 5px;padding:5px;border:1px solid var(--raptor-line);border-radius:12px;background:#0c1216}
+.workspace-nav button{min-width:0;min-height:46px;margin:0;padding:6px 3px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--raptor-muted);font-size:13px;font-weight:650}
+.workspace-nav button[aria-selected="true"]{border-color:#78414a;background:#302025;color:var(--raptor-text)}
+.workspace-hint{min-height:22px;margin:4px 3px 10px;color:var(--raptor-muted);font-size:13px}
+.workspace-group{scroll-margin-top:12px}
+body.workspace-ready .workspace-group:not([open]){display:none}
+.workspace-group[open]{display:block;animation:workspace-in .16s ease-out}
+body.workspace-ready .workspace-group[open]>summary{display:none}
+#work>h2#wname{margin-top:14px}
+#work>#bk{margin-top:8px}
+@keyframes workspace-in{from{opacity:.72;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.workspace-group[open]{animation:none}}
+@media(max-width:360px){.workspace-nav{gap:3px;padding:3px}.workspace-nav button{font-size:12px;min-height:44px}}
