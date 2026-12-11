@@ -1,4 +1,4 @@
-// Service worker de Raptor Engine v0.3.1.
+// Service worker de Raptor Engine v0.3.2.
 // Todas las operaciones quedan limitadas al alcance de ESTA instalación.
 // No consulta ni elimina cachés pertenecientes a otras aplicaciones del mismo origen.
 // Incrementa rN cuando cambie cualquier recurso de F: un mismo nombre de caché nunca debe identificar contenidos distintos.
