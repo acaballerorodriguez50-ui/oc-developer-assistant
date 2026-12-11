@@ -213,10 +213,10 @@ test('eliminar proyecto borra sus datos propios y conserva los blobs compartidos
  const first=await importExternalProject('proyecto A',{
   'shared.txt':new TextEncoder().encode('contenido compartido'),
   'only-a.txt':new TextEncoder().encode('solo A')
- },source);
+ },{...source,fileCount:2,totalBytes:26});
  const second=await importExternalProject('proyecto B',{
   'shared.txt':new TextEncoder().encode('contenido compartido')
- },{...source,owner:'other-owner',repo:'other-project'});
+ },{...source,owner:'other-owner',repo:'other-project',fileCount:1,totalBytes:20});
  const pid=first.project.id,sid=first.snapshot.id;
  await db.tx(['marks','backups','lessons','proposals','meta'],async o=>{
   await o.marks.put({id:sid,kind:'stable'});
@@ -241,7 +241,7 @@ test('eliminar proyecto borra sus datos propios y conserva los blobs compartidos
 });
 
 test('si falla una escritura al eliminar un proyecto, se revierte toda la eliminación',async()=>{
- const created=await importExternalProject('proyecto protegido',{'a.txt':new TextEncoder().encode('conservar')},source);
+ const created=await importExternalProject('proyecto protegido',{'a.txt':new TextEncoder().encode('conservar')},{...source,fileCount:1,totalBytes:9});
  db.inject(2);
  await assert.rejects(deleteProject(created.project.id),/Fallo de almacenamiento simulado/);
  db.inject(0);
