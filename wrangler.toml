@@ -1,0 +1,6 @@
+# Configuración candidata de Cloudflare Pages.
+# Este archivo no crea ni despliega recursos por sí solo.
+name = "raptor-engine"
+pages_build_output_dir = "./dist"
+compatibility_date = "2026-12-11"
+send_metrics = false
