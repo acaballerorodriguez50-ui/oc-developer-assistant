@@ -183,7 +183,9 @@ function registrationHarness({waiting=null,installing=null,controller=true}={}) 
     V:{log(){}}
   };
   const start=appSource.indexOf("if('serviceWorker'in navigator){");
-  const end=appSource.indexOf('\nV.recover()',start);
+  // La recuperación pasó de recover() a recoverDetailed(); usar el comentario
+  // de separación estable evita acoplar esta prueba al nombre de la API.
+  const end=appSource.indexOf('\n// V.recover().then',start);
   assert.ok(start>=0&&end>start,'no se encontró el bloque real de registro del Service Worker');
   runInNewContext(appSource.slice(start,end),context);
   return {
