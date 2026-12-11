@@ -137,7 +137,7 @@ test('la interfaz no crea recursos de red o imagen dinámicos',()=>{
 
 // Estas pruebas ejecutan las funciones y el bloque de registro reales extraídos de app.js.
 // Los objetos de navegador son dobles controlados; no sustituyen una prueba en Chrome.
-function reloadHarness({busy=false,controls=[],submit=null,buttons=[],confirmResult=false,mutated=false,mutatedDraft=false}={}) {
+function reloadHarness({busy=false,controls=[],submit=null,buttons=[],confirmResult=false,mutated=false,mutatedDraft=false,editorDirty=false}={}) {
   const start=appSource.indexOf('function hasUnsavedDraft(){');
   const end=appSource.indexOf('\n\nconst fmt=',start);
   assert.ok(start>=0&&end>start,'no se encontró la lógica real de protección de recarga');
@@ -157,7 +157,7 @@ function reloadHarness({busy=false,controls=[],submit=null,buttons=[],confirmRes
     }
   };
   const context={
-    document,busy,pendingPatch:null,
+    document,busy,pendingPatch:null,assistantEditor:{hasUnsaved(){return editorDirty}},
     confirm(){events.confirms++;return confirmResult},
     location:{reload(){events.reloads++}},
     out(message){events.messages.push(message)}
@@ -215,6 +215,15 @@ test('la función real protege borradores y respeta la decisión de confirmació
   assert.equal(cancel.confirms,1);
   assert.equal(cancel.reloads,0);
   const accept=reloadHarness({controls,confirmResult:true});
+  assert.equal(accept.confirms,1);
+  assert.equal(accept.reloads,1);
+});
+
+test('la función real protege también los cambios sin guardar del editor integrado',()=>{
+  const cancel=reloadHarness({editorDirty:true,confirmResult:false});
+  assert.equal(cancel.confirms,1);
+  assert.equal(cancel.reloads,0);
+  const accept=reloadHarness({editorDirty:true,confirmResult:true});
   assert.equal(accept.confirms,1);
   assert.equal(accept.reloads,1);
 });
