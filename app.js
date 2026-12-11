@@ -69,6 +69,7 @@ $('navWork').onclick=safe(async()=>{if(busy)return out('Espera un momento: hay o
 $('navTools').onclick=safe(()=>{if(busy)return out('Espera un momento: hay otra operación en curso.');show('tools')});
 $('back').onclick=safe(()=>{if(history.state&&history.state.v==='work')history.back();else return goHome()});
 addEventListener('popstate',e=>safe(async()=>{const s=e.state;if(busy){history.pushState({v:'work',id:pid},'');return out('Espera un momento: hay otra operación en curso.')}
+ if(s&&s.v==='tools'){show('tools');return}
  if(s&&s.v==='work'&&s.id)await openProject(s.id,true);else await goHome()})());
 history.replaceState(null,'');
 async function renderWork(){const my=++seq,id=pid;$('fileBrowser').hidden=true;$('fileList').replaceChildren();$('fileContent').textContent='Selecciona un archivo para consultarlo.';$('analysis').hidden=true;$('analysisOut').textContent='';const ss=(await V.summaries()).find(x=>x.id===id);if(my!==seq||pid!==id)return;
