@@ -66,3 +66,27 @@ test('las copias registran generación y descarga iniciada sin afirmar que ya se
   assert.match(vcs,/descarga de copia iniciada/);
   assert.match(vcs,/pendiente de verificación/);
 });
+
+test('el inicio muestra el estado persistente del autodiagnóstico',()=>{
+  assert.match(html,/id="healthStatus"/);
+  assert.match(html,/id="healthSummary"/);
+  assert.match(html,/id="healthDetail"/);
+  assert.match(html,/id="healthRunNow"/);
+  assert.match(app,/HEALTH_INTERVAL=24\*60\*60\*1000/);
+  assert.match(app,/setInterval\(\(\)=>void runAutomaticDiagnostic\(false\),15\*60\*1000\)/);
+  assert.match(app,/document\.addEventListener\('visibilitychange'/);
+});
+
+test('el autodiagnóstico se aplaza si hay operaciones o un proyecto abierto',()=>{
+  assert.match(app,/if\(autoDiagnosticRunning\|\|busy\|\|document\.hidden\|\|currentView==='work'\|\|hasUnsavedDraft\(\)\|\|learningOperationActive\(\)\)return false/);
+  assert.match(app,/HEALTH_KEY='raptor-health-auto-diagnostic-v1'/);
+  assert.match(app,/writeHealthState\(state\)/);
+});
+
+test('el autoaprendizaje registra fallos como observaciones experimentales, nunca como soluciones verificadas',()=>{
+  assert.match(app,/scope:'reusable',author:'raptor-generated'/);
+  assert.match(app,/status:'experimental',confidence:'low'/);
+  assert.match(app,/La causa todavía no está confirmada/);
+  assert.match(app,/No se aplicó ninguna reparación/);
+  assert.match(app,/Raptor no puede marcarla como conocimiento verificado por sí solo/);
+});
