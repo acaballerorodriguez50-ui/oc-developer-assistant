@@ -250,8 +250,22 @@ Resumen vinculante:
 **Validación:** ejecución CI del commit de estos cambios pendiente al redactar esta sección. Prueba real en Chrome Android también pendiente.
 
 
-## 9. Primera reparación automática delimitada
+## 12. Primera reparación automática delimitada
 
 La primera reparación automática implementada en la rama es la reconciliación de un contador de versiones entero y atrasado con el historial existente. Su alcance, condiciones de bloqueo, registro de auditoría, reversión condicionada y pruebas están descritos en `docs/RAPTOR_AUTONOMY_POLICY_2026-12-11.md`.
 
 No se reparan automáticamente contadores de tipo inválido ni historiales con metadatos ambiguos. No se modifican archivos del proyecto, blobs o instantáneas existentes. La corrección se comunica en la interfaz. La implementación no se considera validada hasta superar CI y las pruebas posteriores en Android.
+
+
+## 13. Cierre técnico de la etapa y validación de la primera reparación
+
+- Se revisó la reparación del contador de versiones y sus límites. La reparación solo eleva un contador entero atrasado hasta el máximo número de versión que puede justificarse con metadatos coherentes; nunca reduce ni reutiliza números.
+- Se comprobó que la reparación se registra en IndexedDB y que un fallo del guardado posterior intenta revertirla únicamente si el historial no avanzó.
+- Se completó la propagación del resultado de reparación en las restauraciones: si la corrección ocurre al crear el punto de protección previo, el resultado final de restauración conserva esa evidencia.
+- La interfaz comunica la reparación al usuario en los flujos de añadir archivos, aceptar un cambio preparado, restaurar una versión y cargar una copia de versión.
+- Se añadió una prueba automatizada que verifica la propagación de la reparación a través de una restauración completa.
+- La CI #1056 validó el estado anterior de la reparación con 217/217 pruebas; la validación de los últimos cambios de notificación y propagación queda sujeta a la ejecución CI posterior a este commit.
+
+**Pendiente fuera de CI:** abrir la rama candidata en Chrome Android y comprobar navegación táctil, diseño, restauración, notificación de reparación, persistencia y funcionamiento sin conexión. No se puede declarar cerrada la validación del dispositivo hasta ejecutar esas comprobaciones reales.
+
+La rama permanece aislada. No se ha fusionado con `main`, publicado ni desplegado.
