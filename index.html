@@ -76,7 +76,8 @@
   <div class="acc"><button class="big primary" id="im">Añadir archivos</button><small>Incorpora archivos y guarda una nueva versión sin perder la anterior.</small></div>
   <div class="acc"><button class="big" id="browse">Explorar archivos</button><small>Consulta los archivos de la última versión.</small></div>
   <section id="fileBrowser" hidden><h3>Archivos del proyecto</h3><div id="fileList"></div><pre id="fileContent">Selecciona un archivo para consultarlo.</pre></section>
-  <div class="acc"><button class="big primary" id="pbMake">Crear copia completa del proyecto</button><small>Guarda todas las versiones, marcas de estabilidad y memoria exclusiva del proyecto. Límite inicial: 40 MiB de archivos únicos.</small></div><div class="acc"><button class="big" id="backupCheck">Comprobar copia</button><small>Selecciona el ZIP guardado. Raptor reconoce si es una copia de versión o del proyecto completo y aplica las comprobaciones correspondientes.</small></div><div class="acc"><button class="big" id="iz">Cargar copia de versión</button><small>Incorpora una copia de versión al proyecto. La recuperación de copias completas se añadirá en la etapa correspondiente.</small></div>
+  <div class="acc"><button class="big primary" id="backupSave">Guardar copia</button><small id="backupTargetHint">Destino de la copia: todo el proyecto, con su historial y memoria. Si seleccionas una versión del historial, se guardará solo esa versión.</small></div>
+  <div class="acc"><button class="big" id="backupLoad">Cargar copia</button><small>Selecciona un ZIP del teléfono. Raptor identifica automáticamente si contiene una versión o un proyecto completo, comprueba su integridad y evita crear duplicados.</small></div>
   
  </details>
  <details class="workspace-group">
@@ -112,7 +113,7 @@
    </section>
   </section>
  </details>
- <input id="fi" type="file" multiple hidden><input id="zi" type="file" accept=".zip,application/zip,application/x-zip-compressed" hidden><input id="backupInput" type="file" accept=".zip,application/zip,application/x-zip-compressed" hidden>
+ <input id="fi" type="file" multiple hidden><input id="backupInput" type="file" accept=".zip,application/zip,application/x-zip-compressed" hidden>
 </main>
 <nav id="bottomNav" aria-label="Navegación principal">
  <button id="navProjects" type="button" aria-current="page"><span aria-hidden="true">▦</span><span>Proyectos</span></button>
