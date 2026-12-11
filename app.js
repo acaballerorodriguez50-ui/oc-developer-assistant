@@ -197,6 +197,22 @@ $('fi').onchange=guard(async e=>{const fs=[...e.target.files],id=pid;e.target.va
  const s=await V.commit(id,m.files,msg,'dev',l.length?l[l.length-1].id:id+':0');out(`Versión #${s.n} guardada y comprobada.\n`+lst('Añadidos',m.added)+lst('Reemplazados',m.replaced)+lst('Sin cambios',m.unchanged));await renderWork()});
 $('zi').onchange=guard(async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const id=pid;if(!id)return out('Abre primero un proyecto.');const base=await V.snaps(id),head=base[base.length-1],expected=head?.id||id+':0';const bytes=new Uint8Array(await f.arrayBuffer());const s=await V.importZip(id,bytes,expected);out(`Copia recuperada y comprobada: quedó como versión #${s.n}.`);await renderWork()});
 $('vi').onchange=guard(async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const r=await V.confirmBackup(pid,new Uint8Array(await f.arrayBuffer()));out(`✔ Copia comprobada: el archivo guardado está bien y coincide con la versión #${r.n}.`);await renderWork()});
+
+$('pbMake').onclick=guard(async()=>{
+ const id=pid;if(!id)return out('Abre primero un proyecto.');
+ const project=(await V.summaries()).find(x=>x.id===id);if(!project)return out('El proyecto ya no está disponible.');
+ const result=await V.makeProjectBackup(id);
+ dl(result.blob,project.name+'_copia_completa.zip');
+ out('Copia completa generada y verificada por Raptor.\\n'+result.stats.versions+' versiones · '+result.stats.uniqueBlobs+' archivos únicos · '+(result.size/1048576).toFixed(2)+' MiB.\\nLa descarga se ha iniciado, pero Chrome no confirma que el archivo haya quedado guardado. Selecciónalo después en «Comprobar copia completa guardada» para verificar el archivo externo.');
+});
+$('pbCheck').onclick=()=>{if(!pid)return out('Abre primero un proyecto.');$('pbi').click()};
+$('pbi').onchange=guard(async e=>{
+ const file=e.target.files[0],id=pid;e.target.value='';if(!file)return;if(!id)return out('Abre primero un proyecto.');
+ if(file.size>V.PROJECT_BACKUP_LIMIT+3*1024*1024)return out('El archivo supera el límite inicial de comprobación de copias completas.');
+ const result=await V.confirmProjectBackup(id,new Uint8Array(await file.arrayBuffer())),s=result.stats;
+ out('✔ Copia completa comprobada: el archivo seleccionado pertenece a este proyecto y su manifiesto, historial, marcas, memoria exclusiva y archivos superaron las comprobaciones de integridad.\\n'+s.versions+' versiones · '+s.uniqueBlobs+' archivos únicos · '+(result.archiveBytes/1048576).toFixed(2)+' MiB.\\nLa comprobación confirma el archivo seleccionado ahora; no garantiza que Chrome lo conserve indefinidamente.');
+});
+
 // ---- Cambios de texto con revisión y autorización explícita ----
 function clearPatchReview(){pendingPatch=null;$('patchReview').hidden=true;$('patchDiff').textContent='';$('patchMeta').textContent=''}
 $('patchReject').onclick=()=>{if(busy)return out('Hay una operación en curso. No se puede rechazar ni cancelar un guardado que ya comenzó; espera a que termine.');clearPatchReview();out('Propuesta rechazada. No se guardó ningún cambio.')};
