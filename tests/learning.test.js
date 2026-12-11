@@ -64,7 +64,7 @@ test('las propuestas heurísticas se deduplican y enlazan lecciones vigentes',as
  await saveLesson({scope:'reusable',title:'Eval JS',tags:['eval','js'],observations:'Obs',tests:'Prueba',testRun:executed,status:'verified'});
  const issue={code:'Eval',path:'src/app.js',line:3,detail:'Se encontró eval()'};
  const first=await proposeFromIssue('project-A','project-A:1',issue),again=await proposeFromIssue('project-A','project-A:1',issue);
- assert.equal(first.id,again.id);assert.equal(first.relatedLessons.length,1);assert.equal(first.relatedLessons[0].author,'user');assert.equal(first.relatedLessons[0].source.type,'manual');assert.equal(first.relatedLessons[0].verifiedBy,'user');
+ assert.equal(first.id,again.id);assert.deepEqual(first.patchHint,{code:'Eval',path:'src/app.js',line:3});assert.equal(first.relatedLessons.length,1);assert.equal(first.relatedLessons[0].author,'user');assert.equal(first.relatedLessons[0].source.type,'manual');assert.equal(first.relatedLessons[0].verifiedBy,'user');
  assert.equal((await listProposals('project-A')).length,1);
 });
 
@@ -284,4 +284,15 @@ test('el razonamiento funciona sin fragmento cuando el archivo no está disponib
  const result=await reasonAboutIssue('reasoning-context','reasoning-context:2',{code:'Eval',path:'missing.js',line:10});
  assert.doesNotMatch(result.evidence,/Contexto de código leído/);
  assert.match(result.reasoning.join(' '),/No se recibió un fragmento/i);
+});
+
+test('una propuesta preparada puede volver a autorizarse sin aplicar código',async()=>{
+ const p=await createProposal({projectId:'patch-flow',title:'Revisar debugger',problem:'src/app.js línea 2',evidence:'Hallazgo estático',recommendation:'Retirar si no es intencional',patchHint:{code:'Depuración',path:'src/app.js',line:2}});
+ await updateProposalStatus(p.id,'approved-for-preparation','Autorizada para preparar');
+ const prepared=await updateProposalStatus(p.id,'prepared','Diff preparado; no guardado');
+ assert.equal(prepared.status,'prepared');
+ const retry=await updateProposalStatus(p.id,'approved-for-preparation','El usuario descartó el diff y desea reintentar');
+ assert.equal(retry.status,'approved-for-preparation');
+ assert.equal(retry.history.length,4);
+ assert.deepEqual(retry.patchHint,{code:'Depuración',path:'src/app.js',line:2});
 });

@@ -8,6 +8,24 @@ const field=(parent,labelText,control)=>{const wrap=el('label','learning-field')
 const select=(items)=>{const s=el('select');for(const [value,label] of items){const o=el('option','',label);o.value=value;s.append(o)}return s};
 const button=(label,fn,cls='sm')=>{const b=el('button',cls,label);b.type='button';b.addEventListener('click',fn);return b};
 const note=(parent,message,kind='hint')=>parent.append(el('p',kind,message));
+
+const automaticChangeForProposal=async proposal=>{
+ const hint=proposal?.patchHint;
+ if(hint?.code!=='Depuración'||typeof hint.path!=='string'||!Number.isSafeInteger(hint.line)||hint.line<1)return null;
+ const snaps=await V.snaps(proposal.projectId),base=snaps.reduce((a,b)=>!a||b.n>a.n?b:a,null);
+ if(!base||base.id!==proposal.sourceVersionId)return null;
+ const files=await V.read(base.id),bytes=files[hint.path];
+ if(!(bytes instanceof Uint8Array)||bytes.length>1024*1024||bytes.some(x=>x===0))return null;
+ let source;try{source=new TextDecoder('utf-8',{fatal:true}).decode(bytes)}catch{return null}
+ const lines=source.split(/\\r\\n|\\n|\\r/);
+ if(hint.line>lines.length)return null;
+ const target=lines[hint.line-1];
+ if(!/^\\s*debugger\\s*;?\\s*$/.test(target))return null;
+ const newline=source.match(/\\r\\n|\\n|\\r/)?.[0]||'';
+ const find=target+(hint.line<lines.length?newline:'');
+ if(!find.trim())return null;
+ return {baseVersionId:base.id,changes:[{path:hint.path,expectedHash:await V.sha(bytes),operations:[{find,replace:''}]}]};
+};
 const sourceContextForIssue=(issue,files)=>{
  if(!issue||typeof issue.path!=='string'||!Number.isSafeInteger(issue.line)||issue.line<1)return '';
  const bytes=files?.[issue.path];
@@ -27,7 +45,7 @@ const sourceName={manual:'Registro manual','manual-test':'Prueba manual', 'patch
 const verifierName={user:'Verificada por el usuario (Raptor no ejecutó las pruebas).','external-tool':'Verificada con evidencia de una herramienta externa (no ejecutada por Raptor).',raptor:'Verificada por Raptor',unknown:'Verificación histórica: no consta quién la realizó.'};
 const stateName={experimental:'Experimental',verified:'Verificada',failed:'Fallida',superseded:'Sustituida',proposed:'Propuesta','approved-for-preparation':'Autorizada para preparar',rejected:'Rechazada',prepared:'Cambio preparado',validated:'Validada'};
 
-export async function initLearningPanel({projectId,versionId}={}){
+export async function initLearningPanel({projectId,versionId,onPreparePatch}={}){
  const root=document.getElementById('learningPanel');if(!root)return;
  root.replaceChildren();
  const head=el('div','learning-head');head.append(el('h3','','Aprendizaje de Raptor'),el('p','hint','Experiencias y propuestas locales. No se envían a otros servicios ni se incluyen en los ZIP de proyectos todavía.'));root.append(head);
@@ -109,7 +127,23 @@ export async function initLearningPanel({projectId,versionId}={}){
     if(proposal.status==='proposed'){
      card.append(button('Autorizar preparación',async()=>{await updateProposalStatus(proposal.id,'approved-for-preparation','El usuario autorizó preparar un cambio; todavía no autoriza aplicarlo.');await generateProposals()}));
      card.append(button('Rechazar',async()=>{await updateProposalStatus(proposal.id,'rejected','Propuesta rechazada por el usuario.');await generateProposals()}));
-    }else card.append(el('small','', 'Estado: '+(stateName[proposal.status]||proposal.status)+'. La autorización no modifica archivos.'));
+    }else if(proposal.status==='approved-for-preparation'){
+     const canAuto=proposal.patchHint?.code==='Depuración';
+     if(canAuto)card.append(button('Preparar eliminación segura de debugger',async()=>{
+      try{
+       const patch=await automaticChangeForProposal(proposal);
+       if(!patch){note(card,'No se pudo generar un cambio automático seguro: el archivo, la versión o la línea ya no coincide con el hallazgo. No se modificó nada.','warn');return}
+       if(typeof onPreparePatch!=='function'){note(card,'La preparación de cambios no está disponible en esta vista.','warn');return}
+       const ready=await onPreparePatch({proposal,...patch});
+       if(ready){await updateProposalStatus(proposal.id,'prepared','Parche exacto preparado para revisión. Todavía no se guardó en el proyecto.');await generateProposals()}
+      }catch(error){note(card,'No se pudo preparar el cambio: '+(error?.message||'error'),'warn')}
+     }));
+     else note(card,'RE todavía no dispone de una transformación automática suficientemente segura para este tipo de hallazgo. La propuesta sigue autorizada, pero no se inventará un cambio de código.','hint');
+     card.append(button('Retirar autorización',async()=>{await updateProposalStatus(proposal.id,'rejected','El usuario retiró la autorización de preparación.');await generateProposals()}));
+    }else if(proposal.status==='prepared'){
+     note(card,'El cambio está preparado, pero aún requiere revisión y aceptación explícita en el panel de cambios.','learning-success');
+     card.append(button('Reintentar preparación',async()=>{await updateProposalStatus(proposal.id,'approved-for-preparation','El usuario solicitó volver a preparar el cambio.');await generateProposals()}));
+    }else card.append(el('small','', 'Estado: '+(stateName[proposal.status]||proposal.status)+'.'));
     proposals.append(card)
    }
    note(proposals,'Se generaron '+issues.length+' propuestas heurísticas a partir de señales del analizador. No son diagnósticos confirmados ni correcciones automáticas.');

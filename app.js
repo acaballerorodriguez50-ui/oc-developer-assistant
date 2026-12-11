@@ -1,4 +1,4 @@
-import*as V from './vcs.js';import*as db from './db.js';import{importGitHubProject,findGitHubNameConflict}from'./github-import.js';import{run}from './selftest.js';import{analyzeSnapshot,formatBytes,classifyFile}from'./analyzer.js';import{preparePatch}from'./patch.js';import{initLearningPanel}from'./learning-ui.js';import{ensureInitialLessons,saveLesson,listLessons,findRelevantLessons,findHistoricalLessons}from'./learning.js';import{redactSecrets}from'./security.js';
+import*as V from './vcs.js';import*as db from './db.js';import{importGitHubProject,findGitHubNameConflict}from'./github-import.js';import{run}from './selftest.js';import{analyzeSnapshot,formatBytes,classifyFile}from'./analyzer.js';import{preparePatch}from'./patch.js';import{initLearningPanel}from'./learning-ui.js';import{ensureInitialLessons,saveLesson,listLessons,findRelevantLessons,findHistoricalLessons,updateProposalStatus}from'./learning.js';import{redactSecrets}from'./security.js';
 const VER='0.3.3',$=i=>document.getElementById(i),errorDetails=error=>{if(error instanceof Error){const stack=typeof error.stack==='string'?error.stack.split('\n').slice(0,3).join(' | '):'';return[error.name||'Error',error.message||'Sin mensaje',stack].filter(Boolean).join(' · ')}return String(error??'Error desconocido')},out=m=>{const safe=redactSecrets(m||'').value;$('out').textContent=safe;$('msgs').hidden=!safe;if(safe)$('msgs').scrollIntoView({block:'nearest'})},sequenceRepairNote=s=>s?.sequenceRepair?'\nRaptor corrigió automáticamente el contador de versiones ('+s.sequenceRepair.previousSeq+' → '+s.sequenceRepair.repairedSeq+') usando el historial existente.':'',acknowledgeSequenceRepair=async s=>{if(!s?.sequenceRepair?.key)return;try{await V.markSequenceRepairReported(s.sequenceRepair.key)}catch(e){V.log('warn','no se pudo registrar que se mostró el aviso de reparación: '+(e?.message||'error'))}};let pid=null,busy=false,seq=0,pendingPatch=null,importController=null,backupTargetSid=null;
 const dl=(blob,name)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name.replace(/[\\/:*?"<>|\x00-\x1f]/g,'_');a.hidden=true;document.body.append(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(a.href)},6e4)};
 const guard=f=>async(...a)=>{if(busy)return out('Espera un momento: hay otra operación en curso.');busy=true;if($('patchReject'))$('patchReject').disabled=true;try{await f(...a)}catch(e){const m=e?.message||'error inesperado';out(/El proyecto cambió mientras se preparaba la operación/.test(m)?'Otra pestaña guardó cambios mientras preparabas esta operación. No se sobrescribió nada. Revisa la versión más reciente y repite la operación.':'No se pudo completar: '+m);V.log('error',errorDetails(e))}finally{busy=false;if($('patchReject'))$('patchReject').disabled=false}};
@@ -125,7 +125,7 @@ async function renderWork(){const my=++seq,id=pid;$('fileBrowser').hidden=true;$
  if(pbs.verified){const current=pbs.verified.projectSeq===ss.versions&&!ss.invalidVersions;w(current?'info':'warn',`Última copia completa comprobada: ${fmt(pbs.verified.tsVer)} · contiene ${nver(pbs.verified.projectSeq)}.`+(current?' Coincide con el historial válido actual.':' Hay cambios posteriores o versiones dañadas; conviene crear otra copia.'))}
  if(pbs.latest&&pbs.latest.state!=='verified')w('info',pbs.latest.state==='generated'?'Hay una copia completa generada; falta iniciar la descarga y cargar el ZIP guardado.':'La descarga de la copia completa se inició; falta cargar el ZIP guardado para completar la comprobación.');
  if(!snaps.some(x=>x.id===backupTargetSid))backupTargetSid=null;updateBackupTargetHint(snaps);
- if(!snaps.length){l.append(D('p','','Aquí aparecerán tus versiones.'));await initLearningPanel({projectId:id,versionId:null});return}
+ if(!snaps.length){l.append(D('p','','Aquí aparecerán tus versiones.'));await initLearningPanel({projectId:id,versionId:null,onPreparePatch:guard(prepareLearningPatch)});return}
  l.append(D('p','hint','«Estable» marca una versión que sabes que funciona bien y conserva la descarga ZIP automática. También puedes elegir cualquier versión y usar «Guardar copia».'));
  const projectChoice=Object.assign(document.createElement('input'),{type:'radio',name:'backupVersionTarget',value:'',id:'backupProjectTarget',checked:!backupTargetSid});
  projectChoice.onchange=()=>{backupTargetSid=null;updateBackupTargetHint(snaps)};
@@ -140,7 +140,7 @@ async function renderWork(){const my=++seq,id=pid;$('fileBrowser').hidden=true;$
   const zipIt=async()=>{const{blob,rec}=await V.makeBackup(s.id);dl(blob,ss.name+'_v'+s.n+'.zip');await V.markDownloaded(rec.id);await V.log('info','copia de versión #'+s.n+' generada y verificada; descarga iniciada, guardado externo pendiente de confirmar');out('Copia de la versión #'+s.n+' generada y descarga iniciada. Para cargarla y comprobarla, usa «Cargar copia»; si ya existe, Raptor no la duplicará.');await renderWork()};
   if(kd!=='stable')B('Marcar como estable',async()=>{await V.markStable(s.id);await zipIt()});
   B('Volver a esta versión',async()=>{if(!confirm(`Vas a volver a la versión #${s.n}.\n\nAntes se guarda automáticamente lo que tienes ahora como «punto de restauración», así que no pierdes nada.\n\n¿Continuar?`))return;const restored=await V.restore(id,s.id);out('Listo: se volvió a esa versión y se comprobó que quedó bien.'+sequenceRepairNote(restored));await acknowledgeSequenceRepair(restored);await renderWork()});
-  l.append(r)});await initLearningPanel({projectId:id,versionId:snaps[0]?.id||null})}
+  l.append(r)});await initLearningPanel({projectId:id,versionId:snaps[0]?.id||null,onPreparePatch:guard(prepareLearningPatch)})}
 // ---- Crear proyecto ----
 const closeForm=()=>{$('newForm').hidden=true;$('newBtn').hidden=false};
 $('newBtn').onclick=()=>{out('');$('newForm').hidden=false;$('newBtn').hidden=true;$('newName').value='';$('newName').focus()};
@@ -288,9 +288,23 @@ $('backupInput').onchange=guard(async e=>{
    (result.renamed?'\nEl nombre se ajustó a «'+result.project.name+'» para evitar confundirlo con otro proyecto.':''));
  }
 });
+// Prepara cambios procedentes del análisis local, pero nunca los guarda.
+async function prepareLearningPatch({proposal,baseVersionId,changes}={}){
+ if(!pid||proposal?.projectId!==pid)return out('El proyecto cambió. Abre el proyecto de origen y vuelve a analizarlo.'),false;
+ const snaps=await V.snaps(pid),base=snaps.reduce((a,b)=>!a||b.n>a.n?b:a,null);
+ if(!base||base.id!==baseVersionId||proposal.sourceVersionId!==base.id)return out('La versión del proyecto cambió desde el análisis. No se preparó ningún cambio; vuelve a analizar.'),false;
+ const files=await V.read(base.id),prepared=await preparePatch(base,files,{baseVersionId,changes});
+ if(prepared.changedFiles!==1)throw Error('Esta preparación automática esperaba exactamente un archivo.');
+ const path=prepared.summary[0].path,oldText=new TextDecoder('utf-8',{fatal:true}).decode(files[path]),newText=new TextDecoder('utf-8',{fatal:true}).decode(prepared.files[path]),lines=V.lineDiff(oldText,newText);
+ pendingPatch={pid,baseVersionId:base.id,prepared,path,proposalId:proposal.id};
+ $('patchDiff').textContent=lines?lines.slice(0,240).join('\\n'):'El cambio está preparado, pero el diff supera el límite de comparación.';
+ $('patchMeta').textContent='Propuesta: '+proposal.title+' · Proyecto: '+$('wname').textContent+' · Archivo: '+path+' · Versión base: #'+base.n+' · '+prepared.summary[0].oldBytes+' → '+prepared.summary[0].newBytes+' bytes. Aún no se ha guardado.';
+ $('patchReview').hidden=false;$('patchReview').scrollIntoView({block:'nearest'});
+ return true;
+}
 // ---- Cambios de texto con revisión y autorización explícita ----
 function clearPatchReview(){pendingPatch=null;$('patchReview').hidden=true;$('patchDiff').textContent='';$('patchMeta').textContent=''}
-$('patchReject').onclick=()=>{if(busy)return out('Hay una operación en curso. No se puede rechazar ni cancelar un guardado que ya comenzó; espera a que termine.');clearPatchReview();out('Propuesta rechazada. No se guardó ningún cambio.')};
+$('patchReject').onclick=guard(async()=>{const pending=pendingPatch;clearPatchReview();if(pending?.proposalId){await updateProposalStatus(pending.proposalId,'approved-for-preparation','El usuario descartó el diff preparado; no se guardó ningún cambio. Puede prepararse de nuevo.')}out('Propuesta descartada. No se guardó ningún cambio.')});
 $('patchPrepare').onclick=guard(async()=>{
  const id=pid,path=$('patchFile').value,find=$('patchFind').value,replace=$('patchReplace').value;
  clearPatchReview();

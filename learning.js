@@ -81,6 +81,7 @@ export async function createProposal(input={}){
   evidence:text(input.evidence,3000,'Evidencia',true),cause:text(input.cause||'',2000,'Causa probable'),
   alternatives:text(input.alternatives||'',2000,'Alternativas'),recommendation:text(input.recommendation,3000,'Propuesta',true),
   affectedFiles:Array.isArray(input.affectedFiles)?input.affectedFiles.slice(0,30).map(x=>text(x,300,'Archivo')):[],
+  patchHint:input.patchHint&&typeof input.patchHint==='object'?{code:text(input.patchHint.code||'',80,'Código de hallazgo'),path:text(input.patchHint.path||'',300,'Archivo de hallazgo'),line:Number.isSafeInteger(input.patchHint.line)&&input.patchHint.line>0?input.patchHint.line:null}:null,
   risks:text(input.risks||'',2000,'Riesgos'),tests:text(input.tests||'',2000,'Pruebas propuestas'),
   confidence:CONFIDENCE.has(input.confidence)?input.confidence:'low',
   relatedLessons:Array.isArray(input.relatedLessons)?input.relatedLessons.slice(0,5).map(x=>({id:text(x.id,100,'Lección relacionada',true),title:text(x.title,120,'Título relacionado',true),scope:TYPES.has(x.scope)?x.scope:'project',status:LESSON_STATES.has(x.status)?x.status:'experimental',confidence:CONFIDENCE.has(x.confidence)?x.confidence:'low',author:AUTHORS.has(x.author)?x.author:'unknown',source:{type:SOURCE_TYPES.has(x.source?.type)?x.source.type:'unknown',ref:text(x.source?.ref||'',300,'Referencia relacionada'),context:text(x.source?.context||'',500,'Contexto relacionado')},verifiedBy:VERIFIERS.has(x.verifiedBy)?x.verifiedBy:'unknown',limitations:text(x.limitations||'',1000,'Limitaciones relacionadas')})):[],
@@ -94,12 +95,12 @@ export async function listProposals(projectId){
  return all.filter(x=>x.projectId===projectId).sort((a,b)=>b.updatedAt-a.updatedAt);
 }
 // Contrato de transiciones: proposed → approved-for-preparation/rejected;
-// approved-for-preparation → prepared/rejected; prepared → validated/failed;
+// approved-for-preparation → prepared/rejected; prepared → approved-for-preparation (reintento), validated/failed;
 // validated, rejected y failed son estados terminales.
 const NEXT={
  proposed:new Set(['approved-for-preparation','rejected']),
  'approved-for-preparation':new Set(['prepared','rejected']),
- prepared:new Set(['validated','failed']),
+ prepared:new Set(['approved-for-preparation','validated','failed']),
  validated:new Set(),rejected:new Set(),failed:new Set()
 };
 export async function updateProposalStatus(proposalId,status,note=''){
@@ -210,6 +211,7 @@ export async function proposeFromIssue(projectId,versionId,issue){
  const previous=(await listProposals(projectId)).find(x=>x.sourceVersionId===versionId&&x.title===analysis.title&&x.problem===analysis.problem);
  if(previous)return previous;
  return createProposal({...analysis,projectId,sourceVersionId:versionId,
+  patchHint:{code:issue.code||'',path:issue.path||'',line:issue.line||null},
   alternatives:analysis.alternatives.join(' '),
   risks:analysis.risks+' Hipótesis alternativas: '+analysis.alternatives.join(' ')+' Razonamiento: '+analysis.reasoning.join(' ')});
 }
