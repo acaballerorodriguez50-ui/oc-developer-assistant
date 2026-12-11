@@ -22,6 +22,8 @@ test('la navegación mantiene una sola sección abierta y admite teclado',()=>{
   assert.match(controller,/ArrowLeft.*ArrowRight.*Home.*End/);
   assert.match(controller,/aria-selected/);
   assert.match(controller,/window\.RaptorWorkspace/);
+  assert.match(controller,/workspace-ready/);
+  assert.match(cssFallback,/workspace-ready/);
 });
 
 test('el service worker incluye el controlador nuevo y usa una caché versionada',()=>{
