@@ -7,6 +7,7 @@ export const PROVIDER_ROUTES=Object.freeze({
  general:Object.freeze(['openai','deepseek','claude'])
 });
 const PROVIDERS=new Set(['deepseek','claude','openai']);
+const preparedConsultations=new WeakMap();
 const ROLES=new Set(['system','user','assistant']);
 const MAX_MESSAGE=12000,MAX_TOTAL=24000,MAX_ANSWER=24000;
 const CONTEXT_TEXT_LIMITS=Object.freeze({
@@ -122,13 +123,17 @@ export function createRaptorCore({localReasoner=null,providerTransport=null,enab
    if(typeof localReasoner!=='function')throw Error('El razonamiento local no está conectado');
    return localReasoner(...args);
   },
-  prepareExternalConsultation({question,context={}}={}){
+  prepareExternalConsultation({task='general',question,context={}}={}){
+   if(!Object.hasOwn(PROVIDER_ROUTES,task))throw Error('Tipo de tarea no reconocido');
    const prepared=buildRaptorMessages({question,context});
-   return {...prepared,taskOptions:['code','analysis','general'],requiresApproval:true};
+   const consultation=Object.freeze({...prepared,task,requiresApproval:true});
+   preparedConsultations.set(consultation,{task,messages:prepared.messages});
+   return consultation;
   },
-  consultExternal({task='general',question,context={},consent=false,signal}={}){
-   const prepared=buildRaptorMessages({question,context});
-   return providers.ask({task,messages:prepared.messages,consent,signal});
+  consultExternal({prepared,consent=false,signal}={}){
+   const approvedPayload=prepared&&preparedConsultations.get(prepared);
+   if(!approvedPayload)throw Error('La consulta no procede de una vista previa válida de Raptor');
+   return providers.ask({...approvedPayload,consent,signal});
   },
   providerRoute(task){return providers.routeFor(task)},
   externalReady:typeof providerTransport==='function'

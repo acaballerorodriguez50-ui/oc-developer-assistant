@@ -30,7 +30,8 @@ test('la consulta externa exige consentimiento antes de invocar el transporte',a
 test('el coordinador falla cerrado cuando no existe una pasarela segura',async()=>{
  const core=createRaptorCore();
  assert.equal(core.externalReady,false);
- await assert.rejects(core.consultExternal({question:'hola',consent:true}),/pasarela segura.*No se enviaron datos/i);
+ const prepared=core.prepareExternalConsultation({question:'hola'});
+ await assert.rejects(core.consultExternal({prepared,consent:true}),/pasarela segura.*No se enviaron datos/i);
 });
 test('un fallo del proveedor primario activa el siguiente proveedor de la ruta',async()=>{
  const calls=[];
@@ -122,4 +123,16 @@ test('rechaza tareas, roles y mensajes fuera de contrato',async()=>{
  await assert.rejects(router.ask({task:'general',messages:[{role:'tool',content:'hola'}],consent:true}),/Formato de mensaje/);
  await assert.rejects(router.ask({task:'general',messages:[{role:'user',content:'x'.repeat(12001)}],consent:true}),/supera el límite/);
  await assert.rejects(router.ask({task:'general',messages:[{role:'user',content:'a'.repeat(9000)},{role:'assistant',content:'b'.repeat(9000)},{role:'user',content:'c'.repeat(9000)}],consent:true}),/límite total/);
+});
+
+test('la consulta externa solo puede enviar la vista previa exacta que Raptor preparó',async()=>{
+ let sent='';
+ const core=createRaptorCore({providerTransport:async({messages})=>{sent=messages[1].content;return{content:'respuesta'}}});
+ const prepared=core.prepareExternalConsultation({question:'Analiza el fallo',context:{evidence:'hecho aprobado',rawSource:'código privado'}});
+ prepared.messages[1].content='contenido alterado';
+ await assert.rejects(core.consultExternal({prepared:{...prepared},consent:true}),/vista previa válida/i);
+ const result=await core.consultExternal({prepared,consent:true});
+ assert.equal(result.content,'respuesta');
+ assert.ok(sent.includes('hecho aprobado'));
+ assert.ok(!sent.includes('código privado'));
 });
