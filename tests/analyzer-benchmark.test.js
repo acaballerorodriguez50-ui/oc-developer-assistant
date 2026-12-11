@@ -58,3 +58,45 @@ test('benchmark PER inicial: 8 señales conocidas, 1 falso positivo conocido y 8
 
   assert.equal(report.limitations.length > 0, true);
 });
+
+const pendingCorpus = {
+  'positive/js.js': encode('// TODO: revisar módulo\n'),
+  'positive/python.py': encode('# FIXME: validar entrada\n'),
+  'positive/css.css': encode('/* HACK: simplificar regla */\n'),
+  'positive/html.html': encode('<!--\nXXX: revisar estructura\n-->\n'),
+  'positive/sql.sql': encode('-- TODO: revisar consulta\n'),
+  'positive/markdown.md': encode('- TODO: documentar\n'),
+  'positive/text.txt': encode('FIXME: comprobar instrucciones\n'),
+  'negative/spanish.md': encode('No reescribir todo el proyecto.\n'),
+  'negative/lowercase.js': encode('// todo: revisar módulo\n'),
+  'negative/unpunctuated.js': encode('// TODO revisar módulo\n'),
+  'negative/url.js': encode('const url = "http://todo:8080";\n'),
+  'negative/json.json': encode('{"task":"TODO: revisar"}\n'),
+  'negative/unknown.custom': encode('// TODO: formato desconocido\n'),
+  'negative/fenced.md': encode('CODEFENCEjs\n// TODO: ejemplo\nCODEFENCE\n'),
+  'negative/string.js': encode('const sample = "// TODO: texto";\n'),
+  'negative/trailing-word.js': encode('// el estado es TODO\n'),
+  'negative/mixed-case.md': encode('Todo: revisar documentación\n')
+};
+const pendingTruth = new Set(Object.keys(pendingCorpus).filter(path => path.startsWith('positive/')));
+
+test('benchmark PER v2: precisión, cobertura y comparación con la regla anterior', async () => {
+  const report = await analyzeSnapshot({id:'per-benchmark-v2',n:2,msg:'Corpus determinista de marcadores pendientes'},pendingCorpus);
+  const actual = new Set(report.issues.filter(issue => issue.code === 'Pendiente').map(issue => issue.path));
+  const tp = [...pendingTruth].filter(path => actual.has(path)).length;
+  const fn = pendingTruth.size - tp;
+  const negativePaths = Object.keys(pendingCorpus).filter(path => !pendingTruth.has(path));
+  const fp = negativePaths.filter(path => actual.has(path)).length;
+  const tn = negativePaths.length - fp;
+  const legacy = new Set(Object.entries(pendingCorpus)
+    .filter(([,bytes]) => /(TODO|FIXME|HACK|XXX)/i.test(new TextDecoder().decode(bytes)))
+    .map(([path]) => path));
+  const legacyFp = negativePaths.filter(path => legacy.has(path)).length;
+
+  assert.equal(tp, 7);
+  assert.equal(fn, 0);
+  assert.equal(fp, 0);
+  assert.equal(tn, 10);
+  assert.ok(legacyFp > fp, 'la regla anterior debe reproducir falsos positivos del corpus');
+  assert.equal(report.limitations.length > 0, true);
+});
