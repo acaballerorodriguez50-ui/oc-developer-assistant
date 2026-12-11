@@ -127,3 +127,27 @@ test('PHP admite comentarios de línea y de bloque sin mezclar familias', async 
   assert.equal(pending.length, 3);
   assert.deepEqual(pending.map(x => x.line), [1,2,3]);
 });
+
+
+test('explica el estado de análisis de cada archivo y los formatos no reconocidos', async () => {
+  const large = new Uint8Array(1024 * 1024 + 1).fill(65);
+  const binary = Uint8Array.from([0x89, 0x50, 0x00, 0x01]);
+  const report = await analyzeSnapshot({n:6}, {
+    'large.txt': large,
+    'image.png': binary,
+    'notes.custom': bytes('Texto sin reglas específicas del formato')
+  });
+  const byPath = Object.fromEntries(report.items.map(item => [item.path, item]));
+
+  assert.equal(report.fileCount, 3);
+  assert.equal(report.textCount, 1);
+  assert.equal(report.binaryCount, 1);
+  assert.equal(report.skippedLargeCount, 1);
+  assert.equal(report.unknownCount, 1);
+  assert.equal(byPath['notes.custom'].analysisStatus, 'analyzed');
+  assert.equal(byPath['notes.custom'].known, false);
+  assert.equal(byPath['large.txt'].analysisStatus, 'size-limit');
+  assert.equal(byPath['large.txt'].isBinary, false);
+  assert.equal(byPath['image.png'].analysisStatus, 'binary-skipped');
+  assert.equal(byPath['image.png'].isBinary, true);
+});
