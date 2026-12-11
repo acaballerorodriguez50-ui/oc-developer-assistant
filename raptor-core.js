@@ -1,6 +1,4 @@
 // Núcleo coordinador de inteligencia de Raptor Engine.
-// Une el razonamiento local existente con una ruta controlada para proveedores externos.
-// No almacena credenciales ni realiza llamadas directas desde el navegador.
 import {redactSecrets} from './security.js';
 
 export const PROVIDER_ROUTES=Object.freeze({
@@ -11,7 +9,39 @@ export const PROVIDER_ROUTES=Object.freeze({
 const PROVIDERS=new Set(['deepseek','claude','openai']);
 const ROLES=new Set(['system','user','assistant']);
 const MAX_MESSAGE=12000,MAX_TOTAL=24000,MAX_ANSWER=24000;
+const CONTEXT_TEXT_LIMITS=Object.freeze({
+ issueSummary:1200,evidence:1800,hypotheses:1800,alternatives:1200,
+ recommendation:1800,risks:1800,tests:1800
+});
+const CONTEXT_LIST_LIMITS=Object.freeze({relatedLessons:5,historicalLessons:5});
 const cleanError=error=>redactSecrets(String(error?.message||error||'fallo desconocido')).value.slice(0,180);
+const safeText=(value,max)=>typeof value==='string'?redactSecrets(value.trim()).value.slice(0,max):'';
+
+export function buildRaptorContext(context={}){
+ if(context===null||typeof context!=='object'||Array.isArray(context))throw Error('El contexto externo debe ser un objeto estructurado');
+ const result={},includedFields=[],omittedFields=[];
+ for(const [key,max] of Object.entries(CONTEXT_TEXT_LIMITS)){
+  const value=safeText(context[key],max);
+  if(value){result[key]=value;includedFields.push(key)}
+  else if(context[key]!==undefined&&context[key]!==null&&context[key]!=='')omittedFields.push(key);
+ }
+ for(const [key,max] of Object.entries(CONTEXT_LIST_LIMITS)){
+  const source=context[key];
+  if(source===undefined||source===null)continue;
+  if(!Array.isArray(source)){omittedFields.push(key);continue}
+  const rows=source.slice(0,max).map(item=>{
+   if(!item||typeof item!=='object'||Array.isArray(item))return null;
+   const title=safeText(item.title,160),status=safeText(item.status,24),limitations=safeText(item.limitations,400);
+   return title?{title,status,limitations}:null;
+  }).filter(Boolean);
+  if(rows.length){result[key]=rows;includedFields.push(key)}
+  else omittedFields.push(key);
+ }
+ for(const key of Object.keys(context)){
+  if(!Object.hasOwn(CONTEXT_TEXT_LIMITS,key)&&!Object.hasOwn(CONTEXT_LIST_LIMITS,key))omittedFields.push(key);
+ }
+ return {context:result,includedFields:[...new Set(includedFields)],omittedFields:[...new Set(omittedFields)]};
+}
 
 const normalizeMessages=messages=>{
  if(!Array.isArray(messages)||!messages.length||messages.length>12)throw Error('La consulta debe contener entre 1 y 12 mensajes');
@@ -23,19 +53,21 @@ const normalizeMessages=messages=>{
   total+=content.length;
   if(total>MAX_TOTAL)throw Error('La consulta supera el límite total de 24 000 caracteres');
   return {role:item.role,content};
- }).filter(item=>item.content);
+ });
 };
 
-export function buildRaptorMessages({question,context=''}={}){
+export function buildRaptorMessages({question,context={}}={}){
  if(typeof question!=='string'||!question.trim())throw Error('Escribe una pregunta antes de consultar');
  const q=redactSecrets(question.trim()).value.slice(0,6000);
- let raw='';
- try{raw=typeof context==='string'?context:JSON.stringify(context??{})}catch{throw Error('El contexto del proyecto no se pudo preparar')}
- const safeContext=redactSecrets(raw).value.slice(0,14000);
- return [
-  {role:'system',content:'Eres un colaborador de Raptor Engine. Analiza solo la evidencia proporcionada. Distingue hechos, hipótesis y recomendaciones. No afirmes haber inspeccionado archivos que no aparecen en el contexto. No ejecutes código, no modifiques archivos y no solicites credenciales. Toda modificación debe proponerse para revisión humana y pasar por los controles de Raptor.'},
-  {role:'user',content:'PREGUNTA\n'+q+'\n\nCONTEXTO DISPONIBLE DE RAPTOR\n'+(safeContext||'No se proporcionó contexto adicional.')}
- ];
+ const packed=buildRaptorContext(context);
+ const safeContext=JSON.stringify(packed.context);
+ return {
+  messages:[
+   {role:'system',content:'Eres un colaborador de Raptor Engine. Analiza solo la evidencia proporcionada. Distingue hechos, hipótesis y recomendaciones. No afirmes haber inspeccionado archivos que no aparecen en el contexto. No ejecutes código, no modifiques archivos y no solicites credenciales. Toda modificación debe proponerse para revisión humana y pasar por los controles de Raptor.'},
+   {role:'user',content:'PREGUNTA\n'+q+'\n\nCONTEXTO SELECCIONADO DE RAPTOR (JSON)\n'+(safeContext==='{}'?'No se proporcionó contexto adicional.':safeContext)}
+  ],
+  preview:{question:q,context:packed.context,includedFields:packed.includedFields,omittedFields:packed.omittedFields,requiresApproval:true}
+ };
 }
 
 export function createProviderRouter({transport=null,enabledProviders=['deepseek','claude','openai'],timeoutMs=45000}={}){
@@ -90,9 +122,13 @@ export function createRaptorCore({localReasoner=null,providerTransport=null,enab
    if(typeof localReasoner!=='function')throw Error('El razonamiento local no está conectado');
    return localReasoner(...args);
   },
-  consultExternal({task='general',question,context='',consent=false,signal}={}){
-   const messages=buildRaptorMessages({question,context});
-   return providers.ask({task,messages,consent,signal});
+  prepareExternalConsultation({question,context={}}={}){
+   const prepared=buildRaptorMessages({question,context});
+   return {...prepared,taskOptions:['code','analysis','general'],requiresApproval:true};
+  },
+  consultExternal({task='general',question,context={},consent=false,signal}={}){
+   const prepared=buildRaptorMessages({question,context});
+   return providers.ask({task,messages:prepared.messages,consent,signal});
   },
   providerRoute(task){return providers.routeFor(task)},
   externalReady:typeof providerTransport==='function'

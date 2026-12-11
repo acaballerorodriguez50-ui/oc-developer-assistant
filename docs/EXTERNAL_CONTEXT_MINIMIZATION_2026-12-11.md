@@ -1,0 +1,37 @@
+# Contexto mínimo para colaboración externa
+
+**Fecha:** 2026-12-11  
+**Rama:** `work/raptor-ai-core-2026-12-11`
+
+## Hallazgo de auditoría
+
+El constructor anterior aceptaba cualquier objeto o texto como contexto. La redacción de secretos no equivale a minimización: podía ocultar patrones conocidos, pero no impedía enviar identificadores de proyecto, rutas, código fuente, registros o documentación innecesaria.
+
+## Contrato de contexto de la primera fase
+
+El núcleo ahora acepta únicamente estos campos explícitos:
+
+- `issueSummary`
+- `evidence`
+- `hypotheses`
+- `alternatives`
+- `recommendation`
+- `risks`
+- `tests`
+- `relatedLessons` y `historicalLessons`, limitadas a título, estado y limitaciones.
+
+Cada campo textual tiene un límite propio. Las listas se limitan a cinco elementos. Se redactan patrones conocidos de secretos y se descartan campos no permitidos.
+
+## Datos excluidos por defecto
+
+No se envían identificadores de proyecto o versión, rutas de archivos, código fuente, archivos completos, registros, memoria completa, credenciales ni metadatos arbitrarios. Tampoco se incluyen automáticamente adjuntos o el repositorio.
+
+## Revisión y consentimiento
+
+`prepareExternalConsultation()` devuelve los mensajes que se enviarían y una vista previa con campos incluidos y descartados. La interfaz futura debe mostrar esa vista previa y pedir autorización para esa consulta concreta antes de llamar a `consultExternal()`. La autorización no puede convertirse en permiso permanente.
+
+La pasarela sigue sin estar configurada. No hay solicitudes reales a proveedores ni transmisión de datos en esta fase.
+
+## Límites
+
+La redacción reconoce patrones conocidos y no puede garantizar detectar todos los secretos. La lista permitida reduce la superficie, pero no sustituye la revisión humana. El código fuente queda excluido en esta primera fase; si más adelante se necesita, deberá ser una selección explícita, acotada y visible antes del envío.
