@@ -128,7 +128,7 @@ async function renderWork(){const my=++seq,id=pid;$('fileBrowser').hidden=true;$
   saveChoice.onchange=()=>{backupTargetSid=s.id;updateBackupTargetHint(snaps)};
   const saveLabel=D('label','');saveLabel.htmlFor=saveChoice.id;saveLabel.append(saveChoice,'Usar esta versión para «Guardar copia»');r.append(saveLabel);
   const B=(t,f)=>{const x=D('button','sm',t);x.onclick=guard(f);r.append(x)};
-  const zipIt=async()=>{const{blob,rec}=await V.makeBackup(s.id);dl(blob,ss.name+'_v'+s.n+'.zip');await V.markDownloaded(rec.id);out('Copia de la versión #'+s.n+' generada y descarga iniciada. Para cargarla y comprobarla, usa «Cargar copia»; si ya existe, Raptor no la duplicará.');await renderWork()};
+  const zipIt=async()=>{const{blob,rec}=await V.makeBackup(s.id);dl(blob,ss.name+'_v'+s.n+'.zip');await V.markDownloaded(rec.id);await V.log('info','copia de versión #'+s.n+' generada y verificada; descarga iniciada, guardado externo pendiente de confirmar');out('Copia de la versión #'+s.n+' generada y descarga iniciada. Para cargarla y comprobarla, usa «Cargar copia»; si ya existe, Raptor no la duplicará.');await renderWork()};
   if(kd!=='stable')B('Marcar como estable',async()=>{await V.markStable(s.id);await zipIt()});
   B('Volver a esta versión',async()=>{if(!confirm(`Vas a volver a la versión #${s.n}.\n\nAntes se guarda automáticamente lo que tienes ahora como «punto de restauración», así que no pierdes nada.\n\n¿Continuar?`))return;await V.restore(id,s.id);out('Listo: se volvió a esa versión y se comprobó que quedó bien.');await renderWork()});
   l.append(r)});await initLearningPanel({projectId:id,versionId:snaps[0]?.id||null})}
@@ -239,6 +239,7 @@ $('backupSave').onclick=guard(async()=>{
   const result=await V.makeBackup(selected.id);
   dl(result.blob,$('wname').textContent+'_v'+selected.n+'.zip');
   await V.markDownloaded(result.rec.id);
+  await V.log('info','copia de versión #'+selected.n+' generada y verificada; descarga iniciada, guardado externo pendiente de confirmar');
   out('Copia de la versión #'+selected.n+' generada y verificada. La descarga se inició; Chrome no confirma por sí solo que el archivo quedó guardado.');
  }else{
   const project=(await V.summaries()).find(x=>x.id===id);if(!project)return out('El proyecto ya no está disponible.');
@@ -246,6 +247,7 @@ $('backupSave').onclick=guard(async()=>{
   dl(result.blob,project.name+'_copia_completa.zip');
   let note='La descarga se inició; Chrome no confirma por sí solo que el archivo quedó guardado.';
   try{await V.markProjectBackupDownloaded(result.recordId)}catch{note='La descarga se inició, pero no se pudo actualizar el registro local.'}
+  await V.log('info','copia completa generada y verificada: '+result.stats.versions+' versiones; descarga iniciada, guardado externo pendiente de confirmar');
   out('Copia completa generada y verificada: '+result.stats.versions+' versiones · '+result.stats.uniqueBlobs+' archivos únicos · '+(result.size/1048576).toFixed(2)+' MiB.\n'+note);
  }
  await renderWork();
