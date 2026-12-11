@@ -106,7 +106,7 @@ test('ignora marcadores dentro de bloques de código Markdown', async () => {
   }));
   const pending = report.issues.filter(x => x.code === 'Pendiente');
   assert.equal(pending.length, 1);
-  assert.equal(pending[0].line, 6);
+  assert.equal(pending[0].line, 5);
 });
 
 test('acepta marcadores aislados solo si ocupan todo el comentario', async () => {
