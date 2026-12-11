@@ -234,3 +234,17 @@ Resumen vinculante:
 - La PWA no garantiza ejecución en segundo plano cuando está cerrada; los resultados deben persistirse y mostrarse al volver a abrirla.
 
 **Estado real:** la rama ya contiene autodiagnóstico periódico y registro de observaciones experimentales, pero todavía no implementa un motor general de reparación autónoma. La primera implementación debe ser gradual y limitada a una reparación regenerable/reversible elegida tras auditar un problema real. No se autoriza modificar automáticamente el código de los proyectos del usuario.
+
+
+## 11. Informe de recuperación preciso y consolidación (2026-12-11)
+
+- Se añadió `V.recoverDetailed()`, que informa cuántas operaciones examinó, cuántas importaciones GitHub pudo confirmar como completadas y cuántas operaciones vencidas quedaron marcadas como interrumpidas.
+- Cada resultado incluye tipo de operación, proyecto relacionado, estado y explicación. Una operación marcada como interrumpida no se presenta como reparada ni como si sus archivos hubieran sido reconstruidos.
+- La reconciliación de GitHub solo confirma una importación cuando los metadatos del proyecto y su versión coinciden con la operación registrada. La confirmación no vuelve a descargar ni reescribe archivos.
+- Se conserva `V.recover()` como interfaz compatible: sigue devolviendo el número de operaciones interrumpidas. El inicio de la aplicación utiliza el informe detallado para notificar resultados diferenciados.
+- Se unificó la lógica transaccional compartida por `updateGitHubImport` y `heartbeatGitHubImport` en una función interna `touchGitHubImport`; las dos funciones públicas mantienen sus contratos y diferencias de error.
+- Se añadieron pruebas para el informe, la idempotencia del segundo examen y la compatibilidad de la API anterior.
+
+**Límite importante:** la recuperación general todavía no reconstruye operaciones ni repara archivos. Para operaciones no GitHub, detecta que vencieron y registra el estado interrumpido. No se debe describir esto como una reparación automática.
+
+**Validación:** ejecución CI del commit de estos cambios pendiente al redactar esta sección. Prueba real en Chrome Android también pendiente.
