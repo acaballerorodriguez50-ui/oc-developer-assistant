@@ -32,6 +32,9 @@ async function repairProjectSequence(pid){
   if(history.some(s=>s?.pid!==pid||!Number.isSafeInteger(s.n)||s.n<1||s.id!==pid+':'+s.n))
    return{status:'blocked'};
   const maxN=history.reduce((m,s)=>Math.max(m,s.n),0);
+  // La reparación solo es inequívoca si existe exactamente una versión por número
+  // desde #1 hasta la última. Un hueco o duplicado requiere revisión, no inferencia.
+  if(history.length!==maxN)return{status:'blocked'};
   if(project.seq===undefined||!Number.isSafeInteger(project.seq)||project.seq<0||maxN<=project.seq)
    return{status:'unchanged'};
   const previousSeq=project.seq,head=history.reduce((a,b)=>!a||b.n>a.n?b:a,null);
