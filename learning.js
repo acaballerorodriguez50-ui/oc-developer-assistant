@@ -215,3 +215,36 @@ export async function proposeFromIssue(projectId,versionId,issue){
   cause:g.cause,recommendation:g.recommendation,tests:g.tests,confidence:g.confidence,
   affectedFiles:issue?.path?[issue.path]:[],relatedLessons:related,historicalLessons:historical,risks:'La sugerencia es heurística. No aplicar cambios sin revisar el archivo y confirmar el contexto.'});
 }
+
+ 
+// Razonamiento local explicable: separa señales observadas de hipótesis y recomendaciones.
+export async function reasonAboutIssue(projectId,versionId,issue={}){
+ if(!projectId||typeof projectId!=='string'||!versionId||typeof versionId!=='string')throw Error('Se necesita un proyecto y una versión de origen');
+ if(!issue||typeof issue!=='object'||Array.isArray(issue))throw Error('El hallazgo no tiene un formato válido');
+ const guidance=guidanceForIssue(issue);
+ const [relatedLessons,historicalLessons]=await Promise.all([findRelevantLessons(projectId,issue),findHistoricalLessons(projectId,issue)]);
+ const code=String(issue.code||'hallazgo').trim()||'hallazgo';
+ const path=typeof issue.path==='string'?issue.path:'';
+ const line=Number.isSafeInteger(issue.line)&&issue.line>0?issue.line:null;
+ const observedFacts=['El analizador local señaló «'+code+'»'+(path?' en '+path:'')+(line?' (línea '+line+')':'')+'.'];
+ if(typeof issue.detail==='string'&&issue.detail.trim())observedFacts.push('Detalle del analizador: '+issue.detail.trim());
+ observedFacts.push('La señal estática no demuestra por sí sola que exista un defecto.');
+ const verified=relatedLessons.filter(x=>x.status==='verified');
+ const experimental=relatedLessons.filter(x=>x.status==='experimental');
+ const hypotheses=[guidance.cause];
+ const alternatives=['El patrón puede ser intencional.','La regla estática puede haber interpretado un fragmento sin todo su contexto.','La causa real puede encontrarse en otra parte del proyecto.'];
+ const reasoning=[
+  'Se parte de una señal estática; no se ejecutó ni modificó el proyecto.',
+  'Se compararon '+relatedLessons.length+' lección(es) vigente(s) y '+historicalLessons.length+' experiencia(s) histórica(s).',
+  verified.length?'Existe conocimiento relacionado verificado, pero hay que confirmar que el contexto coincide.':experimental.length?'Solo hay experiencias experimentales relacionadas; no son soluciones confirmadas.':'No se encontró corroboración en la memoria.',
+  'Se recomienda inspeccionar y probar antes de preparar cualquier cambio.'
+ ];
+ const risks=['Razonamiento local basado en reglas y memoria; no demuestra la causa.','No se ejecutó el proyecto ni se inspeccionó todo su contexto.',...historicalLessons.map(x=>'Advertencia: «'+x.title+'» está '+x.status+' y no debe reutilizarse como solución vigente.')].join(' ');
+ return {projectId,sourceVersionId:versionId,title:'Revisar: '+code.slice(0,120),
+  problem:[path,line?'línea '+line:null,issue.detail||code].filter(Boolean).join(' · '),
+  evidence:observedFacts.join(' '),observedFacts,hypotheses,alternatives,
+  cause:guidance.cause,recommendation:guidance.recommendation+' Inspecciona el archivo y confirma la causa antes de proponer un parche.',
+  tests:guidance.tests+' Registra el resultado real y el entorno de prueba.',
+  risks,reasoning,confidence:verified.length?'moderate':'low',
+  relatedLessons,historicalLessons,affectedFiles:path?[path]:[]};
+}
