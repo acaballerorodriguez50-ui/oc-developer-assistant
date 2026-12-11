@@ -157,7 +157,7 @@ export async function recover(){
  }
  return interrupted;
 }
-export async function verifyZip(u8){const z=unzip(u8),m=z['MANIFEST.json'];if(!m)throw Error('Falta MANIFEST.json');if(m.length>LIM.man)throw Error('Manifiesto demasiado grande');
+export async function verifyZip(u8,parsedEntries=null){const z=parsedEntries||unzip(u8),m=z['MANIFEST.json'];if(!m)throw Error('Falta MANIFEST.json');if(m.length>LIM.man)throw Error('Manifiesto demasiado grande');
  let man;try{man=JSON.parse(dec.decode(m))}catch{throw Error('Manifiesto ilegible')}
  if(!man||typeof man!=='object'||man.app!=='oc-assistant'||![1,FMT].includes(man.v))throw Error('Formato no compatible (v'+(man&&man.v)+')');
  if(!man.tree||typeof man.tree!=='object'||Array.isArray(man.tree))throw Error('Manifiesto sin árbol');
@@ -182,7 +182,7 @@ export async function makeBackup(sid){const s=await db.get('snaps',sid);if(!s)th
  const rec={id:sid+'|'+await sha(u8),pid:s.pid,sid,n:s.n,th:man.th,state:'generated',tsGen:Date.now(),size:u8.length};await db.tx(['backups'],o=>o.backups.put(rec));return{blob,rec}}
 export const markDownloaded=id=>db.tx(['backups'],async o=>{const r=await o.backups.get(id);if(r&&r.state==='generated'){r.state='downloaded';r.tsDl=Date.now();await o.backups.put(r)}});
 // Vincula la copia a UNA versión de ESTE proyecto: por identificador exacto (sid), si no por número (n) y, si no, la más reciente con ese contenido.
-export async function confirmBackup(pid,u8){const{man}=await verifyZip(u8);
+export async function confirmBackup(pid,u8,parsedEntries=null){const{man}=await verifyZip(u8,parsedEntries);
  const pr=await db.get('projects',pid);if(!pr||pr.id!==pid)throw Error('El proyecto no existe o tiene metadatos dañados; no se registró la copia');
  if(man.pid!==undefined&&man.pid!==pid)throw Error('Esta copia pertenece a otro proyecto y no se puede verificar en este');
  const l=await snaps(pid),c=[];
@@ -313,10 +313,10 @@ export async function projectBackupStatus(pid){
  const verified=rows.filter(x=>x.state==='verified').sort((a,b)=>(b.tsVer||0)-(a.tsVer||0));
  return{latest:rows[0]||null,verified:verified[0]||null};
 }
-export async function verifyProjectBackup(input){
+export async function verifyProjectBackup(input,parsedEntries=null){
  const bytes=input instanceof Uint8Array?input:new Uint8Array(input);
  if(bytes.length>PROJECT_BACKUP_LIMIT+LIM.man+1024*1024)throw Error('La copia supera el límite de tamaño admitido.');
- const entries=unzip(bytes),manifestBytes=entries['PROJECT.json'];
+ const entries=parsedEntries||unzip(bytes),manifestBytes=entries['PROJECT.json'];
  if(!manifestBytes)throw Error('No es una copia completa de Raptor: falta PROJECT.json.');
  if(manifestBytes.length>LIM.man)throw Error('El manifiesto de la copia completa es demasiado grande.');
  let manifest;try{manifest=JSON.parse(dec.decode(manifestBytes))}catch{throw Error('El manifiesto de la copia completa no se puede leer.')}
@@ -379,8 +379,8 @@ export async function verifyProjectBackup(input){
   throw Error('El resumen de la copia no coincide con su contenido.');
  return{manifest,blobs,stats:{...stats},archiveBytes:bytes.length};
 }
-export async function confirmProjectBackup(pid,input){
- const result=await verifyProjectBackup(input);
+export async function confirmProjectBackup(pid,input,parsedEntries=null){
+ const result=await verifyProjectBackup(input,parsedEntries);
  if(result.manifest.project.id!==pid)throw Error('Esta copia pertenece a otro proyecto. No se registró como copia de este proyecto.');
  const project=await db.get('projects',pid);if(!project||project.id!==pid)throw Error('El proyecto abierto ya no existe. No se registró la comprobación.');
  const archiveHash=await sha(input instanceof Uint8Array?input:new Uint8Array(input)),recordId='project-backup:'+pid+':'+archiveHash;
@@ -399,10 +399,10 @@ export async function confirmAnyBackup(pid,input){
  const hasVersion=own(entries,'MANIFEST.json'),hasProject=own(entries,'PROJECT.json');
  if(hasVersion===hasProject)throw Error(hasVersion?'La copia contiene dos manifiestos y no se puede identificar con seguridad.':'Formato de copia desconocido: no se encontró MANIFEST.json ni PROJECT.json.');
  if(hasProject){
-  const result=await confirmProjectBackup(pid,bytes);
+  const result=await confirmProjectBackup(pid,bytes,entries);
   return{type:'project',...result};
  }
- const record=await confirmBackup(pid,bytes);
+ const record=await confirmBackup(pid,bytes,entries);
  return{type:'version',record};
 }
 
