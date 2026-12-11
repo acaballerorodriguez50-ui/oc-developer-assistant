@@ -215,6 +215,7 @@ $('pbi').onchange=guard(async e=>{
  const file=e.target.files[0],id=pid;e.target.value='';if(!file)return;if(!id)return out('Abre primero un proyecto.');
  if(file.size>V.PROJECT_BACKUP_LIMIT+3*1024*1024)return out('El archivo supera el límite inicial de comprobación de copias completas.');
  const result=await V.confirmProjectBackup(id,new Uint8Array(await file.arrayBuffer())),s=result.stats;
+ await renderWork();
  out('✔ Copia completa comprobada: el archivo seleccionado pertenece a este proyecto y su manifiesto, historial, marcas, memoria exclusiva y archivos superaron las comprobaciones de integridad.\n'+s.versions+' versiones · '+s.uniqueBlobs+' archivos únicos · '+(result.archiveBytes/1048576).toFixed(2)+' MiB.\nLa comprobación confirma el archivo seleccionado ahora; no garantiza que Chrome lo conserve indefinidamente.');
 });
 
