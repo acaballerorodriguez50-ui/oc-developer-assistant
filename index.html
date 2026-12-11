@@ -77,6 +77,21 @@
   <summary>Archivos y copias</summary>
   <div class="acc"><button class="big primary" id="im">Añadir archivos</button><small>Incorpora archivos y guarda una nueva versión sin perder la anterior.</small></div>
   <div class="acc"><button class="big" id="browse">Explorar archivos</button><small>Consulta los archivos de la última versión.</small></div>
+  <details id="assistantEditor" class="editor-panel">
+   <summary>Editor de código</summary>
+   <p class="hint">Edita directamente los archivos de este proyecto. Guardar crea una nueva versión y conserva las anteriores.</p>
+   <div id="assistantTabs" class="assistant-tabs" aria-label="Archivos abiertos"></div>
+   <label for="assistantCode"><b id="assistantFileName">Selecciona un archivo</b></label>
+   <textarea id="assistantCode" rows="14" spellcheck="false" wrap="off" placeholder="Selecciona un archivo para editarlo." disabled></textarea>
+   <div class="editor-actions">
+    <button class="sm" id="assistantAdd" type="button">＋ Archivo</button>
+    <button class="sm" id="assistantRename" type="button">Renombrar</button>
+    <button class="sm danger" id="assistantRemove" type="button">Quitar</button>
+    <button class="sm" id="assistantDiscard" type="button" disabled>Descartar</button>
+    <button class="big primary" id="assistantSave" type="button" disabled>Guardar nueva versión</button>
+   </div>
+   <p id="assistantEditorStatus" class="hint" aria-live="polite">Abre un proyecto para cargar sus archivos.</p>
+  </details>
   <section id="fileBrowser" hidden><h3>Archivos del proyecto</h3><div id="fileList"></div><pre id="fileContent">Selecciona un archivo para consultarlo.</pre></section>
   <div class="acc"><button class="big primary" id="backupSave">Guardar copia</button><small id="backupTargetHint">Destino de la copia: todo el proyecto, con su historial y memoria. Si seleccionas una versión del historial, se guardará solo esa versión.</small></div>
   <div class="acc"><button class="big" id="backupLoad">Cargar copia</button><small>Selecciona un ZIP del teléfono. Raptor identifica automáticamente si contiene una versión o un proyecto completo, comprueba su integridad y evita crear duplicados.</small></div>
