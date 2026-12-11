@@ -108,3 +108,20 @@ test('no repara automáticamente un contador de tipo inválido',async()=>{
  assert.equal(history.length,1);
  assert.equal(repairs.length,0);
 });
+
+test('no repara automáticamente un historial con huecos',async()=>{
+ const project=await V.newProject('Sequence repair gap');
+ const first=await V.commit(project.id,files('base'),'base');
+ const current=await db.get('projects',project.id);
+ await db.tx(['projects','snaps'],async o=>{
+  await o.projects.put({...current,seq:0});
+  await o.snaps.add({...first,id:project.id+':3',n:3,parent:2,msg:'injected gap'});
+ });
+ await assert.rejects(V.commit(project.id,files('must not save'),'must not save','dev',first.id),/contador de versiones/);
+ const after=await db.get('projects',project.id);
+ const history=await V.snaps(project.id);
+ const repairs=(await db.all('meta')).filter(row=>row.op==='repair-project-seq'&&row.projectId===project.id);
+ assert.equal(after.seq,0);
+ assert.deepEqual(history.map(row=>row.n),[1,3]);
+ assert.equal(repairs.length,0);
+});
