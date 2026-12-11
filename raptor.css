@@ -35,6 +35,7 @@ button{cursor:pointer;touch-action:manipulation}
 button.big{display:block;width:100%;min-height:52px;font-size:16px;font-weight:600;letter-spacing:.01em}
 button.primary{color:#fff;background:var(--raptor-red);border-color:var(--raptor-red);box-shadow:inset 0 -2px 0 #8f1d29}
 button.sm{min-height:44px;padding:8px 12px;margin:4px 6px 4px 0;font-size:14px}
+button.danger{color:#ff9aa4;border-color:#8b3942;background:#25191c}
 button:active{filter:brightness(1.12)}
 input[type=text]{width:100%;background:#0c1216}
 :focus-visible{outline:3px solid var(--raptor-cyan);outline-offset:2px}
