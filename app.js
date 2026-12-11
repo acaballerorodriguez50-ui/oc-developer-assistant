@@ -14,8 +14,9 @@ const D=(t,c='',x='')=>Object.assign(document.createElement(t),{className:c,text
 const assistantEditor=initAssistantEditor();
 
 function hasUnsavedDraft(){
- if(pendingPatch)return true;
+ if(pendingPatch||assistantEditor.hasUnsaved())return true;
  return [...document.querySelectorAll('input,textarea,select')].some(control=>{
+  if(control.id==='assistantCode')return false;
   const type=(control.type||'').toLowerCase();
   if(control.name==='backupVersionTarget')return false;
   if(['button','submit','reset'].includes(type))return false;
@@ -89,11 +90,11 @@ async function renderHome(newId){
  }
  if(newId){const n=$('cards').querySelector('.nuevo');if(n)n.scrollIntoView({block:'center',inline:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
 }
-async function openProject(id,fromPop){if(busy)return out('Espera un momento: hay otra operación en curso.');
+async function openProject(id,fromPop){if(busy)return out('Espera un momento: hay otra operación en curso.');if(pid!==id&&assistantEditor.hasUnsaved()&&!confirm('Hay cambios sin guardar en el editor. Si abres otro proyecto, se descartarán. ¿Continuar?'))return;
  busy=true;try{if(pid!==id)backupTargetSid=null;pid=id;++seq;out('');clearPatchReview();$('fileBrowser').hidden=true;$('fileList').replaceChildren();$('fileContent').textContent='Selecciona un archivo para consultarlo.';$('analysis').hidden=true;$('analysisOut').textContent='';$('patchFind').value='';$('patchReplace').value='';for(const e of['wname','wsum','wsum2','bk','ls'])$(e).replaceChildren(); // nada del proyecto anterior queda a la vista
   if(!fromPop)history.pushState({v:'work',id},'');window.RaptorWorkspace?.reset();show('work');await renderWork()
  }finally{busy=false}}
-async function goHome(){if(busy)return out('Espera un momento: hay otra operación en curso.');pid=null;++seq;out('');history.replaceState(null,'');show('home');await renderHome();await status()}
+async function goHome(){if(busy)return out('Espera un momento: hay otra operación en curso.');if(assistantEditor.hasUnsaved()&&!confirm('Hay cambios sin guardar en el editor. Si vuelves a Mis proyectos, se descartarán. ¿Continuar?'))return;pid=null;++seq;out('');history.replaceState(null,'');show('home');await renderHome();await status()}
 $('navProjects').onclick=safe(()=>goHome());
 $('navTools').onclick=safe(()=>{if(busy)return out('Espera un momento: hay una operación en curso.');if(currentView!=='tools')history.pushState({v:'tools'},'');show('tools')});
 const closeGlobalMenu=()=>{const m=$('globalMenu'),b=$('menuToggle');if(m)m.hidden=true;if(b)b.setAttribute('aria-expanded','false')};
