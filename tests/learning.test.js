@@ -299,11 +299,11 @@ test('una propuesta preparada puede volver a autorizarse sin aplicar código',as
 });
 
 test('solo prepara la eliminación de una instrucción debugger aislada y única',()=>{
- const safe=buildSafeDebuggerPatch('const a = 1;\\ndebugger;\\nconst b = 2;',2);
- assert.deepEqual(safe,{find:'debugger;\\n',replace:''});
+ const safe=buildSafeDebuggerPatch('const a = 1;\ndebugger;\nconst b = 2;',2);
+ assert.deepEqual(safe,{find:'debugger;\n',replace:''});
  assert.equal(buildSafeDebuggerPatch('const note = "debugger;";',1),null);
- assert.equal(buildSafeDebuggerPatch('// debugger;\\nconst a = 1;',1),null);
- assert.equal(buildSafeDebuggerPatch('debugger;\\ndebugger;\\n',1),null);
- assert.equal(buildSafeDebuggerPatch('debugger;\\r\\nconst a = 1;',1).find,'debugger;\\r\\n');
+ assert.equal(buildSafeDebuggerPatch('// debugger;\nconst a = 1;',1),null);
+ assert.equal(buildSafeDebuggerPatch('debugger;\ndebugger;\n',1),null);
+ assert.equal(buildSafeDebuggerPatch('debugger;\r\nconst a = 1;',1).find,'debugger;\r\n');
  assert.equal(buildSafeDebuggerPatch('debugger;',2),null);
 });
