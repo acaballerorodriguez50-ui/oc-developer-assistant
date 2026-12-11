@@ -264,7 +264,8 @@ No se reparan automáticamente contadores de tipo inválido ni historiales con m
 - Se completó la propagación del resultado de reparación en las restauraciones: si la corrección ocurre al crear el punto de protección previo, el resultado final de restauración conserva esa evidencia.
 - La interfaz comunica la reparación al usuario en los flujos de añadir archivos, aceptar un cambio preparado, restaurar una versión y cargar una copia de versión.
 - Se añadió una prueba automatizada que verifica la propagación de la reparación a través de una restauración completa.
-- La CI #1056 validó el estado anterior de la reparación con 217/217 pruebas; la validación de los últimos cambios de notificación y propagación queda sujeta a la ejecución CI posterior a este commit.
+- Los avisos de reparación no vistos se conservan en IndexedDB y se muestran al volver a abrir RE. La interfaz marca el aviso como presentado después de mostrarlo; tanto las reparaciones confirmadas como las revertidas quedan notificables.
+- La CI #1075, sobre el commit `e3ee8e7730043b07985083b40e83791d3d058cd7`, terminó correctamente: sintaxis de 37 archivos JavaScript superada y **223/223 pruebas superadas, 0 fallidas y 0 omitidas**.
 
 **Pendiente fuera de CI:** abrir la rama candidata en Chrome Android y comprobar navegación táctil, diseño, restauración, notificación de reparación, persistencia y funcionamiento sin conexión. No se puede declarar cerrada la validación del dispositivo hasta ejecutar esas comprobaciones reales.
 
