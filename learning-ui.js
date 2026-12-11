@@ -115,7 +115,8 @@ export async function initLearningPanel({projectId,versionId,onPreparePatch,inte
  collaboration.append(el('p','hint','Raptor prepara una consulta limitada. Revisa el contenido antes de autorizar cualquier envío. Esta vista previa no se guarda en la memoria del proyecto.'));
  const collaborationQuestion=field(collaboration,'Pregunta para el colaborador',el('textarea'));collaborationQuestion.rows=3;collaborationQuestion.maxLength=6000;
  const collaborationTask=field(collaboration,'Tipo de consulta',select([['analysis','Análisis técnico'],['code','Revisión de código'],['general','Consulta general']]));
- const previewButton=button('Preparar vista previa',()=>preparePreview(),'big primary');
+ let selectedProposal=null,preparedConsultation=null;
+ const previewButton=button('Preparar vista previa',()=>preparePreview(selectedProposal),'big primary');
  const previewArea=el('section','learning-collaboration-preview');previewArea.hidden=true;
  const previewSummary=el('pre','learning-collaboration-data');previewSummary.setAttribute('aria-label','Contenido exacto de la consulta');
  const previewIncluded=el('p','hint');const previewOmitted=el('p','hint');
@@ -128,7 +129,6 @@ export async function initLearningPanel({projectId,versionId,onPreparePatch,inte
  approval.addEventListener('change',()=>{sendButton.disabled=!approval.checked||!intelligence?.externalReady});
  previewArea.append(previewIncluded,previewOmitted,excluded,previewSummary,approvalLabel,gatewayStatus,sendButton,resultArea);
  collaboration.append(previewButton,previewArea);
- let preparedConsultation=null;
  const invalidatePreview=()=>{preparedConsultation=null;previewArea.hidden=true;approval.checked=false;sendButton.disabled=true;};
  collaborationQuestion.addEventListener('input',invalidatePreview);
  collaborationTask.addEventListener('change',invalidatePreview);
@@ -192,7 +192,7 @@ export async function initLearningPanel({projectId,versionId,onPreparePatch,inte
     if(proposal.relatedLessons?.length){const rel=el('div','learning-related');rel.append(el('strong','','Lecciones relacionadas para comparar'));for(const item of proposal.relatedLessons){rel.append(el('p','',item.title+' · '+item.scope+' · '+(stateName[item.status]||item.status)+' · autoría '+(authorName[item.author]||authorName.unknown)+' · fuente '+(sourceName[item.source?.type]||sourceName.unknown)+(item.status==='verified'?' · '+(verifierName[item.verifiedBy]||verifierName.unknown):'')+' · confianza '+item.confidence));if(item.status==='failed')rel.append(el('small','warn','Esta experiencia falló: no reutilices su solución sin investigar por qué.'));if(item.limitations)rel.append(el('small','', 'Límite: '+item.limitations))}card.append(rel)}
     if(proposal.historicalLessons?.length){const hist=el('div','learning-history');hist.append(el('strong','','Experiencias fallidas o sustituidas (solo advertencia)'));for(const item of proposal.historicalLessons){hist.append(el('p','warn',item.title+' · '+(stateName[item.status]||item.status)+' · autoría '+(authorName[item.author]||authorName.unknown)+' · fuente '+(sourceName[item.source?.type]||sourceName.unknown)+'. No se propone reutilizarla como solución activa.'));if(item.limitations)hist.append(el('small','', 'Límite: '+item.limitations))}card.append(hist)}
     if(proposal.redactedFields?.length)note(card,'Se ocultaron posibles secretos en: '+proposal.redactedFields.join(', '),'learning-success')
-    card.append(button('Preparar consulta externa para revisar',()=>{collaborationQuestion.value='Evalúa independientemente esta propuesta técnica. No des por cierta la causa: busca explicaciones alternativas, riesgos y pruebas concretas.';preparePreview(proposal)}));
+    card.append(button('Preparar consulta externa para revisar',()=>{selectedProposal=proposal;collaborationQuestion.value='Evalúa independientemente esta propuesta técnica. No des por cierta la causa: busca explicaciones alternativas, riesgos y pruebas concretas.';preparePreview(proposal)}));
     if(proposal.status==='proposed'){
      card.append(button('Autorizar preparación',async()=>{await updateProposalStatus(proposal.id,'approved-for-preparation','El usuario autorizó preparar un cambio; todavía no autoriza aplicarlo.');await generateProposals()}));
      card.append(button('Rechazar',async()=>{await updateProposalStatus(proposal.id,'rejected','Propuesta rechazada por el usuario.');await generateProposals()}));
