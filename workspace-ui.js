@@ -36,4 +36,5 @@ for(const panel of panels)panel.addEventListener('toggle',()=>{
  if(panel.open)activate(panel.dataset.workspacePanel);
 });
 window.RaptorWorkspace={activate,reset:()=>activate('files')};
+document.body.classList.add('workspace-ready');
 activate('files');
