@@ -79,3 +79,5 @@ header h1::before{background-image:url("raptor-predator-core.svg")}
 @media(prefers-reduced-motion:reduce){#cards{scroll-behavior:auto}.global-menu,.project-card{animation:none;transition:none}}
 
 .menu-toggle svg{display:block;width:22px;height:22px;margin:auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+.health-status{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 18px;padding:14px;border:1px solid var(--raptor-line);border-radius:12px;background:#151d21}.health-status h2{margin:0 0 5px;font-size:15px}.health-status p{margin:4px 0}.health-status button{flex:0 0 auto}.health-status.health-alert{border-color:var(--raptor-red);background:#241719}.health-status.health-alert h2,.health-status.health-alert #healthSummary{color:#ff7777}@media(max-width:380px){.health-status{align-items:flex-start;flex-direction:column}.health-status button{width:100%}}
