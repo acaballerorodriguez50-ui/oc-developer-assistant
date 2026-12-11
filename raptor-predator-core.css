@@ -77,3 +77,5 @@ header h1::before{background-image:url("raptor-predator-core.svg")}
  .workspace-nav button{min-width:76px}
 }
 @media(prefers-reduced-motion:reduce){#cards{scroll-behavior:auto}.global-menu,.project-card{animation:none;transition:none}}
+
+.menu-toggle svg{display:block;width:22px;height:22px;margin:auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
