@@ -93,7 +93,7 @@ test('reconoce marcadores explícitos en comentarios según la extensión', asyn
     'notes.txt':'   FIXME: comprobar pasos'
   }));
   const pending = report.issues.filter(x => x.code === 'Pendiente');
-  assert.equal(pending.length, 7);
+  assert.equal(pending.length, 8);
   assert.deepEqual(new Set(pending.map(x => x.path)), new Set([
     'src/app.js','src/module.py','src/site.css','src/query.sql',
     'src/view.html','README.md','notes.txt'
