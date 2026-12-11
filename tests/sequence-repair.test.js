@@ -1,0 +1,73 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {IDBFactory} from 'fake-indexeddb';
+import {webcrypto} from 'node:crypto';
+
+globalThis.indexedDB=new IDBFactory();
+if(!globalThis.crypto)globalThis.crypto=webcrypto;
+
+const db=await import('../db.js');
+const V=await import('../vcs.js');
+const enc=new TextEncoder();
+const files=value=>({'a.txt':enc.encode(value)});
+
+test('repara automáticamente un contador entero atrasado usando el historial existente',async()=>{
+ const project=await V.newProject('Sequence repair success');
+ const first=await V.commit(project.id,files('base'),'base');
+ const current=await db.get('projects',project.id);
+ await db.tx(['projects'],o=>o.projects.put({...current,seq:0}));
+
+ const saved=await V.commit(project.id,files('next'),'next','dev',first.id);
+ const after=await db.get('projects',project.id);
+ const history=await V.snaps(project.id);
+ const repairs=(await db.all('meta')).filter(row=>row.op==='repair-project-seq'&&row.projectId===project.id);
+
+ assert.equal(saved.n,2);
+ assert.deepEqual(saved.sequenceRepair&&{
+  previousSeq:saved.sequenceRepair.previousSeq,
+  repairedSeq:saved.sequenceRepair.repairedSeq,
+  headId:saved.sequenceRepair.headId
+ },{previousSeq:0,repairedSeq:1,headId:first.id});
+ assert.equal(after.seq,2);
+ assert.equal(history.length,2);
+ assert.equal(repairs.length,1);
+ assert.equal(repairs[0].st,'applied');
+});
+
+test('revierte el contador si falla el guardado posterior a la reparación',async()=>{
+ const project=await V.newProject('Sequence repair rollback');
+ const first=await V.commit(project.id,files('base'),'base');
+ const current=await db.get('projects',project.id);
+ await db.tx(['projects'],o=>o.projects.put({...current,seq:0}));
+
+ db.inject(3);
+ let failed=false;
+ try{await V.commit(project.id,files('next'),'will fail','dev',first.id)}catch{failed=true}
+ db.inject(0);
+
+ const after=await db.get('projects',project.id);
+ const history=await V.snaps(project.id);
+ const repairs=(await db.all('meta')).filter(row=>row.op==='repair-project-seq'&&row.projectId===project.id);
+
+ assert.equal(failed,true);
+ assert.equal(after.seq,0);
+ assert.equal(history.length,1);
+ assert.equal(repairs.length,1);
+ assert.equal(repairs[0].st,'reverted');
+});
+
+test('no repara automáticamente un contador de tipo inválido',async()=>{
+ const project=await V.newProject('Sequence repair invalid');
+ const first=await V.commit(project.id,files('base'),'base');
+ const current=await db.get('projects',project.id);
+ await db.tx(['projects'],o=>o.projects.put({...current,seq:'2'}));
+
+ await assert.rejects(V.commit(project.id,files('must not save'),'must not save','dev',first.id),/contador de versiones/);
+ const after=await db.get('projects',project.id);
+ const history=await V.snaps(project.id);
+ const repairs=(await db.all('meta')).filter(row=>row.op==='repair-project-seq'&&row.projectId===project.id);
+
+ assert.equal(after.seq,'2');
+ assert.equal(history.length,1);
+ assert.equal(repairs.length,0);
+});
