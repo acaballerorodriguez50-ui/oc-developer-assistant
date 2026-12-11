@@ -8,6 +8,20 @@ const field=(parent,labelText,control)=>{const wrap=el('label','learning-field')
 const select=(items)=>{const s=el('select');for(const [value,label] of items){const o=el('option','',label);o.value=value;s.append(o)}return s};
 const button=(label,fn,cls='sm')=>{const b=el('button',cls,label);b.type='button';b.addEventListener('click',fn);return b};
 const note=(parent,message,kind='hint')=>parent.append(el('p',kind,message));
+const sourceContextForIssue=(issue,files)=>{
+ if(!issue||typeof issue.path!=='string'||!Number.isSafeInteger(issue.line)||issue.line<1)return '';
+ const bytes=files?.[issue.path];
+ if(!(bytes instanceof Uint8Array)||bytes.length>1024*1024||bytes.subarray(0,Math.min(bytes.length,4096)).some(x=>x===0))return '';
+ try{
+  const source=new TextDecoder('utf-8',{fatal:true}).decode(bytes),lines=source.split(/\\r?\\n/);
+  if(issue.line>lines.length)return '';
+  const start=Math.max(1,issue.line-3),end=Math.min(lines.length,issue.line+3);
+  return lines.slice(start-1,end).map((value,index)=>{
+   const number=start+index,prefix=number===issue.line?'> ':'  ';
+   return prefix+String(number).padStart(5,' ')+' | '+value;
+  }).join('\\n').slice(0,1800);
+ }catch{return ''}
+};
 const authorName={raptor:'Raptor (registro anterior)', 'raptor-generated':'Generada por Raptor',user:'Usuario', 'user-reported':'Usuario (declaración manual)',imported:'Importada',unknown:'Desconocida'};
 const sourceName={manual:'Registro manual','manual-test':'Prueba manual', 'patch-accept':'Cambio aceptado en Raptor',seed:'Lección inicial',import:'Importación',legacy:'Registro anterior',unknown:'Sin clasificar'};
 const verifierName={user:'Verificada por el usuario (Raptor no ejecutó las pruebas).','external-tool':'Verificada con evidencia de una herramienta externa (no ejecutada por Raptor).',raptor:'Verificada por Raptor',unknown:'Verificación histórica: no consta quién la realizó.'};
@@ -85,9 +99,9 @@ export async function initLearningPanel({projectId,versionId}={}){
   try{const snaps=await V.snaps(projectId),latest=snaps.reduce((a,b)=>!a||b.n>a.n?b:a,null);if(!latest){note(proposals,'Este proyecto todavía no tiene una versión para analizar.');return}
    const files=await V.read(latest.id),report=await analyzeSnapshot(latest,files),issues=report.issues.slice(0,20);
    if(!issues.length){note(proposals,'El analizador no encontró señales que pueda convertir en propuestas. Esto no demuestra que el proyecto esté libre de errores.');return}
-   for(const issue of issues){const proposal=await proposeFromIssue(projectId,latest.id,issue);const card=el('article','learning-card');
+   for(const issue of issues){const enrichedIssue={...issue,sourceContext:sourceContextForIssue(issue,files)};const proposal=await proposeFromIssue(projectId,latest.id,enrichedIssue);const card=el('article','learning-card');
     card.append(el('strong','',proposal.title),el('small','',proposal.status+' · confianza '+proposal.confidence+' · versión #'+latest.n),
-     el('p','',proposal.problem),el('p','','Causa posible: '+proposal.cause),el('p','','Sugerencia: '+proposal.recommendation),el('p','','Pruebas sugeridas: '+proposal.tests),el('p','hint',proposal.risks));
+     el('p','',proposal.problem),el('p','hint','Evidencia revisada: '+proposal.evidence),el('p','','Causa posible: '+proposal.cause),el('p','','Sugerencia: '+proposal.recommendation),el('p','','Pruebas sugeridas: '+proposal.tests),el('p','hint',proposal.risks));
     if(proposal.relatedLessons?.length){const rel=el('div','learning-related');rel.append(el('strong','','Lecciones relacionadas para comparar'));for(const item of proposal.relatedLessons){rel.append(el('p','',item.title+' · '+item.scope+' · '+(stateName[item.status]||item.status)+' · autoría '+(authorName[item.author]||authorName.unknown)+' · fuente '+(sourceName[item.source?.type]||sourceName.unknown)+(item.status==='verified'?' · '+(verifierName[item.verifiedBy]||verifierName.unknown):'')+' · confianza '+item.confidence));if(item.status==='failed')rel.append(el('small','warn','Esta experiencia falló: no reutilices su solución sin investigar por qué.'));if(item.limitations)rel.append(el('small','', 'Límite: '+item.limitations))}card.append(rel)}
     if(proposal.historicalLessons?.length){const hist=el('div','learning-history');hist.append(el('strong','','Experiencias fallidas o sustituidas (solo advertencia)'));for(const item of proposal.historicalLessons){hist.append(el('p','warn',item.title+' · '+(stateName[item.status]||item.status)+' · autoría '+(authorName[item.author]||authorName.unknown)+' · fuente '+(sourceName[item.source?.type]||sourceName.unknown)+'. No se propone reutilizarla como solución activa.'));if(item.limitations)hist.append(el('small','', 'Límite: '+item.limitations))}card.append(hist)}
     if(proposal.redactedFields?.length)note(card,'Se ocultaron posibles secretos en: '+proposal.redactedFields.join(', '),'learning-success')

@@ -226,6 +226,8 @@ export async function reasonAboutIssue(projectId,versionId,issue={}){
  const line=Number.isSafeInteger(issue.line)&&issue.line>0?issue.line:null;
  const observedFacts=['El analizador local señaló «'+code+'»'+(path?' en '+path:'')+(line?' (línea '+line+')':'')+'.'];
  if(typeof issue.detail==='string'&&issue.detail.trim())observedFacts.push('Detalle del analizador: '+issue.detail.trim());
+ const sourceContext=typeof issue.sourceContext==='string'?redactSecrets(issue.sourceContext.slice(0,1800)).value:'';
+ if(sourceContext)observedFacts.push('Contexto de código leído del archivo (fragmento acotado; no fue ejecutado):\\n'+sourceContext);
  observedFacts.push('La señal estática no demuestra por sí sola que exista un defecto.');
  const verified=relatedLessons.filter(x=>x.status==='verified');
  const experimental=relatedLessons.filter(x=>x.status==='experimental');
@@ -235,9 +237,10 @@ export async function reasonAboutIssue(projectId,versionId,issue={}){
   'Se parte de una señal estática; no se ejecutó ni modificó el proyecto.',
   'Se compararon '+relatedLessons.length+' lección(es) vigente(s) y '+historicalLessons.length+' experiencia(s) histórica(s).',
   verified.length?'Existe conocimiento relacionado verificado, pero hay que confirmar que el contexto coincide.':experimental.length?'Solo hay experiencias experimentales relacionadas; no son soluciones confirmadas.':'No se encontró corroboración en la memoria.',
+  sourceContext?'Se leyó un fragmento acotado del archivo señalado; no se ejecutó ni se inspeccionó todo el proyecto.':'No se recibió un fragmento de código utilizable; hace falta inspeccionar el archivo antes de preparar un cambio.',
   'Se recomienda inspeccionar y probar antes de preparar cualquier cambio.'
  ];
- const risks=['Razonamiento local basado en reglas y memoria; no demuestra la causa.','No se ejecutó el proyecto ni se inspeccionó todo su contexto.',...historicalLessons.map(x=>'Advertencia: «'+x.title+'» está '+x.status+' y no debe reutilizarse como solución vigente.')].join(' ');
+ const risks=['Razonamiento local basado en reglas y memoria; no demuestra la causa.','No se ejecutó el proyecto ni se inspeccionó todo su contexto.',...(sourceContext?['El fragmento leído es limitado y puede omitir dependencias o llamadas relevantes.']:[]),...historicalLessons.map(x=>'Advertencia: «'+x.title+'» está '+x.status+' y no debe reutilizarse como solución vigente.')].join(' ');
  return {projectId,sourceVersionId:versionId,title:'Revisar: '+code.slice(0,120),
   problem:[path,line?'línea '+line:null,issue.detail||code].filter(Boolean).join(' · '),
   evidence:observedFacts.join(' '),observedFacts,hypotheses,alternatives,
