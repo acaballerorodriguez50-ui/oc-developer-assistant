@@ -6,7 +6,7 @@ addEventListener('raptor-db-versionchange',()=>{const box=$('up');box.className=
 addEventListener('error',e=>{const where=e.filename?`${e.filename}:${e.lineno||0}:${e.colno||0}`:'ubicación no disponible';void V.log('error',`Error de ejecución en ${where}: ${errorDetails(e.error||e.message)}`)});addEventListener('unhandledrejection',e=>{void V.log('error','Promesa rechazada: '+errorDetails(e.reason))});
 const net=()=>$('net').textContent='Versión '+VER+' · '+(navigator.onLine?'Con conexión':'Sin conexión')+' · Modo sin conexión en verificación';
 addEventListener('online',net);addEventListener('offline',net);net();
-async function status(){let t='';try{const e=await navigator.storage.estimate();t=`Espacio usado: ${(e.usage/1048576).toFixed(1)} MB · `+((await navigator.storage.persisted())?'protección de almacenamiento concedida ✔':'protección de almacenamiento no concedida')}catch{t='No se pudo consultar el espacio guardado'}$('st').textContent=t}
+async function status(){let t='';try{const e=await navigator.storage.estimate();t=`Espacio usado: ${(e.usage/1048576).toFixed(1)} MB · `+((await navigator.storage.persisted())?'protección de almacenamiento concedida ✔':'protección de almacenamiento no concedida')}catch{t='No se pudo consultar el espacio guardado'}if($('st'))$('st').textContent=t;if($('settingsNet'))$('settingsNet').textContent='Service Worker: '+(navigator.serviceWorker?.controller?'activo':'sin controlador activo')+' · '+(navigator.onLine?'con conexión':'sin conexión')}
 async function requestProtection(){try{if(!navigator.storage?.persist)return{state:'unsupported'};return{state:await navigator.storage.persist()?'yes':'no'}}catch(e){return{state:'error',message:e?.message||'Error desconocido'}}}
 const safe=fn=>async(...args)=>{try{return await fn(...args)}catch(e){out('No se pudo completar: '+(e?.message||'error inesperado'));V.log('error',errorDetails(e))}};
 // ---- Fechas y textos sencillos ----
@@ -50,31 +50,53 @@ function updateBackupTargetHint(history=[]){
  $('backupTargetHint').textContent=selected?'Destino de la copia: solo la versión #'+selected.n+'.':'Destino de la copia: todo el proyecto, con su historial y memoria.';
 }
 // ---- Navegación: «Mis proyectos» ⇄ «Trabajo del proyecto». pid = proyecto abierto (null en «Mis proyectos») ----
-const show=v=>{$('home').hidden=v!=='home';$('toolsScreen').hidden=v!=='tools';$('work').hidden=v!=='work';for(const [id,active] of [['navProjects',v==='home'],['navWork',v==='work'],['navTools',v==='tools']]){const b=$(id);if(b)b.setAttribute('aria-current',active?'page':'false')}scrollTo(0,0)};
+let currentView='home',settingsReturn='home';
+const show=v=>{if(v!=='settings')currentView=v;$('home').hidden=v!=='home';$('toolsScreen').hidden=v!=='tools';$('settingsScreen').hidden=v!=='settings';$('work').hidden=v!=='work';for(const [id,active] of [['navProjects',v==='home'||v==='work'],['navTools',v==='tools']]){const b=$(id);if(b)b.setAttribute('aria-current',active?'page':'false')}scrollTo(0,0)};
 const refresh=()=>pid?renderWork():renderHome();
-async function renderHome(newId){const my=++seq,ss=await V.summaries(),items=[];if(my!==seq)return;
- if(!ss.length){const d=D('div','card');d.append(D('h2','','Todavía no tienes ningún proyecto'),D('p','dato mut','Pulsa «Crear proyecto» para empezar. Después podrás añadir sus archivos y guardar versiones.'));items.push(d)}
- for(const s of ss){const bs=s.versions?s.backup:null;if(my!==seq)return;
-  const c=D('article','card'+(s.id===newId?' nuevo':'')),b=D('button','big primary',s.invalidProject?'Proyecto no disponible':'Abrir proyecto');b.disabled=!!s.invalidProject;b.setAttribute('aria-label',s.invalidProject?'Proyecto con identificador inválido':'Abrir proyecto '+s.name);
-  c.append(D('h2','',s.invalidProject?'Proyecto con identificador dañado':s.name),D('p','dato',s.versions?`${nver(s.versions)} · ${narch(s.files)} en la última`:'Aún no tiene versiones'),
+async function renderHome(newId){
+ const my=++seq,ss=(await V.summaries()).sort((a,b)=>(b.last||b.created||0)-(a.last||a.created||0)),items=[];
+ if(my!==seq)return;
+ if(!ss.length){const d=D('div','card project-card');d.append(D('h2','','Todavía no tienes ningún proyecto'),D('p','dato mut','Pulsa «Crear proyecto» para empezar. Después podrás añadir sus archivos y guardar versiones.'));items.push(d)}
+ for(const s of ss){
+  const bs=s.versions?s.backup:null;if(my!==seq)return;
+  const c=D('article','card project-card'+(items.length===0?' latest-project':'')+(s.id===newId?' nuevo':'')),b=D('button','big primary','Abrir');
+  b.disabled=!!s.invalidProject;b.setAttribute('aria-label',s.invalidProject?'Proyecto con identificador inválido':'Abrir proyecto '+s.name);
+  c.append(D('h2','',s.invalidProject?'Proyecto con identificador dañado':s.name),D('p','dato',s.versions? `${nver(s.versions)} · ${narch(s.files)} en la última`:'Aún no tiene versiones'),
    D('p','dato',s.last?'Última actividad: '+when(s.last):s.created?'Creado: '+fmt(s.created)+' · sin actividad todavía':'Sin actividad todavía'));
-  if(s.source?.type==='github')c.append(D('p','dato','Origen: GitHub '+s.source.owner+'/'+s.source.repo+' · commit '+s.source.commitSha.slice(0,12)));
+  if(s.source?.type==='github')c.append(D('p','dato','Origen: GitHub '+s.source.owner+'/'+s.source.repo+' · commit '+s.source.commitSha.slice(0,12));
   if(s.invalidProject)c.append(D('p','dato warn','⚠ No se puede abrir este proyecto porque su identificador está dañado. No se ha modificado ni eliminado.'));
   if(s.invalidVersions)c.append(D('p','dato warn','⚠ '+s.invalidVersions+' registro(s) de versión dañados o incoherentes; no se cuentan como versiones válidas.'));
   if(bs){let label;if(!bs.verN)label='⚠ Sin copia de seguridad comprobada';else if(V.needsBackup(bs))label='⚠ Copia comprobada hasta la versión #'+bs.verN+'; la actual es la #'+bs.head+'. Falta una copia al día.';else if(bs.head===bs.verN)label='✔ Copia comprobada hasta la versión más reciente (#'+bs.verN+')';else label='Copia comprobada hasta la versión #'+bs.verN+'; hay cambios posteriores hasta la #'+bs.head+'.';c.append(D('p','dato mut',label));if(bs.invalid)c.append(D('p','dato warn','⚠ '+bs.invalid+' registro(s) de copia dañados o incoherentes fueron ignorados.'))}
-  const del=D('button','sm danger','Eliminar proyecto');del.disabled=!!s.invalidProject;del.onclick=e=>{e.stopPropagation();void guard(async()=>{if(learningOperationActive())return out('Espera a que termine el guardado de aprendizaje antes de eliminar un proyecto.');if(!confirm('Vas a eliminar «'+s.name+'» y sus '+nver(s.versions||0)+'. También se borrarán su historial, sus registros de copia y su memoria exclusiva. Esta acción no se puede deshacer. Si quieres conservarlo, descarga antes una copia ZIP. ¿Continuar?'))return;const removed=await V.deleteProject(s.id);await renderHome();await status();out('Proyecto «'+removed.name+'» eliminado. Los archivos ZIP que hayas descargado fuera de Raptor no se han tocado.')})()};c.append(b,del);if(!s.invalidProject)c.onclick=safe(()=>openProject(s.id));items.push(c)}
- $('cards').replaceChildren(...items);if(newId){const n=$('cards').querySelector('.nuevo');if(n)n.scrollIntoView({block:'center'})}}
+  const del=D('button','sm danger','Eliminar proyecto');del.disabled=!!s.invalidProject;del.onclick=e=>{e.stopPropagation();void guard(async()=>{if(learningOperationActive())return out('Espera a que termine el guardado de aprendizaje antes de eliminar un proyecto.');if(!confirm('Vas a eliminar «'+s.name+'» y sus '+nver(s.versions||0)+'. También se borrarán su historial, sus registros de copia y su memoria exclusiva. Esta acción no se puede deshacer. Si quieres conservarlo, descarga antes una copia ZIP. ¿Continuar?'))return;const removed=await V.deleteProject(s.id);await renderHome();await status();out('Proyecto «'+removed.name+'» eliminado. Los archivos ZIP que hayas descargado fuera de Raptor no se han tocado.')})()};
+  c.append(b,del);if(!s.invalidProject)c.onclick=safe(()=>openProject(s.id));items.push(c)
+ }
+ const cards=$('cards'),dots=$('projectDots');cards.replaceChildren(...items);
+ if(dots){
+  dots.hidden=items.length<2;
+  dots.replaceChildren(...items.map((item,i)=>{const dot=D('button','project-dot'+(i===0?' active':''),'');dot.type='button';dot.setAttribute('aria-label','Mostrar proyecto '+(i+1));dot.setAttribute('aria-current',i===0?'true':'false');dot.onclick=()=>cards.scrollTo({left:Math.max(0,item.offsetLeft-cards.offsetLeft-(cards.clientWidth-item.offsetWidth)/2),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});return dot}));
+  const syncDots=()=>{if(!dots.children.length)return;const center=cards.scrollLeft+cards.clientWidth/2;let best=0,distance=Infinity;items.forEach((item,i)=>{const x=item.offsetLeft-cards.offsetLeft+item.offsetWidth/2,d=Math.abs(x-center);if(d<distance){distance=d;best=i}});[...dots.children].forEach((dot,i)=>{dot.classList.toggle('active',i===best);dot.setAttribute('aria-current',i===best?'true':'false')})};
+  cards.onscroll=syncDots;syncDots()
+ }
+ if(newId){const n=$('cards').querySelector('.nuevo');if(n)n.scrollIntoView({block:'center',inline:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth')}
+}
 async function openProject(id,fromPop){if(busy)return out('Espera un momento: hay otra operación en curso.');
  busy=true;try{if(pid!==id)backupTargetSid=null;pid=id;++seq;out('');clearPatchReview();$('fileBrowser').hidden=true;$('fileList').replaceChildren();$('fileContent').textContent='Selecciona un archivo para consultarlo.';$('analysis').hidden=true;$('analysisOut').textContent='';$('patchFind').value='';$('patchReplace').value='';for(const e of['wname','wsum','wsum2','bk','ls'])$(e).replaceChildren(); // nada del proyecto anterior queda a la vista
   if(!fromPop)history.pushState({v:'work',id},'');window.RaptorWorkspace?.reset();show('work');await renderWork()
  }finally{busy=false}}
 async function goHome(){if(busy)return out('Espera un momento: hay otra operación en curso.');pid=null;++seq;out('');show('home');await renderHome();await status()}
 $('navProjects').onclick=safe(()=>goHome());
-$('navWork').onclick=safe(async()=>{if(busy)return out('Espera un momento: hay otra operación en curso.');if(!pid)return out('Abre primero un proyecto desde «Proyectos».');show('work');await renderWork()});
-$('navTools').onclick=safe(()=>{if(busy)return out('Espera un momento: hay otra operación en curso.');show('tools')});
+$('navTools').onclick=safe(()=>{if(busy)return out('Espera un momento: hay una operación en curso.');show('tools')});
+const closeGlobalMenu=()=>{const m=$('globalMenu'),b=$('menuToggle');if(m)m.hidden=true;if(b)b.setAttribute('aria-expanded','false')};
+$('menuToggle').onclick=()=>{const m=$('globalMenu'),b=$('menuToggle');m.hidden=!m.hidden;b.setAttribute('aria-expanded',String(!m.hidden))};
+$('settingsOpen').onclick=()=>{settingsReturn=currentView;closeGlobalMenu();show('settings');void status()};
+$('settingsBack').onclick=()=>show(settingsReturn);
+$('logsOpen').onclick=()=>{closeGlobalMenu();show('tools');$('lg').click()};
+document.addEventListener('click',e=>{if(!e.target.closest('#globalMenu')&&!e.target.closest('#menuToggle'))closeGlobalMenu()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)status().catch(e=>V.log('warn','No se pudo actualizar el estado de almacenamiento: '+e.message))});
 $('back').onclick=safe(()=>{if(history.state&&history.state.v==='work')history.back();else return goHome()});
 addEventListener('popstate',e=>safe(async()=>{const s=e.state;if(busy){history.pushState({v:'work',id:pid},'');return out('Espera un momento: hay otra operación en curso.')}
  if(s&&s.v==='tools'){show('tools');return}
+ if(s&&s.v==='settings'){settingsReturn=s.returnView||'home';show('settings');return}
  if(s&&s.v==='work'&&s.id)await openProject(s.id,true);else await goHome()})());
 history.replaceState(null,'');
 async function renderWork(){const my=++seq,id=pid;$('fileBrowser').hidden=true;$('fileList').replaceChildren();$('fileContent').textContent='Selecciona un archivo para consultarlo.';$('analysis').hidden=true;$('analysisOut').textContent='';const ss=(await V.summaries()).find(x=>x.id===id);if(my!==seq||pid!==id)return;
