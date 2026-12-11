@@ -64,11 +64,14 @@ function pendingMarkerLines(text,ext){
   });
   return found;
  }
- const lineDelim=COMMENT_STYLES.lineC.has(ext)?"//":ext==="sql"?"--":COMMENT_STYLES.hash.has(ext)?"#":null;
+ const lineDelimiters=[];
+ if(COMMENT_STYLES.lineC.has(ext))lineDelimiters.push("//");
+ if(ext==="sql")lineDelimiters.push("--");
+ if(COMMENT_STYLES.hash.has(ext))lineDelimiters.push("#");
  const blockDelim=COMMENT_STYLES.blockC.has(ext)?["/*","*/"]:COMMENT_STYLES.html.has(ext)?["<!--","-->"]:null;
  let inBlock=false,open=blockDelim?.[0],close=blockDelim?.[1];
  lines.forEach((line,index)=>{
-  if(lineDelim&&lineCommentMarker(line,lineDelim))found.add(index+1);
+  if(lineDelimiters.some(delimiter=>lineCommentMarker(line,delimiter)))found.add(index+1);
   if(!blockDelim)return;
   let rest=line,from=0;
   if(inBlock){
