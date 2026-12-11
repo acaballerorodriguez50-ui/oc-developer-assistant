@@ -72,6 +72,23 @@ test('propaga el resultado de la reparación cuando se restaura una versión',as
  assert.equal((await V.snaps(project.id)).length,3);
 });
 
+test('conserva el aviso de reparación hasta que la interfaz lo registra',async()=>{
+ const project=await V.newProject('Sequence repair notice');
+ const first=await V.commit(project.id,files('base'),'base');
+ const current=await db.get('projects',project.id);
+ await db.tx(['projects'],o=>o.projects.put({...current,seq:0}));
+
+ const saved=await V.commit(project.id,files('next'),'next','dev',first.id);
+ let pending=await V.pendingSequenceRepairs();
+ assert.equal(pending.length,1);
+ assert.equal(pending[0].st,'committed');
+ assert.equal(pending[0].committedVersionId,saved.id);
+ assert.equal(await V.markSequenceRepairReported(pending[0].k),true);
+ assert.equal(await V.markSequenceRepairReported(pending[0].k),false);
+ pending=await V.pendingSequenceRepairs();
+ assert.equal(pending.length,0);
+});
+
 test('no repara automáticamente un contador de tipo inválido',async()=>{
  const project=await V.newProject('Sequence repair invalid');
  const first=await V.commit(project.id,files('base'),'base');
