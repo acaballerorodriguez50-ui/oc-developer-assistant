@@ -39,13 +39,13 @@ afterEach(async () => {
   db.use('oc-assistant');
 });
 
-function makeAnalysis() {
+function makeAnalysis({ analyze = analyzeSnapshot } = {}) {
   const core = createRaptorCore();
   return createProjectAnalysis({
     getProjectId: () => project.id,
     getHead: async id => (await V.snaps(id)).reduce((latest, row) => !latest || row.n > latest.n ? row : latest, null),
     readFiles: id => V.read(id),
-    analyze: analyzeSnapshot,
+    analyze,
     core
   });
 }
@@ -110,6 +110,34 @@ test('un fallo del reanálisis no revierte la versión que ya se guardó y verif
   assert.match(result.reanalysisError.message, /fallo controlado/);
   assert.equal((await V.snaps(project.id)).length, 2);
   assert.equal(new TextDecoder().decode((await V.read(result.saved.id))['src/app.js']), 'const status = "new";\n');
+});
+
+
+test('cancelar el reanálisis posterior no revierte la versión ya guardada y verificada', async () => {
+  let started;
+  const analysisStarted = new Promise(resolve => { started = resolve; });
+  const analysis = makeAnalysis({
+    analyze: async (_snapshot, _files, { signal }) => {
+      started();
+      await new Promise((resolve, reject) => {
+        if (signal.aborted) return reject(Error('análisis cancelado'));
+        signal.addEventListener('abort', () => reject(Error('análisis cancelado')), { once: true });
+      });
+      return { issues: [] };
+    }
+  });
+
+  const pending = commitApprovedPatch(args({ analysis }));
+  await analysisStarted;
+  assert.equal(analysis.cancel(), true);
+
+  const result = await pending;
+  assert.equal(result.verified, true);
+  assert.equal(result.report, null);
+  assert.match(result.reanalysisError.message, /cancelado/i);
+  assert.equal((await V.snaps(project.id)).length, 2);
+  assert.equal((await V.snaps(project.id))[1].id, result.saved.id);
+  assert.equal(new TextDecoder().decode((await V.read(result.saved.id))['src/app.js']), 'const status = "new";\\n');
 });
 
 test('exige aprobación explícita y no guarda cuando se rechaza', async () => {
