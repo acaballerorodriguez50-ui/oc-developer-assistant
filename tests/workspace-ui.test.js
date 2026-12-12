@@ -8,6 +8,7 @@ const cssFallback=readFileSync(new URL('../raptor.css',import.meta.url),'utf8');
 const predatorCss=readFileSync(new URL('../raptor-predator-core.css',import.meta.url),'utf8');
 const worker=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
 const app=readFileSync(new URL('../app.js',import.meta.url),'utf8');
+const learningUi=readFileSync(new URL('../learning-ui.js',import.meta.url),'utf8');
 const vcs=readFileSync(new URL('../vcs.js',import.meta.url),'utf8');
 
 test('la pantalla de trabajo ofrece cuatro áreas y cada pestaña apunta a un panel real',()=>{
@@ -42,6 +43,42 @@ test('un cambio aprobado activa el reanálisis estático de la versión guardada
   assert.ok(app.includes('No ejecuta el proyecto ni demuestra que funcione correctamente.'));
 });
 
+
+test('el análisis es un único comando con capa sencilla y avanzada reutilizando el mismo resultado',()=>{
+  assert.match(html,/id="analyze">Analizar proyecto</);
+  assert.match(html,/id="analysisAdvanced"/);
+  assert.match(html,/id="analysisProposals"/);
+  assert.doesNotMatch(learningUi,/Analizar y proponer mejoras/);
+  assert.doesNotMatch(learningUi,/import \{ analyzeSnapshot \} from '\.\/analyzer\.js'/);
+  const start=app.indexOf("$('analyze').onclick=");
+  const end=app.indexOf("$('cmp').onclick",start);
+  const command=app.slice(start,end);
+  assert.match(command,/analyzeSnapshot\(latest,files\)/);
+  assert.match(command,/generateProposals\(\{report:r,files,latest\}\)/);
+  const generate=learningUi.indexOf('async function generateProposals');
+  const prepare=learningUi.indexOf('async function preparePreview',generate);
+  const advanced=learningUi.slice(generate,prepare);
+  assert.doesNotMatch(advanced,/analyzeSnapshot|V\.snaps|V\.read/);
+  assert.match(learningUi,/return \{generateProposals\}/);
+});
+
+test('los cambios manuales y las propuestas comparten una sola revisión segura',()=>{
+  assert.equal((app.match(/function showPreparedPatch\(/g)||[]).length,1);
+  assert.equal((app.match(/pendingPatch=\{/g)||[]).length,1);
+  assert.match(app,/showPreparedPatch\(\{id:pid,base,files,prepared,proposal\}\)/);
+  assert.match(app,/showPreparedPatch\(\{id,base,files,prepared\}\)/);
+  assert.match(app,/function clearPatchReview\(\)/);
+});
+
+test('marcar una versión estable no duplica la exportación de copias',()=>{
+  const stable=app.indexOf("B('Marcar como estable'");
+  const restore=app.indexOf("B('Volver a esta versión'",stable);
+  const action=app.slice(stable,restore);
+  assert.match(action,/V\.markStable\(s\.id\)/);
+  assert.doesNotMatch(action,/makeBackup|makeProjectBackup|zipIt/);
+  assert.match(app,/V\.makeBackup\(selected\.id\)/);
+  assert.match(app,/V\.makeProjectBackup\(id\)/);
+});
 
 test('la cabecera refleja la sección actual y el proyecto abierto',()=>{
   assert.match(html,/id="sectionLabel"[^>]*>Mis proyectos</);
@@ -82,8 +119,23 @@ test('el inicio muestra el estado persistente del autodiagnóstico',()=>{
   assert.match(html,/id="healthDetail"/);
   assert.match(html,/id="healthRunNow"/);
   assert.match(app,/HEALTH_INTERVAL=24\*60\*60\*1000/);
-  assert.match(app,/setInterval\(\(\)=>void runAutomaticDiagnostic\(false\),15\*60\*1000\)/);
+  assert.match(app,/setInterval\(\(\)=>void runDiagnostic\(false\),15\*60\*1000\)/);
   assert.match(app,/document\.addEventListener\('visibilitychange'/);
+});
+
+test('el autodiagnóstico usa un único comando con dos capas de ejecución',()=>{
+  assert.equal((app.match(/async function runDiagnostic\(/g)||[]).length,1);
+  assert.equal((app.match(/async function runAutomaticDiagnostic\(/g)||[]).length,0);
+  assert.match(app,/\$\('healthRunNow'\)\.onclick=\(\)=>void runDiagnostic\(true\)/);
+  assert.match(app,/\$\('tt'\)\.onclick=\(\)=>void runDiagnostic\(true,\{showReport:true\}\)/);
+});
+
+test('el registro de actividad comparte un comando con capa reciente y detallada',()=>{
+  assert.equal((app.match(/async function showActivityLog\(/g)||[]).length,1);
+  assert.match(app,/void guard\(\(\)=>showActivityLog\(\)\)\(\)/);
+  assert.match(app,/\$\('lg'\)\.onclick=guard\(\(\)=>showActivityLog\(\{detailed:true\}\)\)/);
+  assert.match(app,/const limit=detailed\?40:10/);
+  assert.match(html,/id="lg">Ver registro completo</);
 });
 
 test('el autodiagnóstico se aplaza si hay operaciones o un proyecto abierto',()=>{

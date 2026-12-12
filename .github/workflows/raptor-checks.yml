@@ -10,6 +10,7 @@ on:
   pull_request:
     branches:
       - main
+      - 'work/**'
       - 'candidate/**'
       - 'integration/**'
   workflow_dispatch:

@@ -269,11 +269,13 @@ test('el autodiagnóstico aplaza la revisión de cachés mientras hay instalaci�
   assert.equal(shouldCheckLegacyCaches(null),true);
 });
 
-test('la protección del aprendizaje conserva el contrato con learning-ui.js',()=>{
+test('la protección del aprendizaje conserva el contrato con el análisis unificado',()=>{
   assert.ok(learningSource.includes("el('form','learning-form')"));
-  assert.ok(learningSource.includes("suggestBtn.textContent='Analizando…'"));
+  assert.ok(!learningSource.includes('suggestBtn'));
+  assert.ok(learningSource.includes('return {generateProposals}'));
   assert.ok(appSource.includes('#learningPanel .learning-form button[type="submit"]'));
-  assert.ok(appSource.includes("button.textContent.trim()==='Analizando…'"));
+  assert.ok(appSource.includes('generateProposals({report:r,files,latest})'));
+  assert.ok(!appSource.includes("button.textContent.trim()==='Analizando…'"));
 });
 
 
