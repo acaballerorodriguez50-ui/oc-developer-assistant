@@ -14,6 +14,7 @@ const learningUi=readFileSync(new URL('../learning-ui.js',import.meta.url),'utf8
 const vcs=readFileSync(new URL('../vcs.js',import.meta.url),'utf8');
 const analysisCoordinator=readFileSync(new URL('../project-analysis.js',import.meta.url),'utf8');
 const repairWorkflow=readFileSync(new URL('../repair-workflow.js',import.meta.url),'utf8');
+const raptorCore=readFileSync(new URL('../raptor-core.js',import.meta.url),'utf8');
 const security=readFileSync(new URL('../security.js',import.meta.url),'utf8');
 
 test('la pantalla de trabajo ofrece cinco áreas y cada pestaña apunta a un panel real',()=>{
@@ -59,13 +60,25 @@ test('el service worker incluye el controlador nuevo y usa una caché versionada
 });
 
 test('un cambio aprobado solicita el reanálisis de la versión guardada al coordinador compartido',()=>{
-  assert.match(app,/commitApprovedPatch\(\{approved:true,projectId:pid,baseVersionId:p\.baseVersionId/);
+  assert.match(app,/raptorAI\.executeTask\(\{\s*type:'repair-workflow'/);
   assert.match(repairWorkflow,/expectedVersionId: saved\.id/);
   assert.match(repairWorkflow,/vcs\.read\(saved\.id\)/);
   assert.match(app,/window\.RaptorWorkspace\?\.activate\('analysis'\)/);
   assert.match(app,/No ejecuta el proyecto ni demuestra que funcione correctamente\./);
 });
 
+
+test('RaptorCore registra fases seguras y Repair Workflow las comunica sin exponer archivos',()=>{
+ assert.ok(raptorCore.includes("setPhase(phase)"));
+ assert.ok(raptorCore.includes("event:'phase',phase"));
+ assert.ok(raptorCore.includes("phase:task.phase??null"));
+ assert.ok(repairWorkflow.includes("setPhase?.('security-inspection')"));
+ assert.ok(repairWorkflow.includes("setPhase?.('saving')"));
+ assert.ok(repairWorkflow.includes("setCancellable?.(false)"));
+ assert.ok(repairWorkflow.includes("signal?.aborted"));
+ assert.match(app,/Seguimiento Raptor:/);
+ assert.match(app,/getExecutionTrace\(\)/);
+});
 
 test('Security es una dependencia interna obligatoria del flujo de reparación',()=>{
  assert.ok(repairWorkflow.includes("import { inspectSecurityChanges } from './security.js'"));
