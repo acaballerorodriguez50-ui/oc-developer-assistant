@@ -65,6 +65,18 @@ test('el análisis es un único comando con capa sencilla y avanzada reutilizand
   assert.match(learningUi,/return \{generateProposals\}/);
 });
 
+test('la importación GitHub usa el coordinador común y un solo control de cancelación',()=>{
+  const start=app.indexOf("$('ghOpen').onclick=");
+  const end=app.indexOf("$('msgX').onclick",start);
+  const command=app.slice(start,end);
+  assert.match(command,/raptorAI\.executeTask\(\{type:'github-import'/);
+  assert.match(command,/importGitHubProject\(\{\.\.\.options,signal\}\)/);
+  assert.match(command,/raptorAI\.cancelTask\(importTaskId\)/);
+  assert.doesNotMatch(command,/new AbortController\(\)/);
+  assert.doesNotMatch(command,/importController/);
+  assert.match(command,/onPhase:phase=>\{if\(phase==='saving'\).*false\}/);
+});
+
 test('los cambios manuales y las propuestas comparten una sola revisión segura',()=>{
   assert.equal((app.match(/function showPreparedPatch\(/g)||[]).length,1);
   assert.equal((app.match(/pendingPatch=\{/g)||[]).length,1);
