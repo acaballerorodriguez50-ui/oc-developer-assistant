@@ -259,3 +259,10 @@ test('repetir la misma copia no duplica archivos, historial ni lecciones',()=>{
  assert.match(legacyImport,/duplicateImport:true/);
  assert.match(legacyImport,/o\.meta\.add\(\{k:importKey,op:'legacy-assistant-import'/);
 });
+
+test('el historial antiguo conserva el nombre de archivo usado por cada entrada',()=>{
+ assert.match(legacyImport,/typeof row\.n==='string'/);
+ assert.match(legacyImport,/Referencia de archivo del historial/);
+ assert.match(legacyImport,/previewOnly:true/);
+ assert.match(legacyImport,/const lessons=await o\.lessons\.all\(\),refs=new Set\(lessons\.filter\(x=>x\.scope==='project'&&x\.projectId===projectId\)/);
+});
