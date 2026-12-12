@@ -168,7 +168,7 @@ history.replaceState(null,'');
 async function renderWork(){const my=++seq,id=pid;learningPanelController=null;codingAssistantController?.destroy();codingAssistantController=null;$('fileBrowser').hidden=true;$('fileList').replaceChildren();$('fileContent').textContent='Selecciona un archivo para consultarlo.';$('analysis').hidden=true;$('analysisOut').textContent='';const ss=(await V.summaries()).find(x=>x.id===id);if(my!==seq||pid!==id)return;
  if(!ss){out('Ese proyecto ya no está disponible.');pid=null;++seq;show('home');await renderHome();await status();return}
  await assistantEditor.open(id);if(my!==seq||pid!==id)return;
- codingAssistantController=initCodingAssistantPanel({projectId:id,core:raptorAI,onOpenFile:path=>{window.RaptorWorkspace?.activate('files',{scroll:true});$('assistantEditor').open=true;assistantEditor.selectFile(path).catch(error=>out(error.message||'No se pudo abrir el archivo.'))}});
+ codingAssistantController=initCodingAssistantPanel({projectId:id,core:raptorAI,getLearningPanel:()=>learningPanelController,onOpenFile:path=>{window.RaptorWorkspace?.activate('files',{scroll:true});$('assistantEditor').open=true;assistantEditor.selectFile(path).catch(error=>out(error.message||'No se pudo abrir el archivo.'))}});
  if(!await refreshPatchFiles(id,my)||my!==seq||pid!==id)return;clearPatchReview();
  $('wname').textContent=ss.name;if($('sectionLabel'))$('sectionLabel').textContent=ss.name;$('wsum').textContent=ss.versions?`${nver(ss.versions)} · ${narch(ss.files)} en la última`:'Aún no tiene versiones';
  const origin=ss.source?.type==='github'?'Origen: GitHub '+ss.source.owner+'/'+ss.source.repo+' · commit '+ss.source.commitSha.slice(0,12):'';
