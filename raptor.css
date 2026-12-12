@@ -155,3 +155,8 @@ body.workspace-ready .workspace-group[open]>summary{display:none}
 .learning-consent input{width:24px;height:24px}
 .learning-collaboration button{min-height:52px;width:100%;margin:6px 0}
 .learning-collaboration button:focus-visible,.learning-field input:focus-visible,.learning-field textarea:focus-visible,.learning-field select:focus-visible{outline:3px solid var(--raptor-cyan);outline-offset:2px}
+
+
+.learning-task-status{padding:10px;border-left:3px solid var(--raptor-cyan);background:#121a1f;border-radius:6px}
+.learning-collaboration #learningCancelTask{border-color:#80505a;color:var(--raptor-text);background:#24191d}
+.learning-collaboration #learningCancelTask[hidden]{display:none}
