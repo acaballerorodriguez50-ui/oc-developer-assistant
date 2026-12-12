@@ -34,8 +34,7 @@ function hasUnsavedDraft(){
 }
 function learningOperationActive(){
  const save=document.querySelector('#learningPanel .learning-form button[type="submit"]');
- if(save?.disabled)return true;
- return [...document.querySelectorAll('#learningPanel button')].some(button=>button.disabled&&button.textContent.trim()==='Analizando…');
+ return Boolean(save?.disabled);
 }
 function requestTabReload(){
  if(busy||learningOperationActive())return out('Espera un momento: hay una operación en curso. No se recargó esta pestaña.');
