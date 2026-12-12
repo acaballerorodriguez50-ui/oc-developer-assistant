@@ -212,7 +212,8 @@ export function createRaptorCore({localReasoner=null,providerTransport=null,enab
   getExecutionTrace:tasks.getExecutionTrace,
   reasonAboutIssue(...args){
    if(typeof localReasoner!=='function')throw Error('El razonamiento local no está conectado');
-   return tasks.executeTask({type:'local-reasoning',run:()=>localReasoner(...args)});
+   const options=args.length>3&&args[3]&&typeof args[3]==='object'?args.pop():{};
+   return tasks.executeTask({type:'local-reasoning',signal:options.signal,onTaskCreated:options.onTaskCreated,run:({signal})=>options.signal?localReasoner(...args,{signal}):localReasoner(...args)});
   },
   prepareExternalConsultation({task='general',question,context={}}={}){
    if(!Object.hasOwn(PROVIDER_ROUTES,task))throw Error('Tipo de tarea no reconocido');
