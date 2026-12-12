@@ -75,6 +75,7 @@ test('la importación GitHub usa el coordinador común y un solo control de canc
   assert.doesNotMatch(command,/new AbortController\(\)/);
   assert.doesNotMatch(command,/importController/);
   assert.match(command,/onPhase:phase=>\{if\(phase==='saving'\)[\s\S]*?false\}/);
+  assert.match(command,/phase==='finalizing'/);
 });
 
 test('los cambios manuales y las propuestas comparten una sola revisión segura',()=>{
