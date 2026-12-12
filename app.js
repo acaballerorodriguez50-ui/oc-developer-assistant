@@ -432,7 +432,7 @@ $('analyze').onclick=guard(async()=>{
  const id=pid;if(!id)return out('Abre primero un proyecto.');
  const snaps=await V.snaps(id);if(!snaps.length)return out('Este proyecto todavía no tiene una versión. Añade archivos y vuelve a intentarlo.');
  const latest=snaps.reduce((a,b)=>a.n>b.n?a:b),files=await V.read(latest.id),r=await analyzeSnapshot(latest,files),rows=[];
- await V.log('info',\`análisis estático: proyecto \${id} · versión #\${latest.n} · \${r.issues.length} resultados\`);
+ await V.log('info','análisis estático: proyecto '+id+' · versión #'+latest.n+' · '+r.issues.length+' resultados');
  rows.push('RAPTOR ENGINE · ANÁLISIS LOCAL','Versión analizada: #'+r.version+(r.message?' · '+r.message:''),'Archivos: '+r.fileCount+' · '+formatBytes(r.totalBytes),'','COBERTURA DEL ANÁLISIS','Texto analizado: '+r.textCount,'Binarios omitidos: '+r.binaryCount,'Textos mayores de 1 MB omitidos: '+r.skippedLargeCount,'Formatos no reconocidos: '+r.unknownCount+' (sin reglas específicas del formato).');
  const omitted=r.items.filter(f=>f.analysisStatus!=='analyzed');
  if(omitted.length){rows.push('','ARCHIVOS NO INSPECCIONADOS');for(const f of omitted.slice(0,30))rows.push('• '+f.path+' — '+(f.analysisStatus==='binary-skipped'?'contenido binario':'supera el límite de 1 MB'));if(omitted.length>30)rows.push('… y '+(omitted.length-30)+' archivos omitidos más')}
