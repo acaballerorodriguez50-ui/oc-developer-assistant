@@ -67,13 +67,11 @@ test('un cambio aprobado solicita el reanálisis de la versión guardada al coor
 });
 
 
-test('Security inspecciona los archivos modificados y bloquea reparaciones inseguras antes de escribir',()=>{
- assert.match(app,/security:\{inspectSecurityChanges\}/);
- assert.match(security,/export function inspectSecurityChanges/);
- assert.match(repairWorkflow,/security\?\.inspectSecurityChanges/);
- assert.match(repairWorkflow,/security\.inspectSecurityChanges\(changedFiles\)/);
- assert.match(repairWorkflow,/securityBlocked:\s*true/);
- assert.match(repairWorkflow,/securityReport\.findings\.length\s*>\s*0/);
+test('Security es una dependencia interna obligatoria del flujo de reparación',()=>{
+ assert.match(repairWorkflow,/import \\{ inspectSecurityChanges \\} from '.\\/security\\.js'/);
+ assert.match(repairWorkflow,/inspectSecurityChanges\\(changedFiles\\)/);
+ assert.match(repairWorkflow,/securityBlocked:\\s*true/);
+ assert.match(repairWorkflow,/securityReport\\.findings\\.length\\s*>\\s*0/);
  assert.match(app,/Raptor bloqueó el guardado por seguridad/);
 });
 
