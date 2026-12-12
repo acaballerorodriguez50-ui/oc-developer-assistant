@@ -23,7 +23,7 @@ function validateHistory(hist){
   if(!row||typeof row!=='object'||Array.isArray(row)||typeof row.c!=='string')throw Error('La entrada '+(i+1)+' del historial no es válida.');
   if(row.c.length>MAX_HISTORY_ENTRY)throw Error('La entrada '+(i+1)+' del historial es demasiado grande.');
   if(row.d!==undefined&&(!Number.isFinite(Number(row.d))||Number(row.d)<0))throw Error('La fecha de la entrada '+(i+1)+' no es válida.');
-  if(row.n!==undefined&&(!Number.isSafeInteger(Number(row.n))||Number(row.n)<1))throw Error('La referencia de archivo de la entrada '+(i+1)+' no es válida.');
+  if(row.n!==undefined){if(typeof row.n==='string'){safeText(row.n,300,'Referencia de archivo del historial '+(i+1));if(!row.n.trim())throw Error('La referencia de archivo del historial '+(i+1)+' está vacía.')}else if(!Number.isSafeInteger(Number(row.n))||Number(row.n)<1)throw Error('La referencia de archivo de la entrada '+(i+1)+' no es válida.');}
   return cloneJSON(row);
  });
 }
