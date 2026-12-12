@@ -432,8 +432,8 @@ $('analyze').onclick=guard(async()=>{
  const snaps=await V.snaps(id);if(!snaps.length)return out('Este proyecto todavía no tiene una versión. Añade archivos y vuelve a intentarlo.');
  const latest=snaps.reduce((a,b)=>a.n>b.n?a:b),files=await V.read(latest.id),panel=$('analysis'),output=$('analysisOut');
  if(pid!==id||seq!==generation)return;
- const heading=panel.querySelector('h3'),cancel=D('button','sm','Cancelar análisis');let taskId=null;
- cancel.disabled=true;cancel.onclick=()=>{if(!taskId)return;const requested=raptorAI.cancelTask(taskId);if(requested){cancel.disabled=true;cancel.textContent='Cancelando…';output.textContent='Se solicitó cancelar el análisis. Esperando que termine de forma segura…'}};
+ const heading=panel.querySelector('h3'),cancel=D('button','sm','Cancelar análisis');let taskId=null,taskType='local-analysis';
+ cancel.disabled=true;cancel.onclick=()=>{if(!taskId)return;const requested=raptorAI.cancelTask(taskId);if(requested){cancel.disabled=true;cancel.textContent='Cancelando…';output.textContent='Se solicitó cancelar la tarea. Esperando que termine de forma segura…'}};
  heading.after(cancel);panel.hidden=false;output.textContent='Raptor está analizando la versión #'+latest.n+'…';panel.scrollIntoView({block:'nearest'});
  try{
   const r=await raptorAI.executeTask({type:'local-analysis',onTaskCreated:task=>{taskId=task.id;cancel.disabled=false},run:({signal})=>analyzeSnapshot(latest,files,{signal})});
@@ -452,10 +452,11 @@ $('analyze').onclick=guard(async()=>{
   output.textContent=rows.join('\n');
   if($('analysisProposals')?.checked){
    if(!learningPanelController?.generateProposals){out('El análisis terminó, pero el módulo de propuestas no está disponible. No se repitió el análisis.');return}
-   await learningPanelController.generateProposals({report:r,files,latest,isCurrent:async()=>{if(pid!==id||seq!==generation)return false;const now=(await V.snaps(id)).reduce((a,b)=>!a||b.n>a.n?b:a,null);return pid===id&&seq===generation&&now?.id===latest.id}});
+   taskType='proposal-generation';cancel.textContent='Cancelar propuestas';cancel.disabled=true;
+   await raptorAI.executeTask({type:'proposal-generation',onTaskCreated:task=>{taskId=task.id;cancel.disabled=false},run:({signal})=>learningPanelController.generateProposals({report:r,files,latest,signal,isCurrent:async()=>{if(pid!==id||seq!==generation)return false;const now=(await V.snaps(id)).reduce((a,b)=>!a||b.n>a.n?b:a,null);return pid===id&&seq===generation&&now?.id===latest.id}})});
   }
  }catch(error){
-  if(raptorAI.getTaskStatus(taskId)?.status==='cancelled'||error?.message==='Tarea cancelada'){output.textContent='Análisis cancelado. No se guardó ni modificó ningún archivo.';return}
+  if(raptorAI.getTaskStatus(taskId)?.status==='cancelled'||error?.message==='Tarea cancelada'){output.textContent=taskType==='proposal-generation'?'Generación de propuestas cancelada. Las propuestas ya terminadas se conservan; no se modificó ningún archivo del proyecto.':'Análisis cancelado. No se guardó ni modificó ningún archivo.';return}
   throw error;
  }finally{cancel.remove()}
 });
