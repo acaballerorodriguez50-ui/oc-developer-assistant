@@ -153,12 +153,13 @@ test('la interfaz recibe el estado compartido y puede cancelar una tarea iniciad
 });
 
 test('clear cancela el análisis y elimina el informe retenido',async()=>{
- const gate=deferred(),started=deferred();const h=harness({analyze:async()=>{started.resolve();return gate.promise}});
+ const gate=deferred(),started=deferred(),states=[];const h=harness({onStateChange:state=>states.push({active:Boolean(state.active),cached:Boolean(state.cached)}),analyze:async()=>{started.resolve();return gate.promise}});
  const pending=h.coordinator.request();
  await started.promise;
  h.coordinator.clear();
  await assert.rejects(pending,/invalidó|cancelado/i);
  assert.equal(h.coordinator.inspect().active,null);
  assert.equal(h.coordinator.inspect().cached,null);
+ assert.deepEqual(states,[{active:true,cached:false},{active:false,cached:false}]);
  gate.resolve({ok:true});
 });
