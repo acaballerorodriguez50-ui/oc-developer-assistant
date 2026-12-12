@@ -13,7 +13,7 @@ const safe=fn=>async(...args)=>{try{return await fn(...args)}catch(e){out('No se
 const D=(t,c='',x='')=>Object.assign(document.createElement(t),{className:c,textContent:x});
 const assistantEditor=initAssistantEditor();
 const raptorAI=createRaptorCore({localReasoner:reasonAboutIssue});
-const projectAnalysis=createProjectAnalysis({getProjectId:()=>pid,getHead:async id=>(await V.snaps(id)).reduce((a,b)=>!a||b.n>a.n?b:a,null),readFiles:id=>V.read(id),analyze:analyzeSnapshot,core:raptorAI});
+const projectAnalysis=createProjectAnalysis({getProjectId:()=>pid,getHead:async id=>(await V.snaps(id)).reduce((a,b)=>!a||b.n>a.n?b:a,null),readFiles:id=>V.read(id),analyze:analyzeSnapshot,core:raptorAI,onStateChange:state=>{const button=$('analysisCancel');if(button){button.hidden=!state.active;button.disabled=!state.active}}});
 document.addEventListener('raptor-editor-saved',event=>{if(event.detail?.projectId===pid)projectAnalysis.clear({projectId:pid})});
 
 function hasUnsavedDraft(){
@@ -490,6 +490,7 @@ async function refreshPatchFiles(id=pid,generation=seq){
  if(pid!==id||seq!==generation)return false;sel.replaceChildren(...options);return true
 }
 $('browse').onclick=guard(async()=>{const id=pid;if(!id)return out('Abre primero un proyecto.');const snaps=await V.snaps(id);if(!snaps.length)return out('Este proyecto todavía no tiene una versión.');const latest=snaps.reduce((a,b)=>a.n>b.n?a:b),files=await V.read(latest.id),list=$('fileList');list.replaceChildren();$('fileContent').textContent='Selecciona un archivo para consultarlo.';for(const path of Object.keys(files).sort()){const bytes=files[path],info=classifyFile(path),b=D('button','sm',path+' · '+info.type+' · '+formatBytes(bytes.length));b.onclick=()=>{const binary=bytes.subarray(0,Math.min(bytes.length,4096)).some(x=>x===0);if(binary){$('fileContent').textContent='Archivo binario: '+path+'\nTipo: '+info.type+'\nTamaño: '+formatBytes(bytes.length)+'\nLa vista previa de este tipo de archivo todavía no está implementada.';return}if(bytes.length>524288){$('fileContent').textContent='Archivo de texto demasiado grande para mostrarlo aquí ('+formatBytes(bytes.length)+'). El archivo original permanece intacto.';return}const text=new TextDecoder('utf-8',{fatal:false}).decode(bytes);$('fileContent').textContent='ARCHIVO: '+path+'\nTIPO: '+info.type+' · '+formatBytes(bytes.length)+'\n\n'+text};list.append(b)}$('fileBrowser').hidden=false;$('fileBrowser').scrollIntoView({block:'nearest'});});
+$('analysisCancel').onclick=()=>{projectAnalysis.cancel()};
 $('analyze').onclick=guard(async()=>{
  const id=pid,generation=seq;if(!id)return out('Abre primero un proyecto.');
  const snaps=await V.snaps(id);if(!snaps.length)return out('Este proyecto todavía no tiene una versión. Añade archivos y vuelve a intentarlo.');
@@ -521,7 +522,7 @@ $('analyze').onclick=guard(async()=>{
    cancel.disabled=true;output.textContent+='\n\nPreparando los archivos de la versión analizada para generar propuestas…';
    const files=await projectAnalysis.readFiles(id,latest.id);
    if(pid!==id||seq!==generation||!(await projectAnalysis.isCurrent(id,latest.id)))throw Error('El proyecto cambió antes de preparar las propuestas. No se utilizaron archivos obsoletos.');
-   taskType='proposal-generation';cancel.textContent='Cancelar propuestas';cancel.disabled=false;
+   taskType='proposal-generation';cancel.hidden=false;cancel.textContent='Cancelar propuestas';cancel.disabled=false;
    await raptorAI.executeTask({type:'proposal-generation',onTaskCreated:task=>{proposalTaskId=task.id},run:({signal})=>learningPanelController.generateProposals({report:r,files,latest,signal,isCurrent:()=>projectAnalysis.isCurrent(id,latest.id)})});
   }
  }catch(error){
