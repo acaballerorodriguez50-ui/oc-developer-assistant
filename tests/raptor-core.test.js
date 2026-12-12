@@ -172,6 +172,30 @@ test('la vista previa refleja exactamente la ruta seleccionada y no la ruta pred
  assert.deepEqual(prepared.preview.providers,['claude','deepseek']);
  assert.deepEqual(prepared.providers,['claude','deepseek']);
 });
+test('el modo simple no intenta un respaldo aunque el proveedor único falle',async()=>{
+ const calls=[];
+ const core=createRaptorCore({providerTransport:async({provider})=>{calls.push(provider);throw Error('fallo simulado')}});
+ const prepared=core.prepareExternalConsultation({task:'general',question:'Sin respaldo',providers:['deepseek']});
+ await assert.rejects(core.consultExternal({prepared,consent:true}),/Ningún proveedor pudo completar/i);
+ assert.deepEqual(calls,['deepseek']);
+});
+test('la ruta avanzada conserva el orden seleccionado aunque difiera del orden predeterminado',async()=>{
+ const calls=[];
+ const core=createRaptorCore({providerTransport:async({provider})=>{calls.push(provider);if(provider==='claude')throw Error('fallo simulado');return{content:'respuesta'}}});
+ const prepared=core.prepareExternalConsultation({task:'general',question:'Orden explícito',providers:['claude','openai']});
+ await core.consultExternal({prepared,consent:true});
+ assert.deepEqual(calls,['claude','openai']);
+});
+test('la vista previa de destinos es inmutable y no se puede ampliar antes del envío',async()=>{
+ const calls=[];
+ const core=createRaptorCore({providerTransport:async({provider})=>{calls.push(provider);return{content:'respuesta'}}});
+ const prepared=core.prepareExternalConsultation({task:'general',question:'Vista previa fija',providers:['deepseek']});
+ assert.ok(Object.isFrozen(prepared));
+ assert.ok(Object.isFrozen(prepared.providers));
+ assert.throws(()=>prepared.providers.push('openai'),TypeError);
+ await core.consultExternal({prepared,consent:true});
+ assert.deepEqual(calls,['deepseek']);
+});
 test('la vista previa muestra todos los proveedores autorizados y su orden de respaldo',()=>{
  const core=createRaptorCore({providerTransport:async()=>({content:'respuesta'})});
  const prepared=core.prepareExternalConsultation({task:'general',question:'Revisa el fallo'});
