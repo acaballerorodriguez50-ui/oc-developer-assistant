@@ -58,9 +58,12 @@ No se fusionan estas responsabilidades solo porque compartan archivos, datos o c
 - La preparación de un cambio no modifica el proyecto. El usuario debe revisar y aceptar el diff.
 - No se automatizan publicación, fusión, eliminación, sustitución de archivos ni envío externo sin autorización.
 
-## Validación pendiente
+## Validación automatizada
 
-- CI debe confirmar sintaxis, pruebas automatizadas y compilación Pages sin publicar para el último commit.
+- Commit validado: `eb3ae4ca5fefa14d11ad73a31ad3e233d6b5a2bd`.
+- GitHub Actions: comprobación de sintaxis, **342/342 pruebas superadas**, 0 fallidas y compilación Pages sin publicar; tanto el evento push como el de pull request terminaron correctamente.
+
+## Validación pendiente
 - Revisar que la opción avanzada de análisis sea comprensible y cómoda en pantalla móvil.
 - Probar en Android que el informe básico y las propuestas avanzadas se muestran correctamente.
 - Probar los flujos de cambios manuales y propuestas para confirmar que ambos llegan al mismo panel de revisión.
