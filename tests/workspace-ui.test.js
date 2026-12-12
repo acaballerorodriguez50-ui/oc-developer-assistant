@@ -82,7 +82,7 @@ test('el inicio muestra el estado persistente del autodiagnóstico',()=>{
   assert.match(html,/id="healthDetail"/);
   assert.match(html,/id="healthRunNow"/);
   assert.match(app,/HEALTH_INTERVAL=24\*60\*60\*1000/);
-  assert.match(app,/setInterval\(\(\)=>void runAutomaticDiagnostic\(false\),15\*60\*1000\)/);
+  assert.match(app,/setInterval\(\(\)=>void runDiagnostic\(false\),15\*60\*1000\)/);
   assert.match(app,/document\.addEventListener\('visibilitychange'/);
 });
 
