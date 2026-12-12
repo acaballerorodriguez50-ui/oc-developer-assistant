@@ -91,8 +91,8 @@ export function initCodingAssistantPanel({projectId,core,onOpenFile,getLearningP
   proposeButton.disabled=true;updateStatus('Raptor está preparando propuestas locales. No aplicará cambios automáticamente…');
   try{
    const input=analysisInput;
-   await core.executeTask({type:'assistant-repair-proposals',run:({signal})=>panel.generateProposals({...input,signal,isCurrent:input.isCurrent})});
-   if(alive)updateStatus('Propuestas preparadas en Aprendizaje. Revisa cada una; los archivos siguen intactos.');
+   const created=await core.executeTask({type:'assistant-repair-proposals',run:({signal})=>panel.generateProposals({...input,signal,isCurrent:input.isCurrent})});
+   if(alive)updateStatus(created?'Propuestas preparadas en Aprendizaje. Revisa cada una; los archivos siguen intactos.':'No hay señales suficientes para preparar propuestas. No se modificó ningún archivo.');
   }catch(error){if(alive)updateStatus(error.message||'No se pudieron preparar propuestas.','warn')}
   finally{if(alive)refreshActions()}
  };
