@@ -21,6 +21,7 @@ export function initCodingAssistantPanel({projectId,core,onOpenFile,getLearningP
   $('codingAssistantSelection').textContent=count+' de '+MAX_FILES+' archivos seleccionados';
   $('codingAssistantPrepare').disabled=!count||count>MAX_FILES;
   explainButton.disabled=!selectedIssue;
+  proposeButton.disabled=!analysisInput;
   openButton.disabled=!selectedIssue?.path;
  };
  const renderFiles=()=>{
@@ -67,6 +68,7 @@ export function initCodingAssistantPanel({projectId,core,onOpenFile,getLearningP
    const files=await V.read(latest.id);
    report=await core.executeTask({type:'assistant-local-analysis',run:({signal})=>analyzeSnapshot(latest,files,{signal})});
    if(!alive)return;
+   analysisInput={report,files,latest,isCurrent:async()=>{const current=(await V.snaps(projectId)).reduce((a,b)=>!a||b.n>a.n?b:a,null);return alive&&current?.id===latest.id}};
    const issues=report.issues.slice(0,80);
    output.replaceChildren();
    output.append(make('p','hint',report.fileCount+' archivos · '+report.textCount+' textos revisados · '+report.issues.length+' señales.'));
@@ -81,6 +83,18 @@ export function initCodingAssistantPanel({projectId,core,onOpenFile,getLearningP
    updateStatus('Análisis local terminado. Las señales son pistas, no pruebas de defectos.','');
   }catch(error){if(alive)updateStatus(error.message||'No se pudo analizar el proyecto.','warn')}
   finally{if(alive){analyzeButton.disabled=false;refreshActions()}}
+ };
+ proposeButton.onclick=async()=>{
+  if(!analysisInput)return;
+  const panel=getLearningPanel?.();
+  if(typeof panel?.generateProposals!=='function'){updateStatus('El módulo de propuestas de Raptor todavía no está listo. No se modificó ningún archivo.','warn');return}
+  proposeButton.disabled=true;updateStatus('Raptor está preparando propuestas locales. No aplicará cambios automáticamente…');
+  try{
+   const input=analysisInput;
+   await core.executeTask({type:'assistant-repair-proposals',run:({signal})=>panel.generateProposals({...input,signal,isCurrent:input.isCurrent})});
+   if(alive)updateStatus('Propuestas preparadas en Aprendizaje. Revisa cada una; los archivos siguen intactos.');
+  }catch(error){if(alive)updateStatus(error.message||'No se pudieron preparar propuestas.','warn')}
+  finally{if(alive)refreshActions()}
  };
  explainButton.onclick=async()=>{
   if(!selectedIssue)return;
