@@ -211,11 +211,15 @@ export async function ensureInitialLessons(){
  }
  return added;
 }
-export async function proposeFromIssue(projectId,versionId,issue,{reasoner=reasonAboutIssue}={}){
+export async function proposeFromIssue(projectId,versionId,issue,{reasoner=reasonAboutIssue,isCurrent}={}){
  if(typeof reasoner!=='function')throw Error('El razonador local no está disponible');
+ const assertCurrent=async()=>{if(typeof isCurrent==='function'&&!await isCurrent())throw Error('El proyecto cambió durante el razonamiento. Se detuvo la generación para no guardar una propuesta obsoleta.');};
+ await assertCurrent();
  const analysis=await reasoner(projectId,versionId,issue);
+ await assertCurrent();
  const previous=(await listProposals(projectId)).find(x=>x.sourceVersionId===versionId&&x.title===analysis.title&&x.problem===analysis.problem);
  if(previous)return previous;
+ await assertCurrent();
  return createProposal({...analysis,projectId,sourceVersionId:versionId,
   patchHint:{code:issue.code||'',path:issue.path||'',line:issue.line||null},
   alternatives:analysis.alternatives.join(' '),
