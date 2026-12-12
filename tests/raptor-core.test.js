@@ -219,6 +219,13 @@ test('la vista previa de destinos es inmutable y no se puede ampliar antes del e
  await core.consultExternal({prepared,consent:true});
  assert.deepEqual(calls,['deepseek']);
 });
+test('la vista previa muestra exactamente los archivos de código seleccionados',()=>{
+ const core=createRaptorCore();
+ const prepared=core.prepareExternalConsultation({task:'code',question:'Revisa el archivo',context:{selectedFiles:[{path:'src/main.js',content:'const value = 1;'}]}});
+ assert.deepEqual(prepared.preview.context.selectedFiles,[{path:'src/main.js',content:'const value = 1;'}]);
+ assert.ok(prepared.messages[1].content.includes('src/main.js'));
+ assert.ok(prepared.messages[1].content.includes('const value = 1;'));
+});
 test('la vista previa muestra todos los proveedores autorizados y su orden de respaldo',()=>{
  const core=createRaptorCore({providerTransport:async()=>({content:'respuesta'})});
  const prepared=core.prepareExternalConsultation({task:'general',question:'Revisa el fallo'});
