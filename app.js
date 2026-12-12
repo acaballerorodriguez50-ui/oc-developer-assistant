@@ -215,21 +215,19 @@ function hideImportProgress(){$('ghImportProgress').hidden=true;$('ghCancelTop')
 $('ghOpen').onclick=guard(async()=>{
  const owner=$('ghOwner').value.trim(),repo=$('ghRepo').value.trim(),ref=$('ghRef').value.trim();
  if(!owner||!repo||!ref)return out('Completa el propietario, el repositorio y la referencia.');
- const proposedName=(owner+'/'+repo).slice(0,60),controller=new AbortController();
- importController=controller;$('ghOpen').disabled=true;
- showImportProgress('Preparando importación','Comprobando tus proyectos y preparando la conexión con GitHub. Puedes cancelar ahora.',true);
+ const proposedName=(owner+'/'+repo).slice(0,60);$('ghOpen').disabled=true;
+ showImportProgress('Preparando importación','Comprobando tus proyectos y preparando la conexión con GitHub.',false);
  $('ghImportProgress').scrollIntoView({block:'start'});
  try{
   const summaries=await V.summaries();
-  if(controller.signal.aborted)throw new Error('Importación cancelada por el usuario.');
   const nameConflict=findGitHubNameConflict(summaries,proposedName,owner,repo);
   if(nameConflict){
    out('Ya existe otro proyecto con el nombre «'+proposedName+'». No se importó nada para evitar confusiones. El proyecto existente permanece intacto.');
    return;
   }
-  showImportProgress('Conectando con GitHub','Resolviendo la referencia y fijando el commit que se va a importar.',true);
+  showImportProgress('Conectando con GitHub','Resolviendo la referencia y fijando el commit que se va a importar.',false);
   out('Consultando GitHub. El progreso y el botón para cancelar permanecen visibles arriba.');
-  const importOptions={owner,repo,ref,signal:controller.signal,
+  const importOptions={owner,repo,ref,
    onProgress:info=>{
     if(info.phase==='resolving')showImportProgress('Consultando GitHub','Resolviendo la rama, etiqueta o commit solicitado.',true);
     else if(info.phase==='tree')showImportProgress('Revisando el repositorio','Leyendo el inventario y comprobando los límites antes de descargar.',true);
@@ -237,7 +235,7 @@ $('ghOpen').onclick=guard(async()=>{
    },
    onPhase:phase=>{if(phase==='saving')showImportProgress('Guardando copia segura','Todos los archivos ya fueron verificados. Se está guardando el proyecto en una operación atómica; no se puede cancelar durante esta fase.',false)}
   };
-  const runImport=options=>raptorAI.executeTask({type:'github-import',onTaskCreated:task=>{importTaskId=task.id},run:({signal})=>importGitHubProject({...options,signal})});
+  const runImport=options=>raptorAI.executeTask({type:'github-import',onTaskCreated:task=>{importTaskId=task.id;$('ghCancelTop').disabled=false},run:({signal})=>importGitHubProject({...options,signal})});
   let result;
   try{result=await runImport(importOptions)}
   catch(error){
