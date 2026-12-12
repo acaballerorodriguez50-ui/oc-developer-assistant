@@ -294,7 +294,8 @@ const jsonCopy=(value,label)=>{
  try{return JSON.parse(text)}catch{throw Error(label+' no se puede leer como JSON')}
 };
 const validProjectRecord=p=>!!(p&&typeof p==='object'&&typeof p.id==='string'&&p.id&&typeof p.name==='string'&&p.name.trim()&&p.name.length<=60&&Number.isFinite(p.created)&&Number.isSafeInteger(p.seq)&&p.seq>=0);
-const projectBackupSnapshotSet=async(pid)=>{
+const projectBackupSnapshotSet=async(pid,{signal,onPhase}={})=>{
+ await backupCheckpoint(signal,onPhase,'reading-project-data');
  const raw=await db.tx(['projects','snaps','blobs','marks','lessons','proposals','meta'],async o=>{
   const project=await o.projects.get(pid),allSnaps=await o.snaps.all();
   const snapshots=allSnaps.filter(s=>s?.pid===pid||(typeof s?.id==='string'&&s.id.startsWith(pid+':')));
@@ -307,6 +308,7 @@ const projectBackupSnapshotSet=async(pid)=>{
   const blobs=nul();for(const h of hashes)blobs[h]=await o.blobs.get(h);
   return{project,snapshots,marks,lessons,proposals,activeOperations,blobs};
  },'readonly');
+ await backupCheckpoint(signal,onPhase,'checking-project-data');
  if(raw.activeOperations.length)throw Error('Hay una operación del proyecto en curso. Espera a que termine y vuelve a crear la copia completa.');
  if(!validProjectRecord(raw.project)||raw.project.id!==pid)throw Error('El proyecto no existe o sus metadatos no son coherentes. No se generó la copia.');
  const snapshots=raw.snapshots.sort((a,b)=>(a?.n||0)-(b?.n||0));
@@ -322,6 +324,7 @@ const projectBackupSnapshotSet=async(pid)=>{
  }
  if(used.size>LIM.files)throw Error('El proyecto contiene demasiados archivos únicos para una copia completa.');
  for(const hash of used){
+  await backupCheckpoint(signal,onPhase,'checking-files');
   const value=raw.blobs[hash];if(!value)throw Error('Falta un archivo compartido del proyecto ('+hash.slice(0,12)+'). No se generó la copia.');
   const bytes=value instanceof Uint8Array?value:new Uint8Array(value);
   if(bytes.length>LIM.one||(total+=bytes.length)>PROJECT_BACKUP_LIMIT)throw Error('La copia completa supera el límite inicial de '+Math.round(PROJECT_BACKUP_LIMIT/1048576)+' MiB. No se modificó el proyecto.');
@@ -358,7 +361,7 @@ const projectBackupSnapshotSet=async(pid)=>{
 export async function makeProjectBackup(pid,{signal,onPhase,setCancellable}={}){
  await backupCheckpoint(signal,onPhase,'preparing');
  if(typeof pid!=='string'||!pid)throw Error('Identificador de proyecto no válido.');
- const data=await projectBackupSnapshotSet(pid),descriptors=Object.keys(data.blobs).sort().map(hash=>({hash,size:data.blobs[hash].length}));
+ const data=await projectBackupSnapshotSet(pid,{signal,onPhase}),descriptors=Object.keys(data.blobs).sort().map(hash=>({hash,size:data.blobs[hash].length}));
  await backupCheckpoint(signal,onPhase,'validating');
  const manifest={
   app:'raptor-engine',format:PROJECT_BACKUP_FORMAT,version:PROJECT_BACKUP_VERSION,createdAt:Date.now(),
@@ -371,8 +374,10 @@ export async function makeProjectBackup(pid,{signal,onPhase,setCancellable}={}){
  const entries=nul();entries['PROJECT.json']=enc.encode(JSON.stringify(manifest));
  for(const hash of Object.keys(data.blobs))entries['blobs/'+hash]=data.blobs[hash];
  await backupCheckpoint(signal,onPhase,'packing');
+ if(typeof setCancellable==='function')setCancellable(false);
  const blob=zip(entries),maxArchive=PROJECT_BACKUP_LIMIT+LIM.man+1024*1024;
  if(blob.size>maxArchive)throw Error('El ZIP supera el límite de memoria previsto. No se descargó ni se modificó el proyecto.');
+ if(typeof setCancellable==='function')setCancellable(true);
  const bytes=new Uint8Array(await blob.arrayBuffer());
  await backupCheckpoint(signal,onPhase,'verifying');
  const verified=await verifyProjectBackup(bytes,null,{signal,onPhase});
@@ -605,14 +610,18 @@ export async function loadAnyBackup(pid,input,options={}){
  if(typeof pid!=='string'||!pid)throw Error('Abre un proyecto antes de cargar una copia.');
  const bytes=input instanceof Uint8Array?input:new Uint8Array(input);
  await backupCheckpoint(options.signal,options.onPhase,'reading-archive');
+ if(typeof options.setCancellable==='function')options.setCancellable(false);
  const entries=unzip(bytes);
+ if(typeof options.setCancellable==='function')options.setCancellable(true);
  await backupCheckpoint(options.signal,options.onPhase,'identifying-format');
  const hasVersion=own(entries,'MANIFEST.json'),hasProject=own(entries,'PROJECT.json');
  if(hasVersion===hasProject)throw Error(hasVersion?
   'La copia contiene dos manifiestos y no se puede identificar con seguridad.':
   'Formato de copia desconocido: no se encontró MANIFEST.json ni PROJECT.json.');
  if(hasProject)return{type:'project',...(await restoreProjectBackup(bytes,entries,options))};
+ if(typeof options.setCancellable==='function')options.setCancellable(false);
  const {man,files}=await verifyZip(bytes,entries);
+ if(typeof options.setCancellable==='function')options.setCancellable(true);
  await backupCheckpoint(options.signal,options.onPhase,'validating-version');
  if(man.pid!==undefined&&man.pid!==pid)
   throw Error('Esta copia de versión pertenece a otro proyecto. Abre el proyecto correcto o carga una copia completa; no se mezclaron archivos.');
