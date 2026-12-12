@@ -31,7 +31,7 @@ async function currentFingerprint() {
 
 test('todos los recursos de F existen y no hay entradas duplicadas', async () => {
   assert.equal(new Set(entries).size, entries.length, 'la lista F tiene entradas repetidas');
-  assert.equal(files.length, 28, 'se esperaba incluir las 28 claves de caché');
+  assert.equal(files.length, 29, 'se esperaba incluir las 29 claves de caché');
   for (const path of files) {
     await assert.doesNotReject(() => readFile(new URL(sourcePath(path), root)), `falta el recurso declarado en F: ${path}`);
   }
@@ -43,14 +43,14 @@ test('BUILD y nombre de caché declaran el mismo rN', () => {
   assert.equal(stampMatch[1], cacheMatch[1], `BUILD usa r${stampMatch[1]} pero la caché es r${cacheMatch[1]}`);
 });
 
-test('BUILD coincide con los bytes actuales de las 28 claves cacheadas', async () => {
+test('BUILD coincide con los bytes actuales de las 29 claves cacheadas', async () => {
   assert.ok(cacheMatch && stampMatch, 'falta el nombre de caché o la línea BUILD');
   const actual = await currentFingerprint();
   const next = Number(cacheMatch[1]) + 1;
   assert.equal(stampMatch[2], actual,
     `La huella de recursos no coincide. Huella calculada: ${actual}.\n` +
-    `Si ya subiste la caché a r14 y solo falta el sello, escribe const BUILD='r${cacheMatch[1]}:${actual}';\n` +
-    `Si cambiaste recursos después de r14, sube C a r${next} y escribe const BUILD='r${next}:${actual}';\n` +
+    `Si ya subiste la caché a r19 y solo falta el sello, escribe const BUILD='r${cacheMatch[1]}:${actual}';\n` +
+    `Si cambiaste recursos después de r19, sube C a r${next} y escribe const BUILD='r${next}:${actual}';\n` +
     'La entrada ./ se cuenta separadamente de index.html aunque ambas usan los mismos bytes.');
 });
 
