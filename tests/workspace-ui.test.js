@@ -8,20 +8,40 @@ const cssFallback=readFileSync(new URL('../raptor.css',import.meta.url),'utf8');
 const predatorCss=readFileSync(new URL('../raptor-predator-core.css',import.meta.url),'utf8');
 const worker=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
 const app=readFileSync(new URL('../app.js',import.meta.url),'utf8');
+const assistant=readFileSync(new URL('../coding-assistant-ui.js',import.meta.url),'utf8');
+const legacyImport=readFileSync(new URL('../legacy-assistant-import.js',import.meta.url),'utf8');
 const learningUi=readFileSync(new URL('../learning-ui.js',import.meta.url),'utf8');
 const vcs=readFileSync(new URL('../vcs.js',import.meta.url),'utf8');
+const analysisCoordinator=readFileSync(new URL('../project-analysis.js',import.meta.url),'utf8');
+const repairWorkflow=readFileSync(new URL('../repair-workflow.js',import.meta.url),'utf8');
 
-test('la pantalla de trabajo ofrece cuatro áreas y cada pestaña apunta a un panel real',()=>{
+test('la pantalla de trabajo ofrece cinco áreas y cada pestaña apunta a un panel real',()=>{
   const targets=[...html.matchAll(/data-workspace-target="([^"]+)"/g)].map(x=>x[1]);
   const panels=[...html.matchAll(/data-workspace-panel="([^"]+)"/g)].map(x=>x[1]);
-  assert.deepEqual(targets,['files','analysis','changes','history']);
-  assert.deepEqual(panels,['files','history','analysis','changes']);
+  assert.deepEqual(targets,['files','analysis','assistant','changes','history']);
+  assert.deepEqual(panels,['files','history','assistant','analysis','changes']);
   for(const name of targets){
     assert.match(html,new RegExp('id="workspace'+name[0].toUpperCase()+name.slice(1)+'"'));
     assert.match(html,new RegExp('aria-controls="workspace'+name[0].toUpperCase()+name.slice(1)+'"'));
   }
 });
 
+test('el asistente integrado tiene una pestaña real y reutiliza el editor existente',()=>{
+ assert.match(html,/id="workspaceAssistant"[^>]*data-workspace-panel="assistant"/);
+ assert.match(html,/id="codingAssistantFiles"/);
+ assert.match(html,/id="codingAssistantPrepare"/);
+ assert.match(html,/id="codingAssistantAnalyze"/);
+ assert.match(html,/id="codingAssistantExplain"/);
+ assert.match(app,/initCodingAssistantPanel\(\{projectId:id,core:raptorAI/);
+ assert.match(app,/assistantEditor\.selectFile\(path\)/);
+ assert.match(controller,/assistant:'Programa, analiza y consulta/);
+});
+test('los módulos del asistente se incluyen en la caché offline versionada',()=>{
+ assert.match(worker,/'coding-assistant-adapter\.js'/);
+ assert.match(worker,/'coding-assistant-ui\.js'/);
+ assert.match(worker,/'repair-workflow\.js'/);
+ assert.match(worker,/const VER='0\.3\.3',PFX='oc-dev-',C=PFX\+VER\+'-r21'/);
+});
 test('la navegación mantiene una sola sección abierta y admite teclado',()=>{
   assert.match(controller,/for\(const item of panels\)item\.open=item===panel/);
   assert.match(controller,/ArrowLeft.*ArrowRight.*Home.*End/);
@@ -37,29 +57,89 @@ test('el service worker incluye el controlador nuevo y usa una caché versionada
   assert.match(worker,/C=PFX\+VER\+'-r\d+'/);
 });
 
-test('un cambio aprobado activa el reanálisis estático de la versión guardada',()=>{
-  assert.ok(app.includes('const after=await analyzeSnapshot(saved,verified)'));
-  assert.ok(app.includes("window.RaptorWorkspace?.activate('analysis')"));
-  assert.ok(app.includes('No ejecuta el proyecto ni demuestra que funcione correctamente.'));
+test('un cambio aprobado solicita el reanálisis de la versión guardada al coordinador compartido',()=>{
+  assert.match(app,/commitApprovedPatch\(\{approved:true,projectId:pid,baseVersionId:p\.baseVersionId/);
+  assert.match(repairWorkflow,/expectedVersionId: saved\.id/);
+  assert.match(repairWorkflow,/vcs\.read\(saved\.id\)/);
+  assert.match(app,/window\.RaptorWorkspace\?\.activate\('analysis'\)/);
+  assert.match(app,/No ejecuta el proyecto ni demuestra que funcione correctamente\./);
 });
 
 
-test('el análisis es un único comando con capa sencilla y avanzada reutilizando el mismo resultado',()=>{
-  assert.match(html,/id="analyze">Analizar proyecto</);
-  assert.match(html,/id="analysisAdvanced"/);
-  assert.match(html,/id="analysisProposals"/);
-  assert.doesNotMatch(learningUi,/Analizar y proponer mejoras/);
-  assert.doesNotMatch(learningUi,/import \{ analyzeSnapshot \} from '\.\/analyzer\.js'/);
-  const start=app.indexOf("$('analyze').onclick=");
-  const end=app.indexOf("$('cmp').onclick",start);
-  const command=app.slice(start,end);
-  assert.match(command,/analyzeSnapshot\(latest,files\)/);
-  assert.match(command,/generateProposals\(\{report:r,files,latest\}\)/);
+test('un fallo al refrescar la interfaz no oculta que la reparación ya quedó guardada',()=>{
+ const start=app.indexOf("$('patchAccept').onclick");
+ const end=app.indexOf("document.addEventListener('raptor-legacy-imported'",start);
+ const handler=app.slice(start,end);
+ assert.match(handler,/await acknowledgeSequenceRepair\(saved\)/);
+ assert.match(handler,/try\{\s*await renderWork\(\);/);
+ assert.match(handler,/La versión quedó guardada y verificada, pero no se pudo actualizar la vista/);
+ assert.match(handler,/V\.log\('warn','La versión #'\+saved\.n\+' se guardó y verificó, pero la vista no pudo actualizarse/);
+});
+
+test('Análisis, Asistente y Reparaciones utilizan un único coordinador',()=>{
+  assert.match(app,/createProjectAnalysis\(/);
+  assert.match(app,/analysis:projectAnalysis/);
+  assert.match(app,/projectAnalysis\.request\(\{projectId:id,expectedVersionId:latest\.id\}\)/);
+  assert.match(app,/projectAnalysis\.cancel\(\)/);
+  assert.doesNotMatch(app,/analyzeSnapshot\(latest,files,\{signal\}\)/);
+  assert.doesNotMatch(app,/analyzeSnapshot\(saved,verified\)/);
+  assert.match(assistant,/analysis\.request\(\{projectId,expectedVersionId:workspace\.version\.id\}\)/);
+  assert.match(assistant,/analysis\.readFiles\(projectId,input\.latest\.id\)/);
+  assert.doesNotMatch(assistant,/analyzeSnapshot/);
+  assert.match(html,/id="codingAssistantAnalyze" type="button">Ver hallazgos</);
+  assert.match(analysisCoordinator,/active\?\.key===key/);
+  assert.match(analysisCoordinator,/cached\?\.key===key/);
+  assert.match(analysisCoordinator,/El resultado obsoleto fue descartado/);
+  assert.match(analysisCoordinator,/core\.executeTask/);
   const generate=learningUi.indexOf('async function generateProposals');
   const prepare=learningUi.indexOf('async function preparePreview',generate);
   const advanced=learningUi.slice(generate,prepare);
   assert.doesNotMatch(advanced,/analyzeSnapshot|V\.snaps|V\.read/);
   assert.match(learningUi,/return \{generateProposals\}/);
+});
+
+
+test('el área Análisis permite cancelar una ejecución compartida iniciada desde el Asistente',()=>{
+ assert.match(html,/id="analysisCancel" type="button" hidden disabled>Cancelar análisis compartido/);
+ assert.match(app,/onStateChange:state=>\{const button=\$\('analysisCancel'\)/);
+ assert.match(app,/\$\('analysisCancel'\)\.onclick=\(\)=>\{projectAnalysis\.cancel\(\)\}/);
+ assert.match(assistant,/analysis\.request\(\{projectId,expectedVersionId:workspace\.version\.id\}\)/);
+ assert.doesNotMatch(assistant,/analysis\.cancel\(/);
+});
+
+test('la consulta externa muestra destinos posibles y consume la autorización después del intento',()=>{
+  assert.match(learningUi,/Proveedores que podrían recibir la consulta/);
+  assert.match(learningUi,/preview\.providers/);
+  assert.match(learningUi,/preparedConsultation=null/);
+  assert.match(learningUi,/prepara una vista previa nueva y autoriza de nuevo/);
+  assert.match(learningUi,/sendButton\.disabled=true/);
+});
+
+test('la importación GitHub usa el coordinador común y un solo control de cancelación',()=>{
+  const start=app.indexOf("$('ghOpen').onclick=");
+  const end=app.indexOf("$('msgX').onclick",start);
+  const command=app.slice(start,end);
+  assert.match(command,/raptorAI\.executeTask\(\{type:'github-import'/);
+  assert.match(command,/importGitHubProject\(\{\.\.\.options,signal\}\)/);
+  assert.match(command,/raptorAI\.cancelTask\(importTaskId\)/);
+  assert.doesNotMatch(command,/new AbortController\(\)/);
+  assert.doesNotMatch(command,/importController/);
+  assert.match(command,/onPhase:phase=>\{if\(phase==='saving'\)[\s\S]*?false\}/);
+  assert.match(command,/phase==='finalizing'/);
+});
+
+test('guardar y cargar copias usan el coordinador común y un único control de cancelación',()=>{
+  assert.match(html,/id="backupProgress"/);
+  assert.match(html,/id="backupCancel"/);
+  const start=app.indexOf("let backupTaskId=null;");
+  const end=app.indexOf("// Prepara cambios procedentes del análisis local",start);
+  const command=app.slice(start,end);
+  assert.match(command,/raptorAI\.executeTask\(\{[\s\S]*?type:'backup-create'/);
+  assert.match(command,/type:'backup-load'/);
+  assert.match(command,/raptorAI\.cancelTask\(backupTaskId\)/);
+  assert.match(command,/V\.makeProjectBackup\(id,\{signal,setCancellable,onPhase/);
+  assert.match(command,/V\.loadAnyBackup\(id,bytes,options\)/);
+  assert.match(command,/phase==='atomic-write'/);
 });
 
 test('los cambios manuales y las propuestas comparten una sola revisión segura',()=>{
@@ -77,7 +157,7 @@ test('marcar una versión estable no duplica la exportación de copias',()=>{
   assert.match(action,/V\.markStable\(s\.id\)/);
   assert.doesNotMatch(action,/makeBackup|makeProjectBackup|zipIt/);
   assert.match(app,/V\.makeBackup\(selected\.id\)/);
-  assert.match(app,/V\.makeProjectBackup\(id\)/);
+  assert.match(app,/V\.makeProjectBackup\(id,\{signal,setCancellable,onPhase/);
 });
 
 test('la cabecera refleja la sección actual y el proyecto abierto',()=>{
@@ -157,4 +237,57 @@ test('el aprendizaje automático consulta lecciones actuales e históricas antes
   assert.match(app,/findHistoricalLessons\(null,issue\)/);
   assert.match(app,/Conocimientos relacionados/);
   assert.match(app,/Antecedentes fallidos o sustituidos/);
+});
+
+test('la migración antigua exige vista previa y aprobación explícita',()=>{
+ assert.match(html,/id="codingAssistantLegacyOpen"/);
+ assert.match(html,/id="codingAssistantLegacyPreview"/);
+ assert.match(html,/id="codingAssistantLegacyConfirm"[^>]*disabled/);
+ assert.match(assistant,/prepareLegacyAssistantImport/);
+ assert.match(assistant,/importLegacyAssistantData\(legacyPrepared\)/);
+ assert.match(assistant,/raptor-legacy-imported/);
+ assert.match(app,/raptor-legacy-imported/);
+});
+test('la migración valida el formato, los límites y las rutas antes de escribir',()=>{
+ assert.match(legacyImport,/data\.app!=='asistente-codigo'\|\|data\.v!==1/);
+ assert.match(legacyImport,/MAX_JSON=8\*1024\*1024/);
+ assert.match(legacyImport,/validateHistory/);
+ assert.match(legacyImport,/validateLessons/);
+ assert.match(legacyImport,/checkPath\(path\)/);
+ assert.match(legacyImport,/checkCollisions/);
+ assert.match(legacyImport,/LIM\.one/);
+ assert.match(legacyImport,/LIM\.total/);
+});
+test('la migración conserva el historial legado y no lo convierte en snapshots falsos',()=>{
+ assert.match(legacyImport,/asistente-codigo-history-v1\.json/);
+ assert.match(legacyImport,/hist:history/);
+ assert.match(legacyImport,/parent:n-1/);
+ assert.match(legacyImport,/Migración de Asistente de Código v1/);
+ assert.match(legacyImport,/status:'experimental',confidence:'low',author:'imported'/);
+ assert.match(legacyImport,/testRun:\{executed:false,result:'not-run'/);
+});
+test('la migración no sobrescribe archivos y su escritura es atómica y condicionada a la versión revisada',()=>{
+ assert.match(legacyImport,/uniquePath\(item\.path,used\)/);
+ assert.match(legacyImport,/baseVersionId/);
+ assert.match(legacyImport,/No se importó nada; actualiza y prepara la migración otra vez/);
+ assert.match(legacyImport,/db\.tx\(\['blobs','projects','snaps','lessons','meta'\]/);
+ assert.match(legacyImport,/await o\.blobs\.put/);
+ assert.match(legacyImport,/await o\.snaps\.add\(snapshot\)/);
+ assert.match(legacyImport,/await o\.lessons\.add\(lesson\)/);
+ assert.doesNotMatch(legacyImport,/localStorage|eval\s*\(|iframe/);
+});
+
+test('repetir la misma copia no duplica archivos, historial ni lecciones',()=>{
+ assert.match(legacyImport,/sourceFingerprint=await V\.sha/);
+ assert.match(legacyImport,/legacy-assistant-import:'\+projectId/);
+ assert.match(legacyImport,/if\(prior\)/);
+ assert.match(legacyImport,/duplicateImport:true/);
+ assert.match(legacyImport,/o\.meta\.add\(\{k:importKey,op:'legacy-assistant-import'/);
+});
+
+test('el historial antiguo conserva el nombre de archivo usado por cada entrada',()=>{
+ assert.match(legacyImport,/typeof row\.n==='string'/);
+ assert.match(legacyImport,/Referencia de archivo del historial/);
+ assert.match(legacyImport,/previewOnly:true/);
+ assert.match(legacyImport,/const lessons=await o\.lessons\.all\(\),refs=new Set\(lessons\.filter\(x=>x\.scope==='project'&&x\.projectId===projectId\)/);
 });

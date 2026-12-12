@@ -18,6 +18,7 @@
 <div id="up"></div>
 <section id="ghImportProgress" class="import-progress" hidden role="status" aria-live="polite" aria-atomic="true"><strong id="ghImportTitle">Preparando importación</strong><p id="ghImportDetail">Raptor está preparando la conexión con GitHub.</p><button class="big primary" id="ghCancelTop" type="button">Cancelar importación</button></section>
 <section id="msgs" aria-live="polite" hidden><pre id="out"></pre><button class="sm" id="msgX">Cerrar mensaje</button></section>
+<section id="backupProgress" class="import-progress" hidden role="status" aria-live="polite" aria-atomic="true"><strong id="backupProgressTitle">Preparando copia</strong><p id="backupProgressDetail">Raptor está preparando la operación.</p><button class="big primary" id="backupCancel" type="button">Cancelar operación</button></section>
 
 <main id="home">
  <section id="healthStatus" class="health-status" aria-live="polite" aria-atomic="true" hidden><div><h2>Estado de Raptor</h2><p id="healthSummary"></p><p id="healthDetail" class="hint"></p></div><button id="healthRunNow" class="sm" type="button">Comprobar ahora</button></section>
@@ -105,9 +106,47 @@
   <h3>Historial de versiones</h3>
   <section id="ls"></section>
  </details>
+ <details id="workspaceAssistant" class="workspace-group" data-workspace-panel="assistant">
+  <summary>Asistente de Código</summary>
+  <section id="codingAssistantPanel" class="coding-assistant" aria-label="Asistente de Código">
+   <div class="coding-assistant-heading"><strong>Asistente de Código</strong><span>Raptor Core</span></div>
+   <p class="hint">Interfaz inicial integrada. El análisis y el razonamiento se realizan localmente; los archivos sin guardar no se incluyen.</p>
+   <label for="codingAssistantFiles"><b>Archivos del proyecto</b></label>
+   <div id="codingAssistantFiles" class="coding-assistant-files"></div>
+   <p id="codingAssistantSelection" class="hint">0 de 4 archivos seleccionados</p>
+   <div class="coding-assistant-actions">
+    <button class="big" id="codingAssistantRefresh" type="button">Actualizar archivos</button>
+    <button class="big" id="codingAssistantPrepare" type="button" disabled>Preparar contexto</button>
+   </div>
+   <section id="codingAssistantContext" class="coding-assistant-context" hidden aria-label="Vista previa del contexto"></section>
+   <label for="codingAssistantQuestion"><b>Qué quieres resolver</b></label>
+   <textarea id="codingAssistantQuestion" rows="3" maxlength="2000" placeholder="Describe el problema o la duda."></textarea>
+   <div class="coding-assistant-actions">
+    <button class="big primary" id="codingAssistantAnalyze" type="button">Ver hallazgos</button>
+    <button class="big" id="codingAssistantExplain" type="button" disabled>Explicar hallazgo</button>
+    <button class="big" id="codingAssistantPropose" type="button" disabled>Proponer reparación</button>
+   </div>
+   <button class="big" id="codingAssistantOpenFile" type="button" disabled>Abrir hallazgo en el editor</button>
+   <p class="hint">Raptor puede analizar, explicar hallazgos y preparar propuestas locales. Las propuestas pasan por revisión y autorización; no se aplican automáticamente. La generación libre y los modelos externos aún no están conectados.</p>
+   <pre id="codingAssistantOutput" class="coding-assistant-output" hidden></pre>
+   <details class="legacy-assistant-import">
+    <summary>Importar copia de la aplicación anterior</summary>
+    <p class="hint">Selecciona el JSON «copia-asistente». Raptor mostrará primero qué se añadirá. Los archivos existentes no se sobrescriben. Los cambios sin guardar del editor no se incluyen: guarda o descarta esos cambios antes de importar.</p>
+    <button class="big" id="codingAssistantLegacyOpen" type="button">Seleccionar copia JSON</button>
+    <input id="codingAssistantLegacyFile" type="file" accept=".json,application/json" hidden>
+    <section id="codingAssistantLegacyPreview" hidden>
+     <p id="codingAssistantLegacySummary" class="hint"></p>
+     <div id="codingAssistantLegacyDetails"></div>
+     <button class="big primary" id="codingAssistantLegacyConfirm" type="button" disabled>Confirmar e importar</button>
+     <button class="big" id="codingAssistantLegacyCancel" type="button">Cancelar</button>
+    </section>
+   </details>
+
+  </section>
+ </details>
  <details id="workspaceAnalysis" class="workspace-group" data-workspace-panel="analysis">
   <summary>Análisis y aprendizaje</summary>
-  <div class="acc"><button class="big primary" id="analyze">Analizar proyecto</button><small>Revisa los archivos una sola vez. No ejecuta el código ni modifica el proyecto.</small></div>
+  <div class="acc"><button class="big primary" id="analyze">Analizar proyecto</button><button class="big" id="analysisCancel" type="button" hidden disabled>Cancelar análisis compartido</button><small>Revisa los archivos una sola vez. No ejecuta el código ni modifica el proyecto. Si el análisis se inició desde el Asistente, puedes cancelarlo desde aquí.</small></div>
   <details id="analysisAdvanced"><summary>Opciones avanzadas</summary><label class="learning-consent" for="analysisProposals"><input id="analysisProposals" type="checkbox"> Añadir razonamiento local y propuestas de mejora a este análisis.</label><p class="hint">Raptor aprovechará los mismos resultados y archivos ya cargados para comparar lecciones, explicar hipótesis y preparar propuestas. No volverá a cargar el proyecto ni a repetir el análisis estático.</p></details>
   <section id="analysis" hidden><h3>Informe de análisis</h3><pre id="analysisOut"></pre></section>
   <section id="learningPanel" aria-label="Aprendizaje de Raptor"></section>
@@ -135,6 +174,7 @@
  <nav id="workspaceNav" class="workspace-nav" role="tablist" aria-label="Áreas de trabajo del proyecto">
   <button type="button" role="tab" data-workspace-target="files" aria-controls="workspaceFiles" aria-selected="true">Archivos</button>
   <button type="button" role="tab" data-workspace-target="analysis" aria-controls="workspaceAnalysis" aria-selected="false">Análisis</button>
+  <button type="button" role="tab" data-workspace-target="assistant" aria-controls="workspaceAssistant" aria-selected="false">Asistente</button>
   <button type="button" role="tab" data-workspace-target="changes" aria-controls="workspaceChanges" aria-selected="false">Cambios</button>
   <button type="button" role="tab" data-workspace-target="history" aria-controls="workspaceHistory" aria-selected="false">Historial</button>
  </nav>

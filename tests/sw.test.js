@@ -108,6 +108,8 @@ test('INFO anuncia la caché actual, incluye security.js y SKIP_WAITING solicita
   h.listeners.get('message')({data:{type:'INFO'},ports:[{postMessage(value){info=value}}]});
   assert.equal(info.cache,currentCache);
   assert.equal(info.ver,'0.3.3');
+  assert.equal(info.build,swSource.match(/const BUILD='([^']+)'/)[1]);
+  assert.match(info.build,/^r\d+:[0-9a-f]{64}$/);
   assert.ok(info.files.includes('index.html'));
   assert.ok(info.files.includes('selftest.js'));
   assert.ok(info.files.includes('security.js'));
@@ -115,6 +117,7 @@ test('INFO anuncia la caché actual, incluye security.js y SKIP_WAITING solicita
   assert.ok(info.files.includes('welcome.js'));
   assert.ok(info.files.includes('workspace-ui.js'));
   assert.ok(info.files.includes('assistant-editor.js'));
+  assert.ok(info.files.includes('repair-workflow.js'));
   assert.ok(info.files.includes('raptor-predator-core.svg'));
   assert.ok(info.files.includes('raptor-maskable.svg'));
   assert.ok(info.files.includes('raptor-predator-core.css'));
@@ -274,7 +277,7 @@ test('la protección del aprendizaje conserva el contrato con el análisis unifi
   assert.ok(!learningSource.includes('suggestBtn'));
   assert.ok(learningSource.includes('return {generateProposals}'));
   assert.ok(appSource.includes('#learningPanel .learning-form button[type="submit"]'));
-  assert.ok(appSource.includes('generateProposals({report:r,files,latest})'));
+  assert.ok(appSource.includes('generateProposals({report:r,files,latest,signal,isCurrent:'));
   assert.ok(!appSource.includes("button.textContent.trim()==='Analizando…'"));
 });
 

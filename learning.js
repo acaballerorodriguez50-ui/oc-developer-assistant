@@ -211,11 +211,15 @@ export async function ensureInitialLessons(){
  }
  return added;
 }
-export async function proposeFromIssue(projectId,versionId,issue,{reasoner=reasonAboutIssue}={}){
+export async function proposeFromIssue(projectId,versionId,issue,{reasoner=reasonAboutIssue,isCurrent}={}){
  if(typeof reasoner!=='function')throw Error('El razonador local no está disponible');
+ const assertCurrent=async()=>{if(typeof isCurrent==='function'&&!await isCurrent())throw Error('El proyecto cambió durante el razonamiento. Se detuvo la generación para no guardar una propuesta obsoleta.');};
+ await assertCurrent();
  const analysis=await reasoner(projectId,versionId,issue);
+ await assertCurrent();
  const previous=(await listProposals(projectId)).find(x=>x.sourceVersionId===versionId&&x.title===analysis.title&&x.problem===analysis.problem);
  if(previous)return previous;
+ await assertCurrent();
  return createProposal({...analysis,projectId,sourceVersionId:versionId,
   patchHint:{code:issue.code||'',path:issue.path||'',line:issue.line||null},
   alternatives:analysis.alternatives.join(' '),
@@ -224,11 +228,13 @@ export async function proposeFromIssue(projectId,versionId,issue,{reasoner=reaso
 
  
 // Razonamiento local explicable: separa señales observadas de hipótesis y recomendaciones.
-export async function reasonAboutIssue(projectId,versionId,issue={}){
+export async function reasonAboutIssue(projectId,versionId,issue={}, {signal}={}){
  if(!projectId||typeof projectId!=='string'||!versionId||typeof versionId!=='string')throw Error('Se necesita un proyecto y una versión de origen');
  if(!issue||typeof issue!=='object'||Array.isArray(issue))throw Error('El hallazgo no tiene un formato válido');
+ if(signal?.aborted)throw Error('Razonamiento cancelado');
  const guidance=guidanceForIssue(issue);
  const [relatedLessons,historicalLessons]=await Promise.all([findRelevantLessons(projectId,issue),findHistoricalLessons(projectId,issue)]);
+ if(signal?.aborted)throw Error('Razonamiento cancelado');
  const code=String(issue.code||'hallazgo').trim()||'hallazgo';
  const path=typeof issue.path==='string'?issue.path:'';
  const line=Number.isSafeInteger(issue.line)&&issue.line>0?issue.line:null;

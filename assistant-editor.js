@@ -44,6 +44,7 @@ export function initAssistantEditor(){
   else setStatus(baseVersionId?'Editor sincronizado con la versión guardada.':'Proyecto nuevo: añade archivos y guarda la primera versión.');
  };
  function select(path){capture();current=path;render()}
+ async function selectFile(path){if(!projectId)throw Error('No hay un proyecto abierto.');if(!Object.hasOwn(files,path))throw Error('El archivo ya no está disponible en el editor. Actualiza el proyecto.');select(path);root.open=true;return true}
  async function load(id){
   const snapshots=(await V.snaps(id)).sort((a,b)=>b.n-a.n),latest=snapshots[0]||null;
   const next=latest?await V.read(latest.id):Object.create(null);
@@ -96,5 +97,5 @@ export function initAssistantEditor(){
    document.dispatchEvent(new CustomEvent('raptor-editor-saved',{detail:{projectId,versionId:saved.id,number:saved.n}}));
   }catch(error){setStatus('No se pudo completar el guardado: '+(error.message||'error desconocido'),'warn');$('assistantSave').disabled=!dirty()||stale;await V.log('error','falló guardado desde editor integrado: '+(error.message||'error'))}
  };
- return{open,refresh:load,hasUnsaved:dirty};
+ return{open,refresh:load,hasUnsaved:dirty,selectFile};
 }

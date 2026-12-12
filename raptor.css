@@ -155,3 +155,22 @@ body.workspace-ready .workspace-group[open]>summary{display:none}
 .learning-consent input{width:24px;height:24px}
 .learning-collaboration button{min-height:52px;width:100%;margin:6px 0}
 .learning-collaboration button:focus-visible,.learning-field input:focus-visible,.learning-field textarea:focus-visible,.learning-field select:focus-visible{outline:3px solid var(--raptor-cyan);outline-offset:2px}
+
+
+.learning-task-status{padding:10px;border-left:3px solid var(--raptor-cyan);background:#121a1f;border-radius:6px}
+.learning-collaboration #learningCancelTask{border-color:#80505a;color:var(--raptor-text);background:#24191d}
+.learning-collaboration #learningCancelTask[hidden]{display:none}
+
+/* Asistente de Código integrado: conserva la composición compacta de la interfaz original. */
+.coding-assistant{display:grid;gap:10px;padding:10px;border:1px solid var(--raptor-line);border-radius:12px;background:var(--raptor-panel);min-width:0}
+.coding-assistant-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700}
+.coding-assistant-heading span{font-size:.75rem;color:var(--raptor-cyan);letter-spacing:.08em;text-transform:uppercase}
+.coding-assistant-files{display:grid;gap:6px;max-height:240px;overflow:auto}
+.coding-assistant-file{display:flex;align-items:center;gap:9px;padding:8px;border:1px solid var(--raptor-line);border-radius:8px;overflow-wrap:anywhere}
+.coding-assistant-file input{width:20px;height:20px;flex:0 0 auto;accent-color:var(--raptor-cyan)}
+.coding-assistant-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.coding-assistant-context{display:grid;gap:7px;max-height:360px;overflow:auto;padding:10px;border:1px solid var(--raptor-line);border-radius:8px}
+.coding-assistant-preview,.coding-assistant-output{max-height:420px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;padding:10px;border:1px solid var(--raptor-line);border-radius:8px;font:13px/1.45 ui-monospace,monospace}
+.coding-assistant-issue{width:100%;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;margin:5px 0;padding:9px;border:1px solid var(--raptor-line);border-radius:8px;background:var(--raptor-panel-raised);color:inherit}
+.coding-assistant button:disabled{opacity:.45}
+@media(max-width:420px){.coding-assistant-actions{grid-template-columns:1fr}}

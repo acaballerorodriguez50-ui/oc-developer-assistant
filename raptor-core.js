@@ -24,6 +24,69 @@ export const PROVIDER_ROUTES=Object.freeze({
 });
 const PROVIDERS=new Set(['deepseek','claude','openai']);
 const preparedConsultations=new WeakMap();
+const MAX_TASK_HISTORY=50,MAX_TASK_TRACE=100,MAX_ACTIVE_TASKS=8;
+function createTaskCoordinator(){
+ const tasks=new Map(),trace=[];
+ let sequence=0;
+ const addTrace=entry=>{
+  trace.push(Object.freeze({...entry,at:Date.now()}));
+  if(trace.length>MAX_TASK_TRACE)trace.splice(0,trace.length-MAX_TASK_TRACE);
+ };
+ const trimTasks=()=>{
+  for(const [id,task] of tasks){
+   if(tasks.size<=MAX_TASK_HISTORY)break;
+   if(!['running','cancelling'].includes(task.status))tasks.delete(id);
+  }
+ };
+ const snapshot=task=>task?Object.freeze({
+  id:task.id,type:task.type,status:task.status,
+  startedAt:task.startedAt,completedAt:task.completedAt??null,
+  durationMs:task.durationMs??null,error:task.error??null,cancellable:task.cancelAllowed!==false
+ }):null;
+ const executeTask=async({type,run,signal,onTaskCreated}={})=>{
+  if(typeof type!=='string'||!type.trim()||type.length>80)throw Error('Tipo de tarea no válido');
+  if(typeof run!=='function')throw Error('La tarea necesita una función de ejecución válida');
+  const active=[...tasks.values()].filter(task=>['running','cancelling'].includes(task.status)).length;
+  if(active>=MAX_ACTIVE_TASKS)throw Error('Raptor tiene demasiadas tareas activas. Espera a que termine alguna.');
+  if(signal?.aborted)throw Error('Tarea cancelada antes de comenzar');
+  const id='raptor-task-'+(++sequence),startedAt=Date.now(),controller=new AbortController();
+  const task={id,type:type.trim(),status:'running',startedAt,controller,error:null,cancelAllowed:true};
+  tasks.set(id,task);trimTasks();addTrace({taskId:id,type:task.type,event:'started'});
+  if(typeof onTaskCreated==='function'){try{onTaskCreated(snapshot(task))}catch{}}
+  let externalAbort=null;
+  if(signal){
+   externalAbort=()=>{if(task.cancelAllowed!==false)controller.abort()};
+   signal.addEventListener('abort',externalAbort,{once:true});
+  }
+  try{
+   const result=await run({taskId:id,signal:controller.signal,setCancellable(value){task.cancelAllowed=value===true;addTrace({taskId:id,type:task.type,event:task.cancelAllowed?'cancellation-enabled':'cancellation-disabled'})}});
+   if(controller.signal.aborted)throw Error('Tarea cancelada');
+   task.status='completed';task.completedAt=Date.now();task.durationMs=task.completedAt-startedAt;
+   addTrace({taskId:id,type:task.type,event:'completed',durationMs:task.durationMs});
+   return result;
+  }catch(error){
+   task.status=controller.signal.aborted?'cancelled':'failed';
+   task.completedAt=Date.now();task.durationMs=task.completedAt-startedAt;
+   task.error=cleanError(error);
+   addTrace({taskId:id,type:task.type,event:task.status,error:task.error,durationMs:task.durationMs});
+   throw Error(task.status==='cancelled'?'Tarea cancelada':task.error);
+  }finally{
+   if(signal&&externalAbort)signal.removeEventListener('abort',externalAbort);
+   task.controller=null;
+  }
+ };
+ const cancelTask=id=>{
+  const task=tasks.get(id);
+  if(!task||!['running','cancelling'].includes(task.status)||!task.controller||task.cancelAllowed===false)return false;
+  if(task.status!=='cancelling'){task.status='cancelling';addTrace({taskId:id,type:task.type,event:'cancellation-requested'});}
+  task.controller.abort();
+  return true;
+ };
+ const getTaskStatus=id=>snapshot(tasks.get(id));
+ const getExecutionTrace=()=>trace.map(entry=>({...entry}));
+ return Object.freeze({executeTask,cancelTask,getTaskStatus,getExecutionTrace});
+}
+
 const freezeConsultation=value=>{
  if(value&&typeof value==='object'&&!Object.isFrozen(value)){
   for(const child of Object.values(value))freezeConsultation(child);
@@ -100,10 +163,10 @@ export function createProviderRouter({transport=null,enabledProviders=['deepseek
   if(!Object.hasOwn(PROVIDER_ROUTES,task))throw Error('Tipo de tarea no reconocido');
   return PROVIDER_ROUTES[task].filter(provider=>enabled.has(provider));
  };
- const ask=async({task='general',messages,consent=false,signal}={})=>{
+ const ask=async({task='general',messages,consent=false,signal,approvedRoute}={})=>{
   if(consent!==true)throw Error('Se necesita autorización explícita antes de enviar información a un proveedor externo');
   if(typeof transport!=='function')throw Error('La pasarela segura de proveedores todavía no está configurada. No se enviaron datos.');
-  const safeMessages=normalizeMessages(messages),route=routeFor(task);
+  const safeMessages=normalizeMessages(messages),baseRoute=routeFor(task),route=approvedRoute===undefined?baseRoute:(Array.isArray(approvedRoute)&&approvedRoute.length>0&&approvedRoute.length<=baseRoute.length&&approvedRoute.every((provider,index)=>PROVIDERS.has(provider)&&baseRoute.includes(provider)&&approvedRoute.indexOf(provider)===index)?approvedRoute:[]);
   if(!route.length)throw Error('No hay proveedores habilitados para esta tarea');
   const attempts=[];
   for(const provider of route){
@@ -141,22 +204,42 @@ export function createProviderRouter({transport=null,enabledProviders=['deepseek
 
 export function createRaptorCore({localReasoner=null,providerTransport=null,enabledProviders,timeoutMs}={}){
  const providers=createProviderRouter({transport:providerTransport,enabledProviders,timeoutMs});
+ const tasks=createTaskCoordinator();
  return Object.freeze({
+  executeTask:tasks.executeTask,
+  cancelTask:tasks.cancelTask,
+  getTaskStatus:tasks.getTaskStatus,
+  getExecutionTrace:tasks.getExecutionTrace,
   reasonAboutIssue(...args){
    if(typeof localReasoner!=='function')throw Error('El razonamiento local no está conectado');
-   return localReasoner(...args);
+   const options=args.length>3&&args[3]&&typeof args[3]==='object'?args.pop():{};
+   return tasks.executeTask({type:'local-reasoning',signal:options.signal,onTaskCreated:options.onTaskCreated,run:({signal})=>options.signal?localReasoner(...args,{signal}):localReasoner(...args)});
   },
-  prepareExternalConsultation({task='general',question,context={}}={}){
+  prepareExternalConsultation({task='general',question,context={},providers:selectedProviders}={}){
    if(!Object.hasOwn(PROVIDER_ROUTES,task))throw Error('Tipo de tarea no reconocido');
    const prepared=buildRaptorMessages({question,context});
-   const consultation=freezeConsultation({...prepared,task,requiresApproval:true});
-   preparedConsultations.set(consultation,{task,messages:prepared.messages});
+   const availableRoute=providers.routeFor(task);
+   const route=selectedProviders===undefined?availableRoute:(Array.isArray(selectedProviders)&&selectedProviders.length>0&&selectedProviders.length<=availableRoute.length&&selectedProviders.every((provider,index)=>PROVIDERS.has(provider)&&availableRoute.includes(provider)&&selectedProviders.indexOf(provider)===index)?[...selectedProviders]:[]);
+   if(!route.length)throw Error('Selecciona al menos un proveedor habilitado para esta tarea.');
+   const consultation=freezeConsultation({...prepared,task,providers:[...route],preview:{...prepared.preview,providers:[...route]},requiresApproval:true});
+   preparedConsultations.set(consultation,{task,messages:prepared.messages,approvedRoute:[...route],consumed:false});
    return consultation;
   },
-  consultExternal({prepared,consent=false,signal}={}){
+  consultExternal({prepared,consent=false,signal,onTaskCreated}={}){
    const approvedPayload=prepared&&preparedConsultations.get(prepared);
    if(!approvedPayload)throw Error('La consulta no procede de una vista previa válida de Raptor');
-   return providers.ask({...approvedPayload,consent,signal});
+   if(consent!==true)throw Error('La autorización explícita es necesaria antes de enviar la consulta');
+   if(approvedPayload.consumed)throw Error('Esta autorización ya se utilizó. Prepara una nueva vista previa y vuelve a autorizar.');
+   approvedPayload.consumed=true;
+   return tasks.executeTask({
+    type:'external-consultation:'+approvedPayload.task,
+    signal,
+    onTaskCreated,
+    run:async({taskId,signal:taskSignal})=>{
+     const result=await providers.ask({...approvedPayload,consent,approvedRoute:approvedPayload.approvedRoute,signal:taskSignal});
+     return {...result,taskId};
+    }
+   });
   },
   providerRoute(task){return providers.routeFor(task)},
   externalReady:typeof providerTransport==='function'
