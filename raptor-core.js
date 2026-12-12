@@ -223,7 +223,14 @@ export function createRaptorCore({localReasoner=null,providerTransport=null,enab
   consultExternal({prepared,consent=false,signal}={}){
    const approvedPayload=prepared&&preparedConsultations.get(prepared);
    if(!approvedPayload)throw Error('La consulta no procede de una vista previa válida de Raptor');
-   return providers.ask({...approvedPayload,consent,signal});
+   return tasks.executeTask({
+    type:'external-consultation:'+approvedPayload.task,
+    signal,
+    run:async({taskId,signal:taskSignal})=>{
+     const result=await providers.ask({...approvedPayload,consent,signal:taskSignal});
+     return {...result,taskId};
+    }
+   });
   },
   providerRoute(task){return providers.routeFor(task)},
   externalReady:typeof providerTransport==='function'
