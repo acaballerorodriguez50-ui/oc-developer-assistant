@@ -9,6 +9,7 @@ import { analyzeSnapshot } from '../analyzer.js';
 import { createRaptorCore } from '../raptor-core.js';
 import { createProjectAnalysis } from '../project-analysis.js';
 import { commitApprovedPatch } from '../repair-workflow.js';
+import { inspectSecurityChanges } from '../security.js';
 
 const enc = new TextEncoder();
 let activeDb, project, base, prepared, baseFiles;
@@ -58,7 +59,52 @@ const args = (overrides = {}) => ({
   message: 'Cambio aprobado en prueba',
   vcs: V,
   analysis: makeAnalysis(),
+  security: { inspectSecurityChanges },
   ...overrides
+});
+
+test('Security inspecciona solo los archivos realmente modificados antes de guardar', async () => {
+  let inspected;
+  const security = { inspectSecurityChanges(files) {
+    inspected = Object.keys(files);
+    return inspectSecurityChanges(files);
+  }};
+  const result = await commitApprovedPatch(args({ security }));
+  assert.equal(result.verified, true);
+  assert.deepEqual(inspected, ['src/app.js']);
+});
+
+test('bloquea una reparación con una credencial detectada y no crea una versión', async () => {
+  const files = Object.assign(Object.create(null), prepared.files);
+  files['src/app.js'] = enc.encode('const api_key = "secret-value-123456";\\n');
+  const result = await commitApprovedPatch(args({ files }));
+  assert.equal(result.securityBlocked, true);
+  assert.ok(result.securityReport.findings.some(item => item.id === 'secret-assignment'));
+  assert.equal(result.saved, null);
+  assert.equal((await V.snaps(project.id)).length, 1);
+  assert.ok(!JSON.stringify(result.securityReport).includes('secret-value-123456'));
+});
+
+test('bloquea una reparación cuando la inspección de seguridad queda incompleta', async () => {
+  const security = { inspectSecurityChanges: () => ({
+    status: 'incomplete', complete: false, findings: [],
+    skipped: [{ path: 'src/app.js', reason: 'file-size-limit' }]
+  })};
+  const result = await commitApprovedPatch(args({ security }));
+  assert.equal(result.securityBlocked, true);
+  assert.equal(result.securityReport.complete, false);
+  assert.equal((await V.snaps(project.id)).length, 1);
+});
+
+test('falla de forma cerrada si Security no está disponible', async () => {
+  await assert.rejects(commitApprovedPatch(args({ security: null })), /inspección de seguridad no está disponible/i);
+  assert.equal((await V.snaps(project.id)).length, 1);
+});
+
+test('falla de forma cerrada si la inspección de Security produce un error', async () => {
+  const security = { inspectSecurityChanges: () => { throw Error('fallo de inspección'); } };
+  await assert.rejects(commitApprovedPatch(args({ security })), /fallo de inspección/);
+  assert.equal((await V.snaps(project.id)).length, 1);
 });
 
 test('integra parche real, guardado atómico, lectura verificada y reanálisis de la versión nueva', async () => {
