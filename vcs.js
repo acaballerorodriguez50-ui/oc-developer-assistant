@@ -355,7 +355,7 @@ const projectBackupSnapshotSet=async(pid)=>{
   blobs:blobData,totalBytes:total
  };
 };
-export async function makeProjectBackup(pid,{signal,onPhase}={}){
+export async function makeProjectBackup(pid,{signal,onPhase,setCancellable}={}){
  await backupCheckpoint(signal,onPhase,'preparing');
  if(typeof pid!=='string'||!pid)throw Error('Identificador de proyecto no válido.');
  const data=await projectBackupSnapshotSet(pid),descriptors=Object.keys(data.blobs).sort().map(hash=>({hash,size:data.blobs[hash].length}));
@@ -380,6 +380,7 @@ export async function makeProjectBackup(pid,{signal,onPhase}={}){
  await backupCheckpoint(signal,onPhase,'recording');
  const archiveHash=await sha(bytes),recordId='project-backup:'+pid+':'+archiveHash;
  await backupCheckpoint(signal,onPhase,'recording');
+ if(typeof setCancellable==='function')setCancellable(false);
  await db.tx(['meta'],o=>o.meta.put({k:recordId,op:'project-backup',projectId:pid,archiveHash,state:'generated',tsGen:Date.now(),projectSeq:data.project.seq,size:blob.size,stats:manifest.stats}));
  await log('info',`copia completa generada y autoverificada · ${data.project.name} · ${manifest.stats.versions} versiones`);
  return{blob,manifest,sha256:archiveHash,size:blob.size,stats:manifest.stats,recordId};
