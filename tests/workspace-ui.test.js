@@ -107,7 +107,7 @@ test('marcar una versión estable no duplica la exportación de copias',()=>{
   assert.match(action,/V\.markStable\(s\.id\)/);
   assert.doesNotMatch(action,/makeBackup|makeProjectBackup|zipIt/);
   assert.match(app,/V\.makeBackup\(selected\.id\)/);
-  assert.match(app,/V\.makeProjectBackup\(id\)/);
+  assert.match(app,/V\.makeProjectBackup\(id,\{signal,setCancellable,onPhase/);
 });
 
 test('la cabecera refleja la sección actual y el proyecto abierto',()=>{
