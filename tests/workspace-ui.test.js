@@ -14,6 +14,7 @@ const learningUi=readFileSync(new URL('../learning-ui.js',import.meta.url),'utf8
 const vcs=readFileSync(new URL('../vcs.js',import.meta.url),'utf8');
 const analysisCoordinator=readFileSync(new URL('../project-analysis.js',import.meta.url),'utf8');
 const repairWorkflow=readFileSync(new URL('../repair-workflow.js',import.meta.url),'utf8');
+const security=readFileSync(new URL('../security.js',import.meta.url),'utf8');
 
 test('la pantalla de trabajo ofrece cinco áreas y cada pestaña apunta a un panel real',()=>{
   const targets=[...html.matchAll(/data-workspace-target="([^"]+)"/g)].map(x=>x[1]);
@@ -65,6 +66,16 @@ test('un cambio aprobado solicita el reanálisis de la versión guardada al coor
   assert.match(app,/No ejecuta el proyecto ni demuestra que funcione correctamente\./);
 });
 
+
+test('Security inspecciona los archivos modificados y bloquea reparaciones inseguras antes de escribir',()=>{
+ assert.match(app,/security:\\{inspectSecurityChanges\\}/);
+ assert.match(security,/export function inspectSecurityChanges/);
+ assert.match(repairWorkflow,/security\?\.inspectSecurityChanges/);
+ assert.match(repairWorkflow,/security\.inspectSecurityChanges\(changedFiles\)/);
+ assert.match(repairWorkflow,/securityBlocked:true/);
+ assert.match(repairWorkflow,/securityReport\.findings\.length>0/);
+ assert.match(app,/Raptor bloqueó el guardado por seguridad/);
+});
 
 test('un fallo al refrescar la interfaz no oculta que la reparación ya quedó guardada',()=>{
  const start=app.indexOf("$('patchAccept').onclick");
