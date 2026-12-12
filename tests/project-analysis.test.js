@@ -1,0 +1,139 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createProjectAnalysis } from '../project-analysis.js';
+
+const deferred=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b});return{promise,resolve,reject}};
+function harness({analyze,readFiles=async id=>({id}),head={id:'v1',n:1},project='p1'}={}){
+ let currentHead=head,currentProject=project,reads=0,taskNo=0;
+ const cancelled=[];
+ const core={
+  executeTask:async({type,signal,onTaskCreated,run})=>{
+   const id='task-'+(++taskNo);onTaskCreated?.({id,type});
+   if(signal?.aborted)throw Error('Tarea cancelada');
+   signal?.addEventListener('abort',()=>{}, {once:true});
+   return run({signal,taskId:id});
+  },
+  cancelTask:id=>{cancelled.push(id);return true}
+ };
+ const coordinator=createProjectAnalysis({
+  getProjectId:()=>currentProject,
+  getHead:async()=>currentHead,
+  readFiles:async id=>{reads++;return readFiles(id)},
+  analyze:analyze||async(snapshot,files)=>({version:snapshot.id,files}),
+  core
+ });
+ return{coordinator,setHead:value=>{currentHead=value},setProject:value=>{currentProject=value},get reads(){return reads},cancelled};
+}
+
+test('dos solicitudes simultáneas del mismo proyecto y versión comparten una ejecución',async()=>{
+ const gate=deferred();let calls=0;
+ const h=harness({analyze:async(snapshot)=>{calls++;await gate.promise;return{version:snapshot.id}}});
+ const a=h.coordinator.request(),b=h.coordinator.request();
+ await Promise.resolve();await Promise.resolve();
+ assert.equal(calls,1);
+ gate.resolve();
+ const [x,y]=await Promise.all([a,b]);
+ assert.equal(x,y);
+ assert.equal(h.reads,1);
+});
+
+test('un resultado terminado se reutiliza para la misma versión',async()=>{
+ let calls=0;const h=harness({analyze:async(snapshot)=>({version:snapshot.id,run:++calls})});
+ const a=await h.coordinator.request(),b=await h.coordinator.request();
+ assert.equal(a,b);assert.equal(calls,1);
+});
+
+test('una versión nueva invalida el resultado anterior y analiza la nueva cabeza',async()=>{
+ const first=deferred();let calls=0;
+ const h=harness({analyze:async(snapshot)=>{calls++;if(snapshot.id==='v1')return first.promise;return{version:snapshot.id}}});
+ const old=h.coordinator.request();
+ await Promise.resolve();await Promise.resolve();
+ h.setHead({id:'v2',n:2});
+ const latest=await h.coordinator.request();
+ assert.equal(latest.latest.id,'v2');
+ await assert.rejects(old,/cambió|invalidado|cancelado/i);
+ first.resolve({version:'v1'});
+ await Promise.resolve();
+ assert.equal(h.coordinator.inspect().cached.versionId,'v2');
+ assert.equal(calls,2);
+});
+
+test('cancelar libera la solicitud aunque el analizador tarde en responder y permite reintentar',async()=>{
+ const first=deferred();let calls=0;
+ const h=harness({analyze:async(snapshot)=>{calls++;if(calls===1)return first.promise;return{version:snapshot.id,run:calls}}});
+ const pending=h.coordinator.request();
+ await Promise.resolve();await Promise.resolve();
+ assert.equal(h.coordinator.cancel(),true);
+ await assert.rejects(pending,/cancelado/i);
+ const retry=await h.coordinator.request();
+ assert.equal(retry.report.run,2);
+ first.resolve({version:'v1',run:1});
+ await Promise.resolve();await Promise.resolve();
+ assert.equal(h.coordinator.inspect().cached.versionId,'v1');
+ assert.equal(h.coordinator.inspect().cached.status,'completed');
+});
+
+test('cambiar de proyecto invalida la ejecución anterior y no mezcla resultados',async()=>{
+ const first=deferred();let calls=0;
+ const h=harness({analyze:async(snapshot)=>{calls++;if(snapshot.id==='v1')return first.promise;return{version:snapshot.id}}});
+ const old=h.coordinator.request();
+ await Promise.resolve();await Promise.resolve();
+ h.setProject('p2');h.setHead({id:'v2',n:1});
+ const next=await h.coordinator.request({projectId:'p2'});
+ assert.equal(next.projectId,'p2');
+ await assert.rejects(old,/cambió|invalidado|cancelado/i);
+ first.resolve({version:'v1'});
+ await Promise.resolve();
+ assert.equal(h.coordinator.inspect().cached.projectId,'p2');
+});
+
+test('una respuesta tardía no sustituye el resultado vigente',async()=>{
+ const first=deferred();let calls=0;
+ const h=harness({analyze:async(snapshot)=>{calls++;if(calls===1)return first.promise;return{version:snapshot.id}}});
+ const old=h.coordinator.request();
+ await Promise.resolve();await Promise.resolve();
+ h.setHead({id:'v2',n:2});
+ const current=await h.coordinator.request();
+ first.resolve({version:'v1'});
+ await assert.rejects(old,/cambió|invalidado|cancelado/i);
+ await Promise.resolve();
+ assert.equal(h.coordinator.inspect().cached.versionId,'v2');
+ assert.equal(current.report.version,'v2');
+});
+
+test('un error no se conserva como resultado y permite reintentar',async()=>{
+ let calls=0;const h=harness({analyze:async()=>{if(++calls===1)throw Error('fallo controlado');return{ok:true}}});
+ await assert.rejects(h.coordinator.request(),/fallo controlado/);
+ assert.equal(h.coordinator.inspect().cached,null);
+ assert.equal((await h.coordinator.request()).report.ok,true);
+ assert.equal(calls,2);
+});
+
+test('el coordinador descarta un resultado si la versión cambia antes de terminar',async()=>{
+ const gate=deferred();const h=harness({analyze:async()=>{await gate.promise;return{ok:true}}});
+ const pending=h.coordinator.request();
+ await Promise.resolve();await Promise.resolve();
+ h.setHead({id:'v2',n:2});gate.resolve();
+ await assert.rejects(pending,/cambió|invalidado|cancelado/i);
+ assert.equal(h.coordinator.inspect().cached,null);
+});
+
+test('leer archivos para propuestas comprueba la versión antes y después y no los conserva',async()=>{
+ const h=harness({readFiles:async id=>({id})});
+ const files=await h.coordinator.readFiles('p1','v1');
+ assert.equal(files.id,'v1');assert.equal(h.reads,1);
+ h.setHead({id:'v2',n:2});
+ await assert.rejects(h.coordinator.readFiles('p1','v1'),/cambió/);
+ assert.equal(h.coordinator.inspect().cached,null);
+});
+
+test('clear cancela el análisis y elimina el informe retenido',async()=>{
+ const gate=deferred();const h=harness({analyze:async()=>gate.promise});
+ const pending=h.coordinator.request();
+ await Promise.resolve();await Promise.resolve();
+ h.coordinator.clear();
+ await assert.rejects(pending,/invalidó|cancelado/i);
+ assert.equal(h.coordinator.inspect().active,null);
+ assert.equal(h.coordinator.inspect().cached,null);
+ gate.resolve({ok:true});
+});
