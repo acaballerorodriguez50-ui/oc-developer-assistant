@@ -452,21 +452,47 @@ $('patchAccept').onclick=guard(async()=>{
  const snaps=await V.snaps(pid),head=snaps.reduce((a,b)=>a.n>b.n?a:b);
  if(!head||head.id!==p.baseVersionId){clearPatchReview();return out('La versión del proyecto cambió desde la revisión. No se guardó nada; prepara de nuevo el cambio.')}
  const msg=prompt('Describe brevemente este cambio para el historial:','Cambio revisado con Raptor');if(msg===null)return;
- let repairResult;
+ let repairResult,repairTaskId=null;
  try{
-  repairResult=await commitApprovedPatch({approved:true,projectId:pid,baseVersionId:p.baseVersionId,files:p.prepared.files,message:msg,vcs:V,analysis:projectAnalysis});
- }catch(e){clearPatchReview();out('No se guardó ningún cambio: la operación de guardado falló. No se creó una versión nueva. Detalle: '+(e?.message||'error'));return}
+  repairResult=await raptorAI.executeTask({
+   type:'repair-workflow',
+   onTaskCreated:task=>{repairTaskId=task.id},
+   run:({signal,setCancellable,setPhase})=>commitApprovedPatch({
+    approved:true,projectId:pid,baseVersionId:p.baseVersionId,files:p.prepared.files,
+    message:msg,vcs:V,analysis:projectAnalysis,signal,setCancellable,setPhase
+   })
+  });
+ }catch(e){
+  const status=repairTaskId?raptorAI.getTaskStatus(repairTaskId):null;
+  const events=repairTaskId?raptorAI.getExecutionTrace().filter(item=>item.taskId===repairTaskId):[];
+  const phaseText=events.filter(item=>item.event==='phase').map(item=>item.phase).join(' → ');
+  const taskNote=repairTaskId?'\nSeguimiento Raptor: '+repairTaskId+(phaseText?' · '+phaseText:'')+'.':'';
+  clearPatchReview();
+  if(status?.status==='cancelled')out('Operación cancelada antes del guardado. No se creó ninguna versión.'+taskNote);
+  else out('No se guardó ningún cambio: la operación falló antes de completar el guardado. No se creó una versión nueva. Detalle: '+(e?.message||'error')+taskNote);
+  V.log(status?.status==='cancelled'?'warn':'error','Tarea Raptor '+(repairTaskId||'sin identificador')+' terminó como '+(status?.status||'desconocida')+'. Fases: '+phaseText+'.');
+  return
+ }
+ const repairEvents=raptorAI.getExecutionTrace().filter(item=>item.taskId===repairTaskId);
+ const repairPhaseText=repairEvents.filter(item=>item.event==='phase').map(item=>({
+  preparing:'preparación', 'security-inspection':'inspección de seguridad',
+  'security-blocked':'bloqueo de seguridad',saving:'guardado',
+  verification:'verificación','verification-failed':'verificación fallida',
+  reanalyzing:'reanálisis','reanalysis-failed':'reanálisis no completado'
+ }[item.phase]||item.phase)).join(' → ');
+ const repairTaskNote='\nSeguimiento Raptor: '+repairTaskId+(repairPhaseText?' · '+repairPhaseText:'')+'.';
+ V.log('info','Tarea Raptor '+repairTaskId+' completada. Fases: '+repairPhaseText+'.');
  if(repairResult.securityBlocked){
   const report=repairResult.securityReport,findings=(report?.findings||[]).map(item=>'['+(item.severity||'revisión').toUpperCase()+'] '+item.path+(item.line?':'+item.line:'')+' — '+item.message),skipped=(report?.skipped||[]).map(item=>item.path+' ('+item.reason+')');
   clearPatchReview();
   const detail=findings.length?'\n'+findings.join('\n'):'' ,incomplete=skipped.length?'\nArchivos no inspeccionados:\n'+skipped.join('\n'):'';
-  out('Raptor bloqueó el guardado por seguridad. No se creó ninguna versión. '+(report?.complete===false?'La inspección quedó incompleta.':'Se encontraron elementos que requieren revisión.')+detail+incomplete+'\nCorrige o retira los elementos señalados y vuelve a preparar el cambio. No se enviaron los valores detectados.');
+  out('Raptor bloqueó el guardado por seguridad. No se creó ninguna versión. '+(report?.complete===false?'La inspección quedó incompleta.':'Se encontraron elementos que requieren revisión.')+detail+incomplete+'\nCorrige o retira los elementos señalados y vuelve a preparar el cambio. No se enviaron los valores detectados.'+repairTaskNote);
   V.log('warn','Reparación bloqueada por Security antes de guardar: '+(findings.length+' hallazgos; '+skipped.length+' archivos omitidos.'));
   return;
  }
  const saved=repairResult.saved;
  if(!repairResult.verified){
-  const e=repairResult.verificationError;clearPatchReview();V.log('warn','Versión #'+saved.n+' guardada, pero falló la verificación posterior: '+e.message);out('La versión #'+saved.n+' SÍ quedó guardada, pero Raptor no pudo completar la verificación posterior. No repitas el cambio. Revisa el historial y comprueba esta versión. Detalle: '+e.message);try{await renderWork()}catch(refreshError){V.log('warn','No se pudo refrescar la vista tras guardar la versión #'+saved.n+': '+refreshError.message)}return
+  const e=repairResult.verificationError;clearPatchReview();V.log('warn','Versión #'+saved.n+' guardada, pero falló la verificación posterior: '+e.message);out('La versión #'+saved.n+' SÍ quedó guardada, pero Raptor no pudo completar la verificación posterior. No repitas el cambio. Revisa el historial y comprueba esta versión. Detalle: '+e.message+repairTaskNote);try{await renderWork()}catch(refreshError){V.log('warn','No se pudo refrescar la vista tras guardar la versión #'+saved.n+': '+refreshError.message)}return
  }
  const verified=repairResult.files;
  let proposalStatusWarning='';
@@ -477,7 +503,7 @@ $('patchAccept').onclick=guard(async()=>{
  let lessonSaved=true,lessonWarning='';
  try{const ext=p.path.split('.').pop().toLowerCase(),patchFingerprint=await V.sha(new TextEncoder().encode(JSON.stringify({baseVersionId:p.baseVersionId,files:p.prepared.summary.map(x=>({path:x.path,oldHash:x.oldHash,newHash:x.newHash,operations:x.operations}))}))),provenanceContext='baseVersionId='+p.baseVersionId+'; baseVersionNumber='+p.prepared.baseVersionNumber+'; resultVersionId='+saved.id+'; file='+p.path+'; patchFingerprint='+patchFingerprint;await saveLesson({scope:'project',projectId:pid,author:'raptor-generated',source:{type:'patch-accept',ref:saved.id,context:provenanceContext},title:'Cambio aprobado: '+p.path.slice(0,75),problem:'Se revisó y aceptó un cambio de texto en '+p.path+'.',observations:'El usuario autorizó el cambio. La versión nueva se guardó y su contenido fue leído y comparado con las huellas esperadas. '+reanalysisMessage,hypotheses:'El cambio puede resolver el problema que motivó la edición; el resultado funcional todavía debe comprobarse.',solution:'Se aplicó una sustitución exacta sobre una versión base identificada y se conservó el historial anterior.',tests:'Verificación de almacenamiento e integridad superada para la versión '+saved.id+'. '+reanalysisMessage+' No se ejecutaron pruebas funcionales del proyecto.',limitations:'La integridad de los archivos no demuestra que la aplicación o el juego funcione correctamente. Requiere pruebas funcionales.',references:['Versión base '+p.baseVersionId,'Versión resultante '+saved.id,'Archivo '+p.path,'Huella del parche '+patchFingerprint],tags:[ext,'patch','cambio-revisado'],status:'experimental',confidence:'moderate',testRun:{executed:false,result:'not-run',date:'',environment:'',evidence:'No se ejecutaron pruebas funcionales'},verificationBlocked:true,verificationReason:'Faltan pruebas funcionales del proyecto'})}catch(e){lessonSaved=false;lessonWarning=e?.message||'error desconocido';V.log('warn','Versión guardada, pero no se pudo registrar la lección: '+lessonWarning)}
  clearPatchReview();$('patchFind').value='';$('patchReplace').value='';
- const successMessage='Cambio aceptado. Versión #'+saved.n+' guardada y verificada; la versión anterior permanece intacta.'+sequenceRepairNote(saved)+'\n'+reanalysisMessage+proposalStatusWarning+(lessonSaved?'':'\nAviso: la lección experimental no se registró. Motivo: '+lessonWarning);
+ const successMessage='Cambio aceptado. Versión #'+saved.n+' guardada y verificada; la versión anterior permanece intacta.'+sequenceRepairNote(saved)+'\n'+reanalysisMessage+proposalStatusWarning+(lessonSaved?'':'\nAviso: la lección experimental no se registró. Motivo: '+lessonWarning)+repairTaskNote;
  out(successMessage);
  await acknowledgeSequenceRepair(saved);
  try{
