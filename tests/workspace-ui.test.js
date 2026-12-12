@@ -68,10 +68,10 @@ test('un cambio aprobado solicita el reanálisis de la versión guardada al coor
 
 
 test('Security es una dependencia interna obligatoria del flujo de reparación',()=>{
- assert.match(repairWorkflow,/import \\{ inspectSecurityChanges \\} from '.\\/security\\.js'/);
- assert.match(repairWorkflow,/inspectSecurityChanges\\(changedFiles\\)/);
- assert.match(repairWorkflow,/securityBlocked:\\s*true/);
- assert.match(repairWorkflow,/securityReport\\.findings\\.length\\s*>\\s*0/);
+ assert.ok(repairWorkflow.includes("import { inspectSecurityChanges } from './security.js'"));
+ assert.ok(repairWorkflow.includes("inspectSecurityChanges(changedFiles)"));
+ assert.ok(repairWorkflow.includes("securityBlocked: true"));
+ assert.ok(repairWorkflow.includes("securityReport.findings.length > 0"));
  assert.match(app,/Raptor bloqueó el guardado por seguridad/);
 });
 
