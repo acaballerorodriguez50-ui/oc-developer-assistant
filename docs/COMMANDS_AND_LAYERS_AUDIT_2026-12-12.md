@@ -24,7 +24,7 @@ Las operaciones repetitivas y las comprobaciones seguras se automatizan cuando e
 
 ### Reutilización del análisis
 
-La capa avanzada recibe el mismo objeto de análisis, archivos y versión que produjo la capa sencilla. El panel de aprendizaje ya no vuelve a leer los archivos ni llama otra vez al analizador al generar propuestas. Las propuestas se derivan de las señales del informe ya calculado.
+La capa avanzada recibe el mismo objeto de análisis, archivos y versión que produjo la capa sencilla. El panel de aprendizaje ya no vuelve a cargar los archivos desde el almacenamiento ni llama otra vez al analizador al generar propuestas; usa el informe y los archivos ya cargados en memoria. Las propuestas se derivan de las señales del informe ya calculado.
 
 ### Revisión de cambios
 
