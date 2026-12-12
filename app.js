@@ -428,22 +428,36 @@ async function refreshPatchFiles(id=pid,generation=seq){
 }
 $('browse').onclick=guard(async()=>{const id=pid;if(!id)return out('Abre primero un proyecto.');const snaps=await V.snaps(id);if(!snaps.length)return out('Este proyecto todavía no tiene una versión.');const latest=snaps.reduce((a,b)=>a.n>b.n?a:b),files=await V.read(latest.id),list=$('fileList');list.replaceChildren();$('fileContent').textContent='Selecciona un archivo para consultarlo.';for(const path of Object.keys(files).sort()){const bytes=files[path],info=classifyFile(path),b=D('button','sm',path+' · '+info.type+' · '+formatBytes(bytes.length));b.onclick=()=>{const binary=bytes.subarray(0,Math.min(bytes.length,4096)).some(x=>x===0);if(binary){$('fileContent').textContent='Archivo binario: '+path+'\nTipo: '+info.type+'\nTamaño: '+formatBytes(bytes.length)+'\nLa vista previa de este tipo de archivo todavía no está implementada.';return}if(bytes.length>524288){$('fileContent').textContent='Archivo de texto demasiado grande para mostrarlo aquí ('+formatBytes(bytes.length)+'). El archivo original permanece intacto.';return}const text=new TextDecoder('utf-8',{fatal:false}).decode(bytes);$('fileContent').textContent='ARCHIVO: '+path+'\nTIPO: '+info.type+' · '+formatBytes(bytes.length)+'\n\n'+text};list.append(b)}$('fileBrowser').hidden=false;$('fileBrowser').scrollIntoView({block:'nearest'});});
 $('analyze').onclick=guard(async()=>{
- const id=pid;if(!id)return out('Abre primero un proyecto.');
+ const id=pid,generation=seq;if(!id)return out('Abre primero un proyecto.');
  const snaps=await V.snaps(id);if(!snaps.length)return out('Este proyecto todavía no tiene una versión. Añade archivos y vuelve a intentarlo.');
- const latest=snaps.reduce((a,b)=>a.n>b.n?a:b),files=await V.read(latest.id),r=await analyzeSnapshot(latest,files),rows=[];
- await V.log('info','análisis estático: proyecto '+id+' · versión #'+latest.n+' · '+r.issues.length+' resultados');
- rows.push('RAPTOR ENGINE · ANÁLISIS LOCAL','Versión analizada: #'+r.version+(r.message?' · '+r.message:''),'Archivos: '+r.fileCount+' · '+formatBytes(r.totalBytes),'','COBERTURA DEL ANÁLISIS','Texto analizado: '+r.textCount,'Binarios omitidos: '+r.binaryCount,'Textos mayores de 1 MB omitidos: '+r.skippedLargeCount,'Formatos no reconocidos: '+r.unknownCount+' (sin reglas específicas del formato).');
- const omitted=r.items.filter(f=>f.analysisStatus!=='analyzed');
- if(omitted.length){rows.push('','ARCHIVOS NO INSPECCIONADOS');for(const f of omitted.slice(0,30))rows.push('• '+f.path+' — '+(f.analysisStatus==='binary-skipped'?'contenido binario':'supera el límite de 1 MB'));if(omitted.length>30)rows.push('… y '+(omitted.length-30)+' archivos omitidos más')}
- rows.push('','TIPOS DE ARCHIVO');for(const [k,v] of Object.entries(r.byType).sort((a,b)=>b[1]-a[1]))rows.push('• '+k+': '+v);
- rows.push('','ARCHIVOS MÁS GRANDES');for(const f of r.largest)rows.push('• '+f.path+' — '+formatBytes(f.size));
- rows.push('','PUNTOS PARA REVISAR: '+r.issues.length);for(const x of r.issues.slice(0,60))rows.push('['+x.level.toUpperCase()+'] '+x.path+(x.line?':'+x.line:'')+' — '+x.code+': '+x.detail);if(r.issues.length>60)rows.push('… y '+(r.issues.length-60)+' resultados más (no mostrados)');
- rows.push('','LÍMITES');for(const x of r.limitations)rows.push('• '+x);
- $('analysisOut').textContent=rows.join('\n');$('analysis').hidden=false;$('analysis').scrollIntoView({block:'nearest'});
- if($('analysisProposals')?.checked){
-  if(!learningPanelController?.generateProposals){out('El análisis terminó, pero el módulo de propuestas no está disponible. No se repitió el análisis.');return}
-  await learningPanelController.generateProposals({report:r,files,latest});
- }
+ const latest=snaps.reduce((a,b)=>a.n>b.n?a:b),files=await V.read(latest.id),panel=$('analysis'),output=$('analysisOut');
+ if(pid!==id||seq!==generation)return;
+ const heading=panel.querySelector('h3'),cancel=D('button','sm','Cancelar análisis');let taskId=null;
+ cancel.disabled=true;cancel.onclick=()=>{if(!taskId)return;const requested=raptorAI.cancelTask(taskId);if(requested){cancel.disabled=true;cancel.textContent='Cancelando…';output.textContent='Se solicitó cancelar el análisis. Esperando que termine de forma segura…'}};
+ heading.after(cancel);panel.hidden=false;output.textContent='Raptor está analizando la versión #'+latest.n+'…';panel.scrollIntoView({block:'nearest'});
+ try{
+  const r=await raptorAI.executeTask({type:'local-analysis',onTaskCreated:task=>{taskId=task.id;cancel.disabled=false},run:({signal})=>analyzeSnapshot(latest,files,{signal})});
+  if(pid!==id||seq!==generation)return;
+  const current=(await V.snaps(id)).reduce((a,b)=>!a||b.n>a.n?b:a,null);
+  if(pid!==id||seq!==generation)return;
+  if(!current||current.id!==latest.id){output.textContent='El proyecto cambió mientras se realizaba el análisis. El resultado se descartó para no generar propuestas basadas en una versión antigua. Ejecuta el análisis de nuevo.';return}
+  await V.log('info','análisis estático coordinado: proyecto '+id+' · versión '+latest.id+' · #'+latest.n+' · '+r.issues.length+' resultados');
+  const rows=['RAPTOR ENGINE · ANÁLISIS LOCAL','Versión analizada: #'+r.version+(r.message?' · '+r.message:''),'Archivos: '+r.fileCount+' · '+formatBytes(r.totalBytes),'','COBERTURA DEL ANÁLISIS','Texto analizado: '+r.textCount,'Binarios omitidos: '+r.binaryCount,'Textos mayores de 1 MB omitidos: '+r.skippedLargeCount,'Formatos no reconocidos: '+r.unknownCount+' (sin reglas específicas del formato).'];
+  const omitted=r.items.filter(f=>f.analysisStatus!=='analyzed');
+  if(omitted.length){rows.push('','ARCHIVOS NO INSPECCIONADOS');for(const f of omitted.slice(0,30))rows.push('• '+f.path+' — '+(f.analysisStatus==='binary-skipped'?'contenido binario':'supera el límite de 1 MB'));if(omitted.length>30)rows.push('… y '+(omitted.length-30)+' archivos omitidos más')}
+  rows.push('','TIPOS DE ARCHIVO');for(const [k,v] of Object.entries(r.byType).sort((a,b)=>b[1]-a[1]))rows.push('• '+k+': '+v);
+  rows.push('','ARCHIVOS MÁS GRANDES');for(const f of r.largest)rows.push('• '+f.path+' — '+formatBytes(f.size));
+  rows.push('','PUNTOS PARA REVISAR: '+r.issues.length);for(const x of r.issues.slice(0,60))rows.push('['+x.level.toUpperCase()+'] '+x.path+(x.line?':'+x.line:'')+' — '+x.code+': '+x.detail);if(r.issues.length>60)rows.push('… y '+(r.issues.length-60)+' resultados más (no mostrados)');
+  rows.push('','LÍMITES');for(const x of r.limitations)rows.push('• '+x);
+  output.textContent=rows.join('\n');
+  if($('analysisProposals')?.checked){
+   if(!learningPanelController?.generateProposals){out('El análisis terminó, pero el módulo de propuestas no está disponible. No se repitió el análisis.');return}
+   await learningPanelController.generateProposals({report:r,files,latest,isCurrent:async()=>{if(pid!==id||seq!==generation)return false;const now=(await V.snaps(id)).reduce((a,b)=>!a||b.n>a.n?b:a,null);return pid===id&&seq===generation&&now?.id===latest.id}});
+  }
+ }catch(error){
+  if(raptorAI.getTaskStatus(taskId)?.status==='cancelled'||error?.message==='Tarea cancelada'){output.textContent='Análisis cancelado. No se guardó ni modificó ningún archivo.';return}
+  throw error;
+ }finally{cancel.remove()}
 });
 $('cmp').onclick=guard(async()=>{const ids=[...document.querySelectorAll('#ls input:checked')].map(x=>x.value);if(ids.length!==2)return out('Marca exactamente 2 versiones en la lista (casilla «Elegir para comparar»).');
  const l=await V.snaps(pid),[a,b]=ids.map(i=>l.find(s=>s.id===i)).sort((x,y)=>x.n-y.n),d=V.diff(a,b);await V.log('info',`comparación de versiones: proyecto ${pid} · #${a.n} → #${b.n}`);let t=`#${a.n} → #${b.n}\nAñadidos: ${d.added}\nEliminados: ${d.removed}\nModificados: ${d.modified}\n`;
