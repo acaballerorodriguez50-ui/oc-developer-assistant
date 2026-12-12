@@ -1,6 +1,7 @@
 import * as V from './vcs.js';
 import { analyzeSnapshot,formatBytes } from './analyzer.js';
 import { createCodingAssistantAdapter } from './coding-assistant-adapter.js';
+import { prepareLegacyAssistantImport,importLegacyAssistantData } from './legacy-assistant-import.js';
 
 const $=id=>document.getElementById(id);
 const make=(tag,cls='',value='')=>Object.assign(document.createElement(tag),{className:cls,textContent:value});
@@ -118,6 +119,37 @@ export function initCodingAssistantPanel({projectId,core,onOpenFile,getLearningP
   try{selectedIssue=null;report=null;analysisInput=null;context.hidden=true;output.hidden=true;await load();updateStatus('Proyecto actualizado desde la versión guardada.')}
   catch(error){updateStatus(error.message||'No se pudo actualizar.','warn')}
  };
+ const legacyFile=$('codingAssistantLegacyFile'),legacyPreview=$('codingAssistantLegacyPreview'),legacySummary=$('codingAssistantLegacySummary'),legacyDetails=$('codingAssistantLegacyDetails'),legacyConfirm=$('codingAssistantLegacyConfirm');
+ let legacyPrepared=null;
+ $('codingAssistantLegacyOpen').onclick=()=>legacyFile.click();
+ legacyFile.onchange=async()=>{
+  const file=legacyFile.files?.[0];legacyFile.value='';legacyPrepared=null;legacyPreview.hidden=true;legacyConfirm.disabled=true;
+  if(!file)return;
+  try{
+   if(file.size>8*1024*1024)throw Error('La copia supera el límite de 8 MiB.');
+   updateStatus('Comprobando la copia antigua. Todavía no se ha escrito ningún dato…');
+   const jsonText=await file.text();
+   legacyPrepared=await prepareLegacyAssistantImport({projectId,jsonText});
+   const n=legacyPrepared.counts;
+   legacySummary.textContent='Vista previa · '+n.sourceFiles+' archivo(s) en la copia · '+n.addedFiles+' se añadirán · '+n.identicalFiles+' ya coinciden · '+n.renamedFiles+' se renombrarán · '+n.historyEntries+' registro(s) de historial legado · '+n.lessons+' lección(es) experimentales.';
+   legacyDetails.replaceChildren();
+   for(const item of legacyPrepared.renamed)legacyDetails.append(make('p','hint','Colisión: '+item.from+' → '+item.to));
+   legacyDetails.append(make('p','hint','El historial antiguo se conservará como archivo JSON dentro del proyecto. No se convertirá en versiones completas. Las lecciones se importarán como experimentales. La copia original del teléfono no se eliminará.'));
+   legacyPreview.hidden=false;legacyConfirm.disabled=false;
+   updateStatus('Vista previa lista. No se ha modificado el proyecto.');
+  }catch(error){legacyPrepared=null;updateStatus(error.message||'No se pudo leer la copia antigua.','warn')}
+ };
+ legacyConfirm.onclick=async()=>{
+  if(!legacyPrepared)return;
+  legacyConfirm.disabled=true;updateStatus('Importando archivos e historial en una única operación protegida…');
+  try{
+   const result=await importLegacyAssistantData(legacyPrepared);
+   legacyPrepared=null;legacyPreview.hidden=true;
+   updateStatus('Migración completada: nueva versión #'+result.snapshot.n+' · '+result.counts.addedFiles+' archivo(s) añadidos · '+result.addedLessons+' lección(es) experimentales. No se ejecutó código ni se sobrescribieron archivos.');
+   document.dispatchEvent(new CustomEvent('raptor-legacy-imported',{detail:{projectId,versionId:result.snapshot.id}}));
+  }catch(error){updateStatus(error.message||'No se pudo completar la migración.','warn');legacyConfirm.disabled=false}
+ };
+ $('codingAssistantLegacyCancel').onclick=()=>{legacyPrepared=null;legacyPreview.hidden=true;legacyConfirm.disabled=true;updateStatus('Vista previa cancelada. No se modificó el proyecto.')};
  root.prepend(status);
  const onSaved=event=>{if(event.detail?.projectId===projectId){context.hidden=true;output.hidden=true;selectedIssue=null;report=null;analysisInput=null;load().then(()=>updateStatus('Se guardó una versión nueva. El asistente se actualizó con los archivos guardados.')).catch(error=>updateStatus(error.message||'No se pudo actualizar.','warn'))}};
  document.addEventListener('raptor-editor-saved',onSaved);
