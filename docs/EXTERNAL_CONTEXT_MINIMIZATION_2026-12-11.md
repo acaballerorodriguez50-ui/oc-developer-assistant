@@ -35,3 +35,14 @@ La interfaz permite preparar la consulta, pero el envío continúa bloqueado por
 ## Límites
 
 La redacción reconoce patrones conocidos y no puede garantizar detectar todos los secretos. La lista permitida reduce la superficie, pero no sustituye la revisión humana. El código fuente queda excluido en esta primera fase; si más adelante se necesita, deberá ser una selección explícita, acotada y visible antes del envío.
+
+## Refuerzo de autorización y destinos · 2026-12-12
+
+- La vista previa incluye el orden completo de proveedores habilitados para la tarea. El consentimiento abarca solo esos destinos posibles, incluidos los respaldos, y se presenta antes de cualquier envío.
+- La lista de destinos queda congelada en la consulta preparada. El router recibe esa ruta aprobada y no amplía silenciosamente los destinatarios.
+- La autorización es de un solo uso. Una consulta ya enviada, fallida o cancelada no puede volver a enviarse con el mismo objeto preparado. Para reintentar, se genera una vista previa nueva y se solicita consentimiento otra vez.
+- Una llamada sin consentimiento no consume la autorización. La consulta preparada sigue sin poder modificarse o sustituirse por una copia externa.
+- La interfaz mantiene la vista previa visible durante el intento, pero al terminar borra la autorización, desmarca el consentimiento y bloquea el reenvío hasta preparar otra consulta.
+- Los destinos se muestran como orden de intento, no como garantía de que todos recibirán los datos: se intenta el siguiente únicamente si el anterior falla.
+
+La pasarela continúa deshabilitada en la aplicación actual; esta mejora refuerza el contrato antes de conectar proveedores reales. No se ha transmitido información externa.
