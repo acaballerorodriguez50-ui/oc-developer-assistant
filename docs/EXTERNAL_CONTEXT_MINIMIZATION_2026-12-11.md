@@ -45,6 +45,17 @@ La redacción reconoce patrones conocidos y no puede garantizar detectar todos l
 - La interfaz mantiene la vista previa visible durante el intento, pero al terminar borra la autorización, desmarca el consentimiento y bloquea el reenvío hasta preparar otra consulta.
 - Los destinos se muestran como orden de intento, no como garantía de que todos recibirán los datos: se intenta el siguiente únicamente si el anterior falla.
 
+
+## Selección explícita de proveedores · 2026-12-12
+
+La preparación admite una ruta explícita, validada contra los proveedores habilitados y permitidos para el tipo de tarea. La ruta queda congelada dentro de la autorización de un solo uso.
+
+- **Modo simple:** se elige un proveedor principal y no existe fallback.
+- **Modo avanzado:** se elige el proveedor principal y, opcionalmente, los proveedores de respaldo. La vista previa muestra el orden exacto: principal primero y respaldos seleccionados después.
+- El router solo puede intentar los destinos incluidos en esa ruta aprobada; no añade proveedores por su cuenta.
+- Cambiar pregunta, tipo de consulta, modo, proveedor principal o selección de respaldos invalida la vista previa y desmarca el consentimiento. Hay que preparar y revisar una vista previa nueva.
+- El servidor y el transporte siguen sin estar conectados. Esta selección solo define el contrato y la vista previa; no habilita envíos externos.
+
 La pasarela continúa deshabilitada en la aplicación actual; esta mejora refuerza el contrato antes de conectar proveedores reales. No se ha transmitido información externa.
 
 ## Cancelación extremo a extremo · 2026-12-12
