@@ -166,7 +166,7 @@ export function createProviderRouter({transport=null,enabledProviders=['deepseek
  const ask=async({task='general',messages,consent=false,signal,approvedRoute}={})=>{
   if(consent!==true)throw Error('Se necesita autorización explícita antes de enviar información a un proveedor externo');
   if(typeof transport!=='function')throw Error('La pasarela segura de proveedores todavía no está configurada. No se enviaron datos.');
-  const safeMessages=normalizeMessages(messages),baseRoute=routeFor(task),route=approvedRoute===undefined?baseRoute:(Array.isArray(approvedRoute)&&approvedRoute.length&&approvedRoute.every((provider,index)=>PROVIDERS.has(provider)&&baseRoute[index]===provider)?approvedRoute:[]);
+  const safeMessages=normalizeMessages(messages),baseRoute=routeFor(task),route=approvedRoute===undefined?baseRoute:(Array.isArray(approvedRoute)&&approvedRoute.length>0&&approvedRoute.length<=baseRoute.length&&approvedRoute.every((provider,index)=>PROVIDERS.has(provider)&&baseRoute.includes(provider)&&approvedRoute.indexOf(provider)===index)?approvedRoute:[]);
   if(!route.length)throw Error('No hay proveedores habilitados para esta tarea');
   const attempts=[];
   for(const provider of route){
@@ -215,10 +215,12 @@ export function createRaptorCore({localReasoner=null,providerTransport=null,enab
    const options=args.length>3&&args[3]&&typeof args[3]==='object'?args.pop():{};
    return tasks.executeTask({type:'local-reasoning',signal:options.signal,onTaskCreated:options.onTaskCreated,run:({signal})=>options.signal?localReasoner(...args,{signal}):localReasoner(...args)});
   },
-  prepareExternalConsultation({task='general',question,context={}}={}){
+  prepareExternalConsultation({task='general',question,context={},providers:selectedProviders}={}){
    if(!Object.hasOwn(PROVIDER_ROUTES,task))throw Error('Tipo de tarea no reconocido');
    const prepared=buildRaptorMessages({question,context});
-   const route=providers.routeFor(task);
+   const availableRoute=providers.routeFor(task);
+   const route=selectedProviders===undefined?availableRoute:(Array.isArray(selectedProviders)&&selectedProviders.length>0&&selectedProviders.length<=availableRoute.length&&selectedProviders.every((provider,index)=>PROVIDERS.has(provider)&&availableRoute.includes(provider)&&selectedProviders.indexOf(provider)===index)?[...selectedProviders]:[]);
+   if(!route.length)throw Error('Selecciona al menos un proveedor habilitado para esta tarea.');
    const consultation=freezeConsultation({...prepared,task,providers:[...route],requiresApproval:true});
    preparedConsultations.set(consultation,{task,messages:prepared.messages,approvedRoute:[...route],consumed:false});
    return consultation;
