@@ -87,7 +87,9 @@ export function initCodingAssistantPanel({projectId,core,onOpenFile}={}){
   if(!selectedIssue)return;
   explainButton.disabled=true;updateStatus('Raptor está comparando la señal con sus reglas y memoria local…');
   try{
-   const result=await adapter.reasonAboutIssue({code:selectedIssue.code,path:selectedIssue.path,line:selectedIssue.line,detail:selectedIssue.detail},{versionId:workspace.version.id});
+   const userQuestion=$('codingAssistantQuestion').value.trim();
+   const detail=[selectedIssue.detail,userQuestion?'Pregunta del usuario: '+userQuestion:''].filter(Boolean).join(' · ');
+   const result=await adapter.reasonAboutIssue({code:selectedIssue.code,path:selectedIssue.path,line:selectedIssue.line,detail},{versionId:workspace.version.id});
    if(!alive)return;
    showOutput([result.title,'', 'Qué se observó: '+result.problem,'', 'Causa posible: '+result.cause,'', 'Recomendación: '+result.recommendation,'', 'Pruebas sugeridas: '+result.tests,'', 'Riesgos y límites: '+result.risks,'', 'Confianza: '+result.confidence].join('\n'));
    updateStatus('Explicación local terminada. No se modificó ningún archivo.');
@@ -104,6 +106,8 @@ export function initCodingAssistantPanel({projectId,core,onOpenFile}={}){
   catch(error){updateStatus(error.message||'No se pudo actualizar.','warn')}
  };
  root.replaceChildren(status);
+ const onSaved=event=>{if(event.detail?.projectId===projectId){context.hidden=true;output.hidden=true;selectedIssue=null;report=null;load().then(()=>updateStatus('Se guardó una versión nueva. El asistente se actualizó con los archivos guardados.')).catch(error=>updateStatus(error.message||'No se pudo actualizar.','warn'))}};
+ document.addEventListener('raptor-editor-saved',onSaved);
  load().catch(error=>updateStatus(error.message||'No se pudo cargar el proyecto.','warn'));
- return{destroy(){alive=false;if(taskId)core.cancelTask?.(taskId)}};
+ return{destroy(){alive=false;document.removeEventListener('raptor-editor-saved',onSaved);if(taskId)core.cancelTask?.(taskId)}};
 }
