@@ -71,6 +71,23 @@ Se añadieron pruebas para:
 
 La suite y la compilación Pages sin publicar deben pasar en CI antes de considerar aceptable esta pieza.
 
+## Copias y recuperación: primera integración coordinada
+
+Se incorporaron fases observables a la generación y carga de copias completas y de versión:
+
+- La preparación de copias completas permite cancelación cooperativa entre lectura, comprobación de historial, comprobación de archivos y verificación.
+- El empaquetado ZIP y la lectura/verificación ZIP síncronos se tratan como tramos no interrumpibles; la interfaz desactiva temporalmente la cancelación para no dejar al coordinador en un estado engañoso.
+- La carga unificada sigue identificando automáticamente copias de versión y copias completas; no se duplicaron botones ni verificadores.
+- La restauración completa valida la copia antes de entrar en la transacción. Justo antes de la escritura atómica, comunica la fase y desactiva la cancelación. La transacción conserva la propiedad de escribir los registros y blobs de forma conjunta.
+- La incorporación de datos faltantes sigue exigiendo confirmación explícita. Si el usuario acepta, se repite la operación con autorización; no se sobrescribe el historial divergente.
+- Guardar y cargar siguen siendo acciones distintas; comparar y restaurar también conservan sus responsabilidades.
+
+La interfaz utiliza una sola zona de progreso y un único control de cancelación para ambas operaciones. Los comandos habituales siguen siendo «Guardar copia» y «Cargar copia»; la coordinación se realiza automáticamente en segundo plano.
+
+**Límite conocido:** ZIP se procesa de forma síncrona por la implementación actual. La cancelación no interrumpe el empaquetado ni el análisis ZIP en mitad del proceso; se habilita de nuevo en los puntos seguros posteriores. No se afirma que el porcentaje de progreso sea exacto.
+
+Pruebas nuevas previstas en esta pieza: cancelación durante preparación sin modificar el proyecto; cancelación antes de la transacción de restauración; bloqueo de cancelación antes de la escritura atómica; y comprobación de que la interfaz utiliza el coordinador común.
+
 ## Próximo paso
 
 Continuar auditando las operaciones de copia y recuperación. Por ahora, `makeProjectBackup`, `loadAnyBackup` y `restoreProjectBackup` permanecen como servicios independientes: generan y validan ZIP de forma síncrona y la restauración escribe varias tablas dentro de una transacción; todavía no ofrecen puntos de cancelación seguros antes de la fase de escritura. No se debe presentar como cancelable una tarea que pueda seguir escribiendo después de que el coordinador la marque como cancelada. La próxima mejora, si las pruebas justifican el coste, será dividir esas operaciones en fases verificables y cancelables antes de la transacción final. La consulta externa está integrada a nivel de coordinación, pero no se ha conectado a un proveedor real.
