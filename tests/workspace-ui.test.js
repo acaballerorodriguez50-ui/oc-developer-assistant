@@ -87,10 +87,10 @@ test('el inicio muestra el estado persistente del autodiagnóstico',()=>{
 });
 
 test('el autodiagnóstico usa un único comando con dos capas de ejecución',()=>{
-  assert.equal((app.match(/async function runDiagnostic\\(/g)||[]).length,1);
-  assert.equal((app.match(/async function runAutomaticDiagnostic\\(/g)||[]).length,0);
-  assert.match(app,/\\$\\('healthRunNow'\\)\\.onclick=\\(\\)=>void runDiagnostic\\(true\\)/);
-  assert.match(app,/\\$\\('tt'\\)\\.onclick=\\(\\)=>void runDiagnostic\\(true,\\{showReport:true\\}\\)/);
+  assert.equal((app.match(/async function runDiagnostic\(/g)||[]).length,1);
+  assert.equal((app.match(/async function runAutomaticDiagnostic\(/g)||[]).length,0);
+  assert.match(app,/\$\('healthRunNow'\)\.onclick=\(\)=>void runDiagnostic\(true\)/);
+  assert.match(app,/\$\('tt'\)\.onclick=\(\)=>void runDiagnostic\(true,\{showReport:true\}\)/);
 });
 
 test('el autodiagnóstico se aplaza si hay operaciones o un proyecto abierto',()=>{
