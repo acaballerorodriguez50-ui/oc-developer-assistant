@@ -222,7 +222,7 @@ export async function initLearningPanel({projectId,versionId,onPreparePatch,inte
  }
  async function sendConsultation(){
   if(!preparedConsultation||!approval.checked||!intelligence?.externalReady||consultationRunning)return;
-  consultationRunning=true;activeTaskId=null;approval.disabled=true;collaborationQuestion.disabled=true;collaborationTask.disabled=true;sendButton.disabled=true;
+  consultationRunning=true;activeTaskId=null;approval.disabled=true;collaborationQuestion.disabled=true;collaborationTask.disabled=true;collaborationMode.disabled=true;primaryProvider.disabled=true;fallbackArea.querySelectorAll('input').forEach(input=>input.disabled=true);previewButton.disabled=true;sendButton.disabled=true;
   cancelTaskButton.hidden=false;cancelTaskButton.disabled=false;
   gatewayStatus.textContent='Iniciando consulta autorizada…';resultArea.hidden=true;
   try{
@@ -240,7 +240,7 @@ export async function initLearningPanel({projectId,versionId,onPreparePatch,inte
    const cancelled=/cancelad/i.test(error?.message||'');
    gatewayStatus.textContent=(cancelled?'Consulta cancelada. ':'No se completó la consulta: ')+(error?.message||'error desconocido')+' No se modificó el proyecto.';
   }finally{
-   consultationRunning=false;activeTaskId=null;approval.disabled=false;collaborationQuestion.disabled=false;collaborationTask.disabled=false;cancelTaskButton.hidden=true;cancelTaskButton.disabled=false;
+   consultationRunning=false;activeTaskId=null;approval.disabled=false;collaborationQuestion.disabled=false;collaborationTask.disabled=false;collaborationMode.disabled=false;primaryProvider.disabled=false;fallbackArea.querySelectorAll('input').forEach(input=>input.disabled=false);previewButton.disabled=false;cancelTaskButton.hidden=true;cancelTaskButton.disabled=false;
    approval.checked=false;approval.disabled=false;preparedConsultation=null;
    sendButton.disabled=true;
    gatewayStatus.textContent+=' Para volver a intentarlo, prepara una vista previa nueva y autoriza de nuevo.';
@@ -267,7 +267,7 @@ export async function initLearningPanel({projectId,versionId,onPreparePatch,inte
  let lastAnalysis=null;
  async function generateProposals(analysis=lastAnalysis){
   if(!analysis?.report||!analysis?.files||!analysis?.latest){note(proposals,'Primero ejecuta el análisis del proyecto.');return false}
-  lastAnalysis=analysis;
+  lastAnalysis=analysis;selectedProposal=null;invalidatePreview();
   const {report,files,latest,signal}=analysis;
   proposals.replaceChildren(el('h4','','Propuestas de revisión'));
   try{const issues=report.issues.slice(0,20);
