@@ -62,6 +62,14 @@ test('el análisis es un único comando con capa sencilla y avanzada reutilizand
   assert.match(learningUi,/return \{generateProposals\}/);
 });
 
+test('los cambios manuales y las propuestas comparten una sola revisión segura',()=>{
+  assert.equal((app.match(/function showPreparedPatch\(/g)||[]).length,1);
+  assert.equal((app.match(/pendingPatch=\{/g)||[]).length,1);
+  assert.match(app,/showPreparedPatch\(\{id:pid,base,files,prepared,proposal\}\)/);
+  assert.match(app,/showPreparedPatch\(\{id,base,files,prepared\}\)/);
+  assert.match(app,/function clearPatchReview\(\)/);
+});
+
 test('la cabecera refleja la sección actual y el proyecto abierto',()=>{
   assert.match(html,/id="sectionLabel"[^>]*>Mis proyectos</);
   assert.ok(app.includes("$('sectionLabel').textContent=ss.name"));
