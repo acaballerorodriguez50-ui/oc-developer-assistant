@@ -43,7 +43,7 @@ function createTaskCoordinator(){
   startedAt:task.startedAt,completedAt:task.completedAt??null,
   durationMs:task.durationMs??null,error:task.error??null
  }):null;
- const executeTask=async({type,run,signal}={})=>{
+ const executeTask=async({type,run,signal,onTaskCreated}={})=>{
   if(typeof type!=='string'||!type.trim()||type.length>80)throw Error('Tipo de tarea no válido');
   if(typeof run!=='function')throw Error('La tarea necesita una función de ejecución válida');
   const active=[...tasks.values()].filter(task=>['running','cancelling'].includes(task.status)).length;
@@ -52,6 +52,7 @@ function createTaskCoordinator(){
   const id='raptor-task-'+(++sequence),startedAt=Date.now(),controller=new AbortController();
   const task={id,type:type.trim(),status:'running',startedAt,controller,error:null};
   tasks.set(id,task);trimTasks();addTrace({taskId:id,type:task.type,event:'started'});
+  if(typeof onTaskCreated==='function'){try{onTaskCreated(snapshot(task))}catch{}}
   let externalAbort=null;
   if(signal){
    externalAbort=()=>controller.abort();
@@ -220,12 +221,13 @@ export function createRaptorCore({localReasoner=null,providerTransport=null,enab
    preparedConsultations.set(consultation,{task,messages:prepared.messages});
    return consultation;
   },
-  consultExternal({prepared,consent=false,signal}={}){
+  consultExternal({prepared,consent=false,signal,onTaskCreated}={}){
    const approvedPayload=prepared&&preparedConsultations.get(prepared);
    if(!approvedPayload)throw Error('La consulta no procede de una vista previa válida de Raptor');
    return tasks.executeTask({
     type:'external-consultation:'+approvedPayload.task,
     signal,
+    onTaskCreated,
     run:async({taskId,signal:taskSignal})=>{
      const result=await providers.ask({...approvedPayload,consent,signal:taskSignal});
      return {...result,taskId};
