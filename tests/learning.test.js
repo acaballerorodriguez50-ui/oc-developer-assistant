@@ -321,6 +321,16 @@ test('un cambio preparado pasa a guardado y exige evidencia para validarse',asyn
 });
 
 
+test('proposeFromIssue descarta el razonamiento si el proyecto dejó de estar vigente',async()=>{
+ let checks=0;
+ await assert.rejects(proposeFromIssue('stale-project','stale-project:1',{code:'Eval'}, {
+  isCurrent:async()=>++checks===1,
+  reasoner:async()=>({title:'Propuesta obsoleta',problem:'El proyecto cambió',evidence:'Hecho',recommendation:'No guardar'})
+ }),/proyecto cambió durante el razonamiento/i);
+ assert.equal(checks,2);
+ assert.equal((await listProposals('stale-project')).length,0);
+});
+
 test('proposeFromIssue usa el razonador inyectado una sola vez y conserva su resultado',async()=>{
  let calls=0;
  const issue={code:'Eval',path:'src/app.js',line:9,detail:'Se encontró eval()'};
