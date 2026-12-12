@@ -154,7 +154,7 @@ export async function initLearningPanel({projectId,versionId,onPreparePatch,inte
  gatewayStatus.setAttribute('aria-live','polite');gatewayStatus.setAttribute('role','status');
  let activeTaskId=null,consultationRunning=false;
  const resultArea=el('pre','learning-collaboration-result');resultArea.hidden=true;
- approval.addEventListener('change',()=>{sendButton.disabled=!approval.checked||!intelligence?.externalReady||!preparedConsultation});
+ approval.addEventListener('change',()=>{sendButton.disabled=!approval.checked||!intelligence?.externalReady||!preparedConsultation||!preparedConsultation.providers?.length});
  previewArea.append(previewIncluded,previewOmitted,excluded,previewSummary,approvalLabel,gatewayStatus,sendButton,cancelTaskButton,resultArea);
  collaboration.append(previewButton,previewArea);
  const invalidatePreview=()=>{preparedConsultation=null;previewArea.hidden=true;approval.checked=false;sendButton.disabled=true;};
@@ -171,7 +171,7 @@ export async function initLearningPanel({projectId,versionId,onPreparePatch,inte
    previewIncluded.textContent='Información incluida: '+(preparedConsultation.preview.includedFields.map(key=>previewFieldNames[key]||key).join(', ')||'ninguna');
    previewOmitted.textContent=preparedConsultation.preview.omittedFields.length?'Información descartada por seguridad: '+preparedConsultation.preview.omittedFields.map(key=>previewFieldNames[key]||key).join(', '):'No se recibió información adicional que hubiera que descartar.';
    approval.checked=false;approval.disabled=false;sendButton.disabled=true;resultArea.hidden=true;
-   gatewayStatus.textContent=intelligence.externalReady?'La pasarela está disponible. El envío requiere tu autorización explícita.':'Envío bloqueado: la pasarela segura todavía no está configurada. No se enviará información.';
+   gatewayStatus.textContent=!intelligence.externalReady?'Envío bloqueado: la pasarela segura todavía no está configurada. No se enviará información.':preparedConsultation.providers.length?'La pasarela está disponible. El envío requiere tu autorización explícita.':'Envío bloqueado: no hay proveedores habilitados para esta tarea.';
    collaboration.hidden=false;previewArea.hidden=false;collaboration.scrollIntoView({block:'nearest',behavior:'auto'});
   }catch(error){preparedConsultation=null;previewArea.hidden=false;note(previewArea,'No se pudo preparar la vista previa: '+(error?.message||'error'),'warn')}
  }
