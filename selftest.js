@@ -8,12 +8,13 @@ export const shouldCheckLegacyCaches=registration=>!registration?.waiting&&!regi
 // Misma regla que ours() en sw.js: una caché vacía no demuestra propietario, así que no se considera propia.
 export const isOwnedLegacyCache=(requests,scope)=>requests.length>0&&requests.every(request=>{const u=new URL(request.url);return u.origin===scope.origin&&u.pathname.startsWith(scope.pathname)});
 export const NOT_CHECKED=['Escrituras simultáneas desde DOS pestañas (solo se probó dentro de una)','Almacenamiento lleno real (se simula un fallo de escritura)','Apagado del teléfono en mitad de una escritura (se prueba la lógica de recuperación)','Que el archivo ZIP descargado quedó realmente guardado: solo lo confirma "Verificar copia guardada"','Que los archivos en caché coincidan con los publicados en GitHub Pages (el autodiagnóstico solo comprueba que la caché está completa y es de esta versión)','Funcionamiento sin conexión real (activa el modo avión y reabre la app)','Sincronización remota y Git: no implementados'];
+// Las pruebas Node pueden comprobar los diagnósticos sin ejecutar una simulación de fallo sobre proyectos reales.
+export function must(checks,data){const bad=Object.keys(checks).filter(k=>!checks[k]);if(bad.length)throw Error('Falló: '+bad.join(', ')+' · datos: '+JSON.stringify(data))}
+
 export async function run(opts={}){const r=[],add=(n,s,d='')=>r.push([n,s,d]);
  // T: la función devuelve false/lanza → fallida; string → superada con detalle; {skip:motivo} → no comprobada.
  const T=async(n,f)=>{try{const v=await f();if(v&&v.skip)add(n,'skip',v.skip);else add(n,v===false?'fail':'ok',typeof v==='string'?v:'')}catch(x){add(n,'fail',x.message)}};
  const X=async(n,f,rx)=>{try{await f();add(n,'fail','debía fallar y no falló')}catch(x){const ok=!rx||(typeof rx==='function'?rx(x):rx.test(x.message));add(n,ok?'ok':'fail',x.message)}};
- // must: comprobaciones con nombre; si alguna falla, el mensaje identifica la condición y solo muestra contadores/IDs, nunca contenido de proyectos.
- const must=(checks,data)=>{const bad=Object.keys(checks).filter(k=>!checks[k]);if(bad.length)throw Error('Falló: '+bad.join(', ')+' · datos: '+JSON.stringify(data))};
  const deleteLesson=async id=>{const d=await db.open();await new Promise((resolve,reject)=>{const tx=d.transaction(['lessons'],'readwrite');tx.objectStore('lessons').delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)})};
  const nav=globalThis.navigator,sleep=ms=>new Promise(r=>setTimeout(r,ms));
  // No borrar automáticamente otras bases temporales: podrían pertenecer a otra pestaña o prueba activa.
