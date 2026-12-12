@@ -70,6 +70,16 @@ Consecuencia: no se puede prometer generación, reparación o explicación ling�
 
 No se crearán capacidades ficticias ni se presentará el analizador estático como si fuera IA generativa.
 
+## 4.1 Primer adaptador implementado en esta rama
+
+- `assistant-editor.js` expone `getState()`, `getFile(path)` y `getCurrentFile()`. La interfaz puede consultar metadatos del búfer y leer únicamente los archivos que el usuario seleccione; no se crea un almacén paralelo.
+- `assistant-ai.js` traduce las cuatro acciones (Programar, Analizar, Reparar y Explicar) al contrato de RaptorCore. No usa `claude.use`, no hace `fetch`, no persiste archivos y no aplica respuestas.
+- La preparación exige proyecto y versión guardada, y bloquea borradores sin guardar o versiones obsoletas.
+- El código no se incluye por defecto. Si el usuario lo selecciona, el adaptador permite como máximo dos archivos. RaptorCore limita cada uno a 3000 caracteres y el total a 6000, redacta patrones de secretos y los muestra en la vista previa exacta.
+- La ruta de proveedores se puede pasar al adaptador; reutiliza la selección simple/avanzada ya implementada en RaptorCore.
+- `assistant-ai.js` se añadió al Service Worker (caché r11), al build de Pages y al artefacto del workflow de Pages. No se publicó nada.
+- Esta etapa es solo el puente de preparación. La interfaz Claude aún no está conectada a estos métodos y el transporte externo continúa deshabilitado.
+
 ## 5. Contrato de integración
 
 1. La interfaz de Claude se conserva como base visual.
