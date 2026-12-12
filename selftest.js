@@ -298,3 +298,28 @@ export async function run(opts={}){const r=[],add=(n,s,d='')=>r.push([n,s,d]);
    const one=await saveLesson({scope:'project',projectId:LP,title:'Redacción de credenciales',observations:'Token de prueba: '+secret+' y api_key=AbCdEfGh1234567890',status:'experimental'});
    return !one.observations.includes(secret)&&!one.observations.includes('AbCdEfGh1234567890')&&one.observations.includes('REDACTADO')&&one.redactedFields.includes('observations')
   });
+  await T('Propuestas: autorizar preparación no aplica cambios y conserva la transición',async()=>{
+   const LP=(await V.newProject('Propuesta')).id,one=await createProposal({projectId:LP,title:'Revisar JSON',problem:'config.json inválido',evidence:'El analizador marcó JSON inválido.',recommendation:'Revisar sintaxis',tests:'Volver a analizar'});
+   const approved=await updateProposalStatus(one.id,'approved-for-preparation','Solo autorización para preparar');
+   let blocked=false;try{await updateProposalStatus(one.id,'validated')}catch(e){blocked=/Transición no permitida/.test(e.message)}
+   const list=await listProposals(LP);
+   return approved.status==='approved-for-preparation'&&blocked&&list.length===1&&list[0].status===approved.status
+  });
+  await T('Aprendizaje: conserva el historial y no permite reescribir una lección fallida como verificada',async()=>{
+   const LP=(await V.newProject('Historial aprendizaje')).id,one=await saveLesson({scope:'project',projectId:LP,title:'Lección con fallo',observations:'El caso no produjo el resultado esperado.',tests:'Prueba inicial fallida'});
+   const failed=await updateLessonState(one.id,'failed'),history=failed.history.length;let blocked=false;
+   try{await updateLessonState(one.id,'verified','Nueva prueba')}catch(e){blocked=/Cambio de estado no permitido/.test(e.message)}
+   return failed.status==='failed'&&history===2&&blocked&&(await listLessons(LP)).find(x=>x.id===one.id).status==='failed'
+  });
+  await T('Propuestas: el analizador genera sugerencias prudentes y evita duplicarlas',async()=>{
+   const LP=(await V.newProject('Propuesta heurística')).id,issue={code:'Eval',path:'src/app.js',line:4,detail:'Se encontró eval()'};
+   const first=await proposeFromIssue(LP,LP+':1',issue),again=await proposeFromIssue(LP,LP+':1',issue),rows=await listProposals(LP);
+   return first.id===again.id&&rows.length===1&&first.confidence==='moderate'&&first.recommendation.includes('eval()')
+  });
+  await T('Datos siguen tras cerrar y reabrir la base (misma sesión)',async()=>{const n0=(await V.snaps(P)).length;await db.close();const l=await V.snaps(P);if(l.length!==n0||n0<10)return false;await V.read(l[l.length-1].id);return `${n0} versiones leídas y verificadas`});
+ }catch(x){add('Error inesperado en la batería','fail',x.message)}
+ finally{let derr='';try{await db.drop()}catch(x){derr=x.message}db.use('oc-assistant');
+   add('Base principal restaurada tras el autodiagnóstico',db.dbName()==='oc-assistant'&&V.dbName()==='oc-assistant'?'ok':'fail','base db.js: '+db.dbName()+' · base vcs.js: '+V.dbName());
+  if(indexedDB.databases){try{const left=(await indexedDB.databases()).filter(d=>d.name&&d.name.startsWith(db.TEMP)).map(d=>d.name),other=left.filter(n=>n!==nm);if(derr||left.includes(nm))add('Base temporal de esta ejecución eliminada','fail',derr||'la base temporal propia sigue existiendo');else add('Base temporal de esta ejecución eliminada','ok');if(other.length)add('Otras bases temporales','warn','No se borraron automáticamente para no interrumpir otras pestañas o pruebas: '+other.join(', '))}catch(x){add('Comprobación de bases temporales','skip',x.message)}}
+  else add('Bases temporales eliminadas al terminar',derr?'fail':'skip',derr||'el navegador no permite listar bases de datos: no se pudo comprobar')}
+ return{rows:r,marker,notChecked:NOT_CHECKED}}
