@@ -57,7 +57,7 @@ test('el análisis es un único comando con capa sencilla y avanzada reutilizand
   assert.match(command,/analyzeSnapshot\(latest,files,\{signal\}\)/);
   assert.match(command,/raptorAI\.cancelTask\(taskId\)/);
   assert.match(command,/current\.id!==latest\.id/);
-  assert.match(command,/generateProposals\(\{report:r,files,latest,isCurrent:/);
+  assert.match(command,/generateProposals\(\{report:r,files,latest,signal,isCurrent:/);
   const generate=learningUi.indexOf('async function generateProposals');
   const prepare=learningUi.indexOf('async function preparePreview',generate);
   const advanced=learningUi.slice(generate,prepare);
