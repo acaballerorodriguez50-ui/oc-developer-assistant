@@ -118,7 +118,34 @@ export async function initLearningPanel({projectId,versionId,onPreparePatch,inte
  collaboration.append(el('p','hint','Raptor prepara una consulta limitada. Revisa el contenido antes de autorizar cualquier envío. Esta vista previa no se guarda en la memoria del proyecto.'));
  const collaborationQuestion=field(collaboration,'Pregunta para el colaborador',el('textarea'));collaborationQuestion.rows=3;collaborationQuestion.maxLength=6000;
  const collaborationTask=field(collaboration,'Tipo de consulta',select([['analysis','Análisis técnico'],['code','Revisión de código'],['general','Consulta general']]));
+ const collaborationMode=field(collaboration,'Modo de consulta',select([['simple','Simple · un proveedor, sin respaldo'],['advanced','Avanzado · elegir proveedores de respaldo']]));
+ const providerNames={deepseek:'DeepSeek',claude:'Claude',openai:'OpenAI'};
+ const primaryProvider=field(collaboration,'Proveedor principal',select([]));
+ const fallbackArea=el('div','learning-fallback-options');
+ fallbackArea.append(el('strong','','Proveedores de respaldo · se intentarán en el orden mostrado'));
  let selectedProposal=null,preparedConsultation=null;
+ const availableProviders=()=>{try{return intelligence?.providerRoute?.(collaborationTask.value)||[]}catch{return []}};
+ const refreshProviderChoices=()=>{
+  const route=availableProviders(),previous=primaryProvider.value;
+  primaryProvider.replaceChildren(...route.map(name=>{const option=el('option','',providerNames[name]||name);option.value=name;return option}));
+  primaryProvider.value=route.includes(previous)?previous:(route[0]||'');
+  fallbackArea.replaceChildren(el('strong','','Proveedores de respaldo · se intentarán en el orden mostrado'));
+  for(const name of route){
+   if(name===primaryProvider.value)continue;
+   const label=el('label','learning-fallback-option'),check=el('input');
+   check.type='checkbox';check.value=name;
+   label.append(check,document.createTextNode(' '+(providerNames[name]||name)));
+   fallbackArea.append(label);
+   check.addEventListener('change',invalidatePreview);
+  }
+  fallbackArea.hidden=collaborationMode.value!=='advanced';
+ };
+ const selectedProviderRoute=()=>{
+  const route=availableProviders(),primary=primaryProvider.value;
+  if(!route.includes(primary))return [];
+  if(collaborationMode.value==='simple')return [primary];
+  return [primary,...[...fallbackArea.querySelectorAll('input:checked')].map(input=>input.value).filter(name=>route.includes(name)&&name!==primary)];
+ };
  const previewButton=button('Preparar vista previa',()=>preparePreview(selectedProposal),'big primary');
  const previewArea=el('section','learning-collaboration-preview');previewArea.hidden=true;
  const previewSummary=el('div','learning-collaboration-data');previewSummary.setAttribute('aria-label','Contenido exacto de la consulta');
@@ -137,7 +164,7 @@ export async function initLearningPanel({projectId,versionId,onPreparePatch,inte
   destinations.append(el('h5','','Proveedores que podrían recibir la consulta'));
   const providers=Array.isArray(preview.providers)?preview.providers:[];
   destinations.append(el('p','',providers.length?providers.map((name,index)=>(index+1)+'. '+({deepseek:'DeepSeek',claude:'Claude',openai:'OpenAI'}[name]||name)).join(' → '):'Ningún proveedor habilitado para esta tarea.'));
-  destinations.append(el('p','hint','Si un proveedor falla, Raptor puede intentar el siguiente de esta lista. La autorización cubre únicamente estos destinos y esta consulta.'));
+  destinations.append(el('p','hint',providers.length===1?'Modo simple: solo se autoriza este proveedor; no habrá respaldo automático.':'Modo avanzado: la autorización cubre esta lista y este orden de respaldo. Raptor no probará otros proveedores.'));
   previewSummary.append(destinations);
   const context=el('section','learning-preview-block');
   context.append(el('h5','','Información seleccionada'));
@@ -162,16 +189,21 @@ export async function initLearningPanel({projectId,versionId,onPreparePatch,inte
  const resultArea=el('pre','learning-collaboration-result');resultArea.hidden=true;
  approval.addEventListener('change',()=>{sendButton.disabled=!approval.checked||!intelligence?.externalReady||!preparedConsultation||!preparedConsultation.providers?.length});
  previewArea.append(previewIncluded,previewOmitted,excluded,previewSummary,approvalLabel,gatewayStatus,sendButton,cancelTaskButton,resultArea);
- collaboration.append(previewButton,previewArea);
+ collaboration.append(fallbackArea,previewButton,previewArea);
  const invalidatePreview=()=>{preparedConsultation=null;previewArea.hidden=true;approval.checked=false;sendButton.disabled=true;};
+ refreshProviderChoices();
  collaborationQuestion.addEventListener('input',invalidatePreview);
- collaborationTask.addEventListener('change',invalidatePreview);
+ collaborationTask.addEventListener('change',()=>{refreshProviderChoices();invalidatePreview()});
+ collaborationMode.addEventListener('change',()=>{fallbackArea.hidden=collaborationMode.value!=='advanced';invalidatePreview()});
+ primaryProvider.addEventListener('change',()=>{refreshProviderChoices();invalidatePreview()});
  async function preparePreview(proposal){
   try{
    if(!proposal){note(collaboration,'Selecciona primero una propuesta del análisis.','warn');return}
    const question=collaborationQuestion.value.trim()||'Evalúa independientemente esta propuesta. Distingue hechos de hipótesis, señala riesgos y recomienda pruebas concretas.';
    collaborationQuestion.value=question;
-   preparedConsultation=intelligence?.prepareExternalConsultation?.({task:collaborationTask.value,question,context:buildExternalContextFromProposal(proposal)});
+   const providers=selectedProviderRoute();
+   if(!providers.length)throw Error('No hay proveedores habilitados para esta tarea.');
+   preparedConsultation=intelligence?.prepareExternalConsultation?.({task:collaborationTask.value,question,context:buildExternalContextFromProposal(proposal),providers});
    if(!preparedConsultation)throw Error('El núcleo de inteligencia no está disponible para preparar la consulta.');
    renderConsultationPreview(preparedConsultation.preview);
    previewIncluded.textContent='Información incluida: '+(preparedConsultation.preview.includedFields.map(key=>previewFieldNames[key]||key).join(', ')||'ninguna');
