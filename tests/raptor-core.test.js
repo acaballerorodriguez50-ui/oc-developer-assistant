@@ -103,6 +103,29 @@ test('el contexto externo solo incluye campos permitidos y descarta datos privad
  assert.ok(!JSON.stringify(packed.context).includes('private-project-id'));
  assert.ok(!JSON.stringify(packed.context).includes('secret-value'));
 });
+test('el contexto de código queda excluido por defecto',()=>{
+ const packed=buildRaptorContext({projectId:'id',rawSource:'código'});
+ assert.equal(packed.context.selectedFiles,undefined);
+ assert.ok(packed.omittedFields.includes('rawSource'));
+});
+test('solo incluye archivos seleccionados explícitamente y redacta secretos',()=>{
+ const secret='ghp_abcdefghijklmnopqrstuvwxyz1234567890';
+ const packed=buildRaptorContext({selectedFiles:[{path:'src/app.js',content:'const token="'+secret+'";'}]});
+ assert.deepEqual(packed.includedFields,['selectedFiles']);
+ assert.equal(packed.context.selectedFiles[0].path,'src/app.js');
+ assert.ok(packed.context.selectedFiles[0].content.includes('REDACTADO'));
+ assert.ok(!JSON.stringify(packed.context).includes(secret));
+});
+test('el código seleccionado respeta límites de cantidad, tamaño y total',()=>{
+ const packed=buildRaptorContext({selectedFiles:[
+  {path:'a.js',content:'a'.repeat(5000)},
+  {path:'b.js',content:'b'.repeat(5000)},
+  {path:'c.js',content:'c'.repeat(5000)}
+ ]});
+ assert.equal(packed.context.selectedFiles.length,2);
+ assert.ok(packed.context.selectedFiles.every(x=>x.content.length<=3000));
+ assert.ok(packed.context.selectedFiles.reduce((n,x)=>n+x.content.length,0)<=6000);
+});
 test('el contexto limita longitudes, cantidad de lecciones y redacta secretos',()=>{
  const secret='ghp_abcdefghijklmnopqrstuvwxyz1234567890';
  const packed=buildRaptorContext({evidence:'token='+secret+'x'.repeat(3000),relatedLessons:Array.from({length:8},(_,i)=>({title:'Lección '+i,status:'experimental'}))});
