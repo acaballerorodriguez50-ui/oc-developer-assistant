@@ -23,7 +23,7 @@ test('la pantalla de trabajo ofrece cinco áreas y cada pestaña apunta a un pan
 });
 
 test('el asistente integrado tiene una pestaña real y reutiliza el editor existente',()=>{
- assert.match(html,/id="workspaceCodingAssistant"[^>]*data-workspace-panel="assistant"/);
+ assert.match(html,/id="workspaceAssistant"[^>]*data-workspace-panel="assistant"/);
  assert.match(html,/id="codingAssistantFiles"/);
  assert.match(html,/id="codingAssistantPrepare"/);
  assert.match(html,/id="codingAssistantAnalyze"/);
