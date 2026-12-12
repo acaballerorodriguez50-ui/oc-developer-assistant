@@ -129,6 +129,19 @@
    <button class="big" id="codingAssistantOpenFile" type="button" disabled>Abrir hallazgo en el editor</button>
    <p class="hint">Raptor puede analizar, explicar hallazgos y preparar propuestas locales. Las propuestas pasan por revisión y autorización; no se aplican automáticamente. La generación libre y los modelos externos aún no están conectados.</p>
    <pre id="codingAssistantOutput" class="coding-assistant-output" hidden></pre>
+   <details class="legacy-assistant-import">
+    <summary>Importar copia de la aplicación anterior</summary>
+    <p class="hint">Selecciona el JSON «copia-asistente». Raptor mostrará primero qué se añadirá. Los archivos existentes no se sobrescriben.</p>
+    <button class="big" id="codingAssistantLegacyOpen" type="button">Seleccionar copia JSON</button>
+    <input id="codingAssistantLegacyFile" type="file" accept=".json,application/json" hidden>
+    <section id="codingAssistantLegacyPreview" hidden>
+     <p id="codingAssistantLegacySummary" class="hint"></p>
+     <div id="codingAssistantLegacyDetails"></div>
+     <button class="big primary" id="codingAssistantLegacyConfirm" type="button" disabled>Confirmar e importar</button>
+     <button class="big" id="codingAssistantLegacyCancel" type="button">Cancelar</button>
+    </section>
+   </details>
+
   </section>
  </details>
  <details id="workspaceAnalysis" class="workspace-group" data-workspace-panel="analysis">
