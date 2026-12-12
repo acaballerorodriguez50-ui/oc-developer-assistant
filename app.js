@@ -1,4 +1,4 @@
-import*as V from './vcs.js';import*as db from './db.js';import{importGitHubProject,findGitHubNameConflict}from'./github-import.js';import{run}from './selftest.js';import{analyzeSnapshot,formatBytes,classifyFile}from'./analyzer.js';import{preparePatch}from'./patch.js';import{initLearningPanel}from'./learning-ui.js';import{ensureInitialLessons,saveLesson,listLessons,findRelevantLessons,findHistoricalLessons,updateProposalStatus,reasonAboutIssue}from'./learning.js';import{redactSecrets}from'./security.js';import{initAssistantEditor}from'./assistant-editor.js';import{createRaptorCore}from'./raptor-core.js';import{initCodingAssistantPanel}from'./coding-assistant-ui.js';import{createProjectAnalysis}from'./project-analysis.js';import{commitApprovedPatch}from'./repair-workflow.js';
+import*as V from './vcs.js';import*as db from './db.js';import{importGitHubProject,findGitHubNameConflict}from'./github-import.js';import{run}from './selftest.js';import{analyzeSnapshot,formatBytes,classifyFile}from'./analyzer.js';import{preparePatch,createPatchReview}from'./patch.js';import{initLearningPanel}from'./learning-ui.js';import{ensureInitialLessons,saveLesson,listLessons,findRelevantLessons,findHistoricalLessons,updateProposalStatus,reasonAboutIssue}from'./learning.js';import{redactSecrets}from'./security.js';import{initAssistantEditor}from'./assistant-editor.js';import{createRaptorCore}from'./raptor-core.js';import{initCodingAssistantPanel}from'./coding-assistant-ui.js';import{createProjectAnalysis}from'./project-analysis.js';import{commitApprovedPatch}from'./repair-workflow.js';
 const VER='0.3.3',$=i=>document.getElementById(i),errorDetails=error=>{if(error instanceof Error){const stack=typeof error.stack==='string'?error.stack.split('\n').slice(0,3).join(' | '):'';return[error.name||'Error',error.message||'Sin mensaje',stack].filter(Boolean).join(' · ')}return String(error??'Error desconocido')},out=m=>{const safe=redactSecrets(m||'').value;$('out').textContent=safe;$('msgs').hidden=!safe;if(safe)$('msgs').scrollIntoView({block:'nearest'})},sequenceRepairNote=s=>s?.sequenceRepair?'\nRaptor corrigió automáticamente el contador de versiones ('+s.sequenceRepair.previousSeq+' → '+s.sequenceRepair.repairedSeq+') usando el historial existente.':'',acknowledgeSequenceRepair=async s=>{if(!s?.sequenceRepair?.key)return;try{await V.markSequenceRepairReported(s.sequenceRepair.key)}catch(e){V.log('warn','no se pudo registrar que se mostró el aviso de reparación: '+(e?.message||'error'))}};let pid=null,busy=false,seq=0,pendingPatch=null,importTaskId=null,backupTargetSid=null,learningPanelController=null,codingAssistantController=null;
 const dl=(blob,name)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name.replace(/[\\/:*?"<>|\x00-\x1f]/g,'_');a.hidden=true;document.body.append(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(a.href)},6e4)};
 const guard=f=>async(...a)=>{if(busy)return out('Espera un momento: hay otra operación en curso.');busy=true;if($('patchReject'))$('patchReject').disabled=true;try{await f(...a)}catch(e){const m=e?.message||'error inesperado';out(/El proyecto cambió mientras se preparaba la operación/.test(m)?'Otra pestaña guardó cambios mientras preparabas esta operación. No se sobrescribió nada. Revisa la versión más reciente y repite la operación.':'No se pudo completar: '+m);V.log('error',errorDetails(e))}finally{busy=false;if($('patchReject'))$('patchReject').disabled=false}};
@@ -424,14 +424,16 @@ function showPreparedPatch({id,base,files,prepared,proposal=null}={}){
  if(prepared?.changedFiles!==1)throw Error('La revisión segura espera exactamente un archivo por cambio.');
  const path=prepared.summary[0].path,oldBytes=files[path],newBytes=prepared.files[path];
  if(!(oldBytes instanceof Uint8Array)||!(newBytes instanceof Uint8Array))throw Error('El archivo del cambio ya no está disponible.');
- const oldText=new TextDecoder('utf-8',{fatal:true}).decode(oldBytes),newText=new TextDecoder('utf-8',{fatal:true}).decode(newBytes),lines=V.lineDiff(oldText,newText);
- pendingPatch={pid:id,baseVersionId:base.id,prepared,path,...(proposal?.id?{proposalId:proposal.id}:{})};
- $('patchDiff').textContent=lines?lines.slice(0,240).join(String.fromCharCode(10)):'El cambio está preparado, pero el diff supera el límite de comparación.';
- $('patchMeta').textContent=(proposal?'Propuesta: '+proposal.title+' · ':'')+'Proyecto: '+$('wname').textContent+' · Archivo: '+path+' · Versión base: #'+base.n+' · '+prepared.summary[0].oldBytes+' → '+prepared.summary[0].newBytes+' bytes. Aún no se ha guardado.';
+ const oldText=new TextDecoder('utf-8',{fatal:true}).decode(oldBytes),newText=new TextDecoder('utf-8',{fatal:true}).decode(newBytes),lines=V.lineDiff(oldText,newText),review=createPatchReview(lines);
+ pendingPatch={pid:id,baseVersionId:base.id,prepared,path,reviewComplete:review.complete,...(proposal?.id?{proposalId:proposal.id}:{})};
+ $('patchDiff').textContent=review.text;
+ $('patchAccept').disabled=!review.complete;
+ const reviewStatus=review.complete?'Diff completo: '+review.lineCount+' líneas. Revisa todo el contenido antes de aceptar.':'Revisión incompleta: el guardado está bloqueado.';
+ $('patchMeta').textContent=(proposal?'Propuesta: '+proposal.title+' · ':'')+'Proyecto: '+$('wname').textContent+' · Archivo: '+path+' · Versión base: #'+base.n+' · '+prepared.summary[0].oldBytes+' → '+prepared.summary[0].newBytes+' bytes. '+reviewStatus+' Aún no se ha guardado.';
  $('patchReview').hidden=false;$('patchReview').scrollIntoView({block:'nearest'});
 }
 // ---- Cambios de texto con revisión y autorización explícita ----
-function clearPatchReview(){pendingPatch=null;$('patchReview').hidden=true;$('patchDiff').textContent='';$('patchMeta').textContent=''}
+function clearPatchReview(){pendingPatch=null;$('patchAccept').disabled=true;$('patchReview').hidden=true;$('patchDiff').textContent='';$('patchMeta').textContent=''}
 $('patchReject').onclick=guard(async()=>{const pending=pendingPatch;clearPatchReview();if(pending?.proposalId){await updateProposalStatus(pending.proposalId,'approved-for-preparation','El usuario descartó el diff preparado; no se guardó ningún cambio. Puede prepararse de nuevo.')}out('Propuesta descartada. No se guardó ningún cambio.')});
 $('patchPrepare').onclick=guard(async()=>{
  const id=pid,path=$('patchFile').value,find=$('patchFind').value,replace=$('patchReplace').value;
@@ -448,6 +450,7 @@ $('patchPrepare').onclick=guard(async()=>{
 });
 $('patchAccept').onclick=guard(async()=>{
  const p=pendingPatch;if(!p)return out('No hay ninguna propuesta pendiente.');
+ if(p.reviewComplete!==true||$('patchAccept').disabled)return out('No se puede guardar: la revisión del diff no está completa. Prepara de nuevo el cambio cuando pueda mostrarse íntegramente.');
  if(p.pid!==pid)return out('El proyecto cambió. Prepara de nuevo la propuesta.');
  const snaps=await V.snaps(pid),head=snaps.reduce((a,b)=>a.n>b.n?a:b);
  if(!head||head.id!==p.baseVersionId){clearPatchReview();return out('La versión del proyecto cambió desde la revisión. No se guardó nada; prepara de nuevo el cambio.')}
