@@ -86,6 +86,13 @@ test('el inicio muestra el estado persistente del autodiagnóstico',()=>{
   assert.match(app,/document\.addEventListener\('visibilitychange'/);
 });
 
+test('el autodiagnóstico usa un único comando con dos capas de ejecución',()=>{
+  assert.equal((app.match(/async function runDiagnostic\\(/g)||[]).length,1);
+  assert.equal((app.match(/async function runAutomaticDiagnostic\\(/g)||[]).length,0);
+  assert.match(app,/\\$\\('healthRunNow'\\)\\.onclick=\\(\\)=>void runDiagnostic\\(true\\)/);
+  assert.match(app,/\\$\\('tt'\\)\\.onclick=\\(\\)=>void runDiagnostic\\(true,\\{showReport:true\\}\\)/);
+});
+
 test('el autodiagnóstico se aplaza si hay operaciones o un proyecto abierto',()=>{
   assert.match(app,/if\(autoDiagnosticRunning\|\|busy\|\|document\.hidden\|\|currentView==='work'\|\|hasUnsavedDraft\(\)\|\|learningOperationActive\(\)\)return false/);
   assert.match(app,/HEALTH_KEY='raptor-health-auto-diagnostic-v1'/);
