@@ -1,6 +1,5 @@
 // Interfaz ligera del aprendizaje supervisado. No ejecuta código ni escribe archivos del proyecto.
 import * as V from './vcs.js';
-import { analyzeSnapshot } from './analyzer.js';
 import { saveLesson,listLessons,updateLessonState,listProposals,proposeFromIssue,updateProposalStatus } from './learning.js';
 
 const el=(tag,cls='',value='')=>{const n=document.createElement(tag);if(cls)n.className=cls;if(value!==undefined)n.textContent=value;return n};
