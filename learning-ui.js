@@ -51,7 +51,13 @@ const sourceContextForIssue=(issue,files)=>{
 export function buildExternalContextFromProposal(proposal={}){
  const list=value=>Array.isArray(value)?value.filter(x=>typeof x==='string').slice(0,6).join('\n'):typeof value==='string'?value:'';
  const lessonRows=value=>Array.isArray(value)?value.slice(0,5).map(item=>({title:item?.title,status:item?.status,limitations:item?.limitations})):[];
- return {issueSummary:proposal.problem||'',evidence:proposal.evidence||'',hypotheses:list(proposal.hypotheses)||proposal.cause||'',alternatives:list(proposal.alternatives),recommendation:proposal.recommendation||'',risks:proposal.risks||'',tests:proposal.tests||'',relatedLessons:lessonRows(proposal.relatedLessons),historicalLessons:lessonRows(proposal.historicalLessons)};
+ const allowedIssueCodes=new Set(['JSON inválido','Eval','Depuración','Llaves CSS','Evento HTML','Conexión externa','Pendiente']);
+ const issueCode=allowedIssueCodes.has(proposal?.patchHint?.code)?proposal.patchHint.code:'';
+ return {
+  issueSummary:issueCode?'El análisis local detectó la categoría «'+issueCode+'».':'Se solicita revisar una señal del análisis local.',
+  evidence:'La señal procede de un análisis estático; no demuestra por sí sola que exista un defecto. No se incluye código fuente ni ubicación del archivo.',
+  hypotheses:list(proposal.hypotheses)||proposal.cause||'',alternatives:list(proposal.alternatives),recommendation:proposal.recommendation||'',risks:proposal.risks||'',tests:proposal.tests||'',relatedLessons:lessonRows(proposal.relatedLessons),historicalLessons:lessonRows(proposal.historicalLessons)
+ };
 }
 
 const authorName={raptor:'Raptor (registro anterior)', 'raptor-generated':'Generada por Raptor',user:'Usuario', 'user-reported':'Usuario (declaración manual)',imported:'Importada',unknown:'Desconocida'};
