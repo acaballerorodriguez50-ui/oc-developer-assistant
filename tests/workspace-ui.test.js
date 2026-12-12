@@ -245,7 +245,7 @@ test('la migración no sobrescribe archivos y su escritura es atómica y condici
  assert.match(legacyImport,/uniquePath\(item\.path,used\)/);
  assert.match(legacyImport,/baseVersionId/);
  assert.match(legacyImport,/No se importó nada; actualiza y prepara la migración otra vez/);
- assert.match(legacyImport,/db\.tx\(\['blobs','projects','snaps','lessons'\]/);
+ assert.match(legacyImport,/db\.tx\(\['blobs','projects','snaps','lessons','meta'\]/);
  assert.match(legacyImport,/await o\.blobs\.put/);
  assert.match(legacyImport,/await o\.snaps\.add\(snapshot\)/);
  assert.match(legacyImport,/await o\.lessons\.add\(lesson\)/);
