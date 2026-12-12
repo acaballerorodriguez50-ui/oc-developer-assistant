@@ -9,6 +9,7 @@ const predatorCss=readFileSync(new URL('../raptor-predator-core.css',import.meta
 const worker=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
 const app=readFileSync(new URL('../app.js',import.meta.url),'utf8');
 const assistant=readFileSync(new URL('../coding-assistant-ui.js',import.meta.url),'utf8');
+const legacyImport=readFileSync(new URL('../legacy-assistant-import.js',import.meta.url),'utf8');
 const learningUi=readFileSync(new URL('../learning-ui.js',import.meta.url),'utf8');
 const vcs=readFileSync(new URL('../vcs.js',import.meta.url),'utf8');
 
@@ -211,4 +212,42 @@ test('el aprendizaje automático consulta lecciones actuales e históricas antes
   assert.match(app,/findHistoricalLessons\(null,issue\)/);
   assert.match(app,/Conocimientos relacionados/);
   assert.match(app,/Antecedentes fallidos o sustituidos/);
+});
+
+test('la migración antigua exige vista previa y aprobación explícita',()=>{
+ assert.match(html,/id="codingAssistantLegacyOpen"/);
+ assert.match(html,/id="codingAssistantLegacyPreview"/);
+ assert.match(html,/id="codingAssistantLegacyConfirm"[^>]*disabled/);
+ assert.match(assistant,/prepareLegacyAssistantImport/);
+ assert.match(assistant,/importLegacyAssistantData\(legacyPrepared\)/);
+ assert.match(assistant,/raptor-legacy-imported/);
+ assert.match(app,/raptor-legacy-imported/);
+});
+test('la migración valida el formato, los límites y las rutas antes de escribir',()=>{
+ assert.match(legacyImport,/data\.app!=='asistente-codigo'\|\|data\.v!==1/);
+ assert.match(legacyImport,/MAX_JSON=8\*1024\*1024/);
+ assert.match(legacyImport,/validateHistory/);
+ assert.match(legacyImport,/validateLessons/);
+ assert.match(legacyImport,/checkPath\(path\)/);
+ assert.match(legacyImport,/checkCollisions/);
+ assert.match(legacyImport,/LIM\.one/);
+ assert.match(legacyImport,/LIM\.total/);
+});
+test('la migración conserva el historial legado y no lo convierte en snapshots falsos',()=>{
+ assert.match(legacyImport,/asistente-codigo-history-v1\.json/);
+ assert.match(legacyImport,/hist:history/);
+ assert.match(legacyImport,/parent:n-1/);
+ assert.match(legacyImport,/Migración de Asistente de Código v1/);
+ assert.match(legacyImport,/status:'experimental',confidence:'low',author:'imported'/);
+ assert.match(legacyImport,/testRun:\{executed:false,result:'not-run'/);
+});
+test('la migración no sobrescribe archivos y su escritura es atómica y condicionada a la versión revisada',()=>{
+ assert.match(legacyImport,/uniquePath\(item\.path,used\)/);
+ assert.match(legacyImport,/baseVersionId/);
+ assert.match(legacyImport,/No se importó nada; actualiza y prepara la migración otra vez/);
+ assert.match(legacyImport,/db\.tx\(\['blobs','projects','snaps','lessons'\]/);
+ assert.match(legacyImport,/await o\.blobs\.put/);
+ assert.match(legacyImport,/await o\.snaps\.add\(snapshot\)/);
+ assert.match(legacyImport,/await o\.lessons\.add\(lesson\)/);
+ assert.doesNotMatch(legacyImport,/localStorage|eval\s*\(|iframe/);
 });
