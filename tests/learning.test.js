@@ -7,7 +7,7 @@ import {
  updateProposalStatus,proposeFromIssue,reasonAboutIssue,findRelevantLessons,findHistoricalLessons,
  ensureInitialLessons
 } from '../learning.js';
-import { buildSafeDebuggerPatch } from '../learning-ui.js';
+import { buildSafeDebuggerPatch,buildExternalContextFromProposal } from '../learning-ui.js';
 
 let activeDb;
 beforeEach(async()=>{await db.close();activeDb=db.TEMP+crypto.randomUUID().replaceAll('-','');db.use(activeDb)});
@@ -16,6 +16,31 @@ afterEach(async()=>{await db.close();await db.dropTemp(activeDb);db.use('oc-assi
 const executed={executed:true,result:'passed',date:'2026-12-07',environment:'Node / fake-indexeddb',evidence:'Prueba automatizada aislada superada'};
 const projectLesson=(projectId,title,extra={})=>saveLesson({scope:'project',projectId,title,observations:'Observación documentada',tests:'Prueba descrita',...extra});
 const deleteLesson=async id=>{const d=await db.open();await new Promise((resolve,reject)=>{const tx=d.transaction(['lessons'],'readwrite');tx.objectStore('lessons').delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)})};
+
+test('el contexto externo de propuestas excluye rutas y fragmentos de código',()=>{
+ const packed=buildExternalContextFromProposal({
+  title:'Revisar: Depuración',problem:'src/privado/secreto.js · línea 42 · debugger',
+  evidence:'Código privado: const apiKey="valor-secreto";',
+  patchHint:{code:'Depuración',path:'src/privado/secreto.js',line:42},
+  hypotheses:['Quedó una instrucción de depuración.'],recommendation:'Inspeccionar antes de cambiar.',
+  tests:'Volver a ejecutar las pruebas.'
+ });
+ const serialized=JSON.stringify(packed);
+ assert.match(packed.issueSummary,/Depuración/);
+ assert.match(packed.evidence,/análisis estático/);
+ assert.ok(!serialized.includes('src/privado/secreto.js'));
+ assert.ok(!serialized.includes('valor-secreto'));
+ assert.ok(!serialized.includes('debugger'));
+ assert.ok(!serialized.includes('línea 42'));
+});
+
+test('las categorías desconocidas no se copian al contexto externo',()=>{
+ const packed=buildExternalContextFromProposal({patchHint:{code:'dato privado',path:'secreto.js'},problem:'secreto.js',evidence:'fragmento'});
+ assert.equal(packed.issueSummary,'Se solicita revisar una señal del análisis local.');
+ assert.ok(!JSON.stringify(packed).includes('dato privado'));
+ assert.ok(!JSON.stringify(packed).includes('secreto.js'));
+ assert.ok(!JSON.stringify(packed).includes('fragmento'));
+});
 
 test('separa lecciones privadas y reutilizables entre proyectos',async()=>{
  const local=await projectLesson('project-A','Privada A');
