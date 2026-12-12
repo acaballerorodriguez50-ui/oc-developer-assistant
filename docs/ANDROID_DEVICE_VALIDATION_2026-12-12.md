@@ -67,3 +67,34 @@ La sincronización remota y Git no están implementados/activados en este alcanc
 - No se modificó `main`.
 - La PR #39 permanece en borrador y sin fusionar.
 - Estos resultados respaldan la estabilidad de las funciones probadas, pero no equivalen todavía a una certificación completa de todos los aspectos visuales, de descarga de copias o de correspondencia exacta del build.
+
+## 7. Declaración de estabilidad — v0.3.3
+
+**Decisión:** se declara Raptor Engine v0.3.3 como **versión estable para uso individual en Android**, con fecha 12 de diciembre de 2026.
+
+La decisión se basa en:
+- Autodiagnóstico del dispositivo: 122/122 pruebas superadas, 0 fallidas, 0 avisos y 0 no comprobadas.
+- PWA instalada: apertura desde Chrome, inicio en modo aplicación y cierre/reapertura desde el icono confirmados por el usuario en su Galaxy A05.
+- Persistencia entre sesiones, almacenamiento persistente, integridad, transacciones, recuperación y flujos de ZIP cubiertos por las pruebas disponibles.
+- Funcionamiento offline real comunicado por el usuario en una prueba manual anterior.
+
+### Alcance de la declaración
+
+La estabilidad se declara para el escenario probado y previsto: **uso individual desde una sola instancia en el dispositivo Android del usuario**. No se exige la prueba de dos pestañas simultáneas para este escenario.
+
+Esta declaración no certifica:
+- Compatibilidad universal con todos los teléfonos o navegadores.
+- Que el ZIP generado en el autodiagnóstico haya quedado descargado en el almacenamiento del teléfono; la ejecución indicó «generada, no confirmada».
+- Correspondencia criptográfica de cada recurso instalado con un commit específico.
+- Comportamiento ante almacenamiento físico completamente lleno o apagado del teléfono durante una escritura.
+- Sincronización remota, colaboración entre dispositivos o Git, que no forman parte de las funciones implementadas y validadas en este alcance.
+- Una auditoría visual/táctil exhaustiva de todas las pantallas.
+
+### Política de conservación
+
+- La versión v0.3.3 se conserva como referencia estable.
+- Los cambios futuros deben desarrollarse en ramas/versiones posteriores y no degradar silenciosamente esta referencia.
+- Cualquier corrección de seguridad o integridad que afecte a v0.3.3 deberá documentarse y validarse antes de sustituirla.
+- Esta declaración no autoriza fusionar la PR #39 ni modificar `main`. La integración se revisará y autorizará por separado.
+
+**Estado:** ESTABLE — uso individual en Android, dentro del alcance y las limitaciones aquí descritos.
