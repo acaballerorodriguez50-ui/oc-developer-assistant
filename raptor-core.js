@@ -55,7 +55,7 @@ function createTaskCoordinator(){
   if(typeof onTaskCreated==='function'){try{onTaskCreated(snapshot(task))}catch{}}
   let externalAbort=null;
   if(signal){
-   externalAbort=()=>controller.abort();
+   externalAbort=()=>{if(task.cancelAllowed!==false)controller.abort()};
    signal.addEventListener('abort',externalAbort,{once:true});
   }
   try{
