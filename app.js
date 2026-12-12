@@ -496,14 +496,12 @@ $('analyze').onclick=guard(async()=>{
  const snaps=await V.snaps(id);if(!snaps.length)return out('Este proyecto todavía no tiene una versión. Añade archivos y vuelve a intentarlo.');
  const latest=snaps.reduce((a,b)=>a.n>b.n?a:b),panel=$('analysis'),output=$('analysisOut');
  if(pid!==id||seq!==generation)return;
- const heading=panel.querySelector('h3'),cancel=D('button','sm','Cancelar análisis');let taskType='local-analysis',proposalTaskId=null;
- cancel.disabled=false;
- cancel.onclick=()=>{
-  if(taskType==='local-analysis'){
-   if(projectAnalysis.cancel()){cancel.disabled=true;cancel.textContent='Cancelando…';output.textContent='Se solicitó cancelar el análisis compartido. No se modificará ningún archivo.'}
-  }else if(proposalTaskId&&raptorAI.cancelTask(proposalTaskId)){cancel.disabled=true;cancel.textContent='Cancelando…';output.textContent='Se solicitó cancelar la generación de propuestas. Los archivos del proyecto permanecen intactos.'}
- };
- heading.after(cancel);panel.hidden=false;output.textContent='Raptor está comprobando si ya existe un análisis vigente para la versión #'+latest.n+'…';panel.scrollIntoView({block:'nearest'});
+ const heading=panel.querySelector('h3'),cancel=D('button','sm','Cancelar propuestas');let taskType='local-analysis',proposalTaskId=null;
+  cancel.hidden=true;cancel.disabled=true;
+  cancel.onclick=()=>{
+   if(taskType==='proposal-generation'&&proposalTaskId&&raptorAI.cancelTask(proposalTaskId)){cancel.disabled=true;cancel.textContent='Cancelando…';output.textContent='Se solicitó cancelar la generación de propuestas. Los archivos del proyecto permanecen intactos.'}
+  };
+  heading.after(cancel);panel.hidden=false;output.textContent='Raptor está comprobando si ya existe un análisis vigente para la versión #'+latest.n+'…';panel.scrollIntoView({block:'nearest'});
  try{
   const result=await projectAnalysis.request({projectId:id,expectedVersionId:latest.id}),r=result.report;
   if(pid!==id||seq!==generation)return;
