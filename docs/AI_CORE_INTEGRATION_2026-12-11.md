@@ -67,3 +67,12 @@ La interfaz de aprendizaje prepara una vista previa de colaboración desde una p
 No fusionar ramas divergentes completas. La rama AI Core está divergida de la candidata Gateway (7 commits por delante y 6 por detrás en la comparación realizada). La rama de integración conserva las mejoras de transporte same-origin y de presentación legible, y reutiliza el núcleo existente. No copiar en bloque la versión alternativa de `learning-ui.js`, que vuelve a presentar JSON crudo.
 
 La siguiente etapa externa solo podrá activarse después de disponer de autenticación funcional y protección de secretos en el servidor. Hasta entonces, el fallo debe seguir siendo cerrado: no se transmite información.
+
+
+## Actualización tras la auditoría de comandos · 2026-12-12
+
+- Se unificó el análisis estático y la generación de propuestas: la capa avanzada reutiliza el mismo informe, la versión y los archivos ya cargados; no repite la lectura desde almacenamiento ni la llamada al analizador.
+- Las preparaciones manuales y las procedentes del aprendizaje comparten una sola función para presentar el diff y activar la revisión previa al guardado.
+- El commit `eb3ae4ca5fefa14d11ad73a31ad3e233d6b5a2bd` superó sintaxis, **342/342 pruebas automatizadas**, 0 fallidas y compilación Pages sin publicar en los flujos push y pull request.
+- La PR #38 permanece abierta en borrador, dirigida a la rama Gateway candidata; no se ha fusionado. `main` continúa en `e8348998bd54f8ad5435d70110ee390544029c04`.
+- La validación visual/táctil en Android y la conexión real de proveedores externos siguen pendientes.
