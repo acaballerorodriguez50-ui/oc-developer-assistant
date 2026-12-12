@@ -50,7 +50,7 @@ const sourceContextForIssue=(issue,files)=>{
 };
 // Construye el contexto externo únicamente desde campos de una propuesta ya analizada.
 export function buildExternalContextFromProposal(proposal={}){
- const list=value=>Array.isArray(value)?value.filter(x=>typeof x==='string').slice(0,6).join('\\n'):typeof value==='string'?value:'';
+ const list=value=>Array.isArray(value)?value.filter(x=>typeof x==='string').slice(0,6).join('\n'):typeof value==='string'?value:'';
  const lessonRows=value=>Array.isArray(value)?value.slice(0,5).map(item=>({title:item?.title,status:item?.status,limitations:item?.limitations})):[];
  return {issueSummary:proposal.problem||'',evidence:proposal.evidence||'',hypotheses:list(proposal.hypotheses)||proposal.cause||'',alternatives:list(proposal.alternatives),recommendation:proposal.recommendation||'',risks:proposal.risks||'',tests:proposal.tests||'',relatedLessons:lessonRows(proposal.relatedLessons),historicalLessons:lessonRows(proposal.historicalLessons)};
 }
