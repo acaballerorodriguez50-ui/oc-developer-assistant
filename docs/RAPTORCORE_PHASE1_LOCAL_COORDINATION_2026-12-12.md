@@ -14,6 +14,8 @@ Se añadió un coordinador de tareas interno a `createRaptorCore()` con estas op
 
 El razonamiento local existente (`reasonAboutIssue`) pasa ahora por el coordinador. La función original de aprendizaje sigue siendo responsable del razonamiento y de su memoria; no se ha duplicado.
 
+El análisis estático del proyecto también se ejecuta como tarea `local-analysis` mediante `executeTask`. El analizador comprueba la señal de cancelación durante el recorrido y cede el control al navegador cada 16 archivos para que la cancelación pueda procesarse. La interfaz permite solicitar la cancelación y muestra el resultado como cancelado sin modificar archivos.
+
 ## Estados
 
 - `running`: ejecución activa.
@@ -35,6 +37,8 @@ La cancelación es cooperativa: la función ejecutada debe respetar la señal `A
 ## Límites de seguridad
 
 - El coordinador no escribe archivos ni acepta propuestas.
+- La interfaz comprueba que el proyecto y la versión analizada sigan siendo los actuales antes de mostrar el resultado o iniciar propuestas.
+- La generación de cada propuesta vuelve a comprobar la vigencia después del razonamiento y antes de persistirla; si el proyecto cambió, se detiene y no guarda una propuesta obsoleta.
 - No transmite información por sí mismo: la consulta externa solo envía la vista previa aprobada y mantiene la autorización explícita existente.
 - La cancelación de consultas externas se propaga al enrutador y al transporte mediante `AbortSignal`; el proveedor debe respetar la señal para detener el trabajo remoto.
 - No reemplaza IndexedDB, el sistema de versiones ni el motor de aprendizaje.
@@ -52,9 +56,11 @@ Se añadieron pruebas para:
 6. Registro de consultas externas en el coordinador común y devolución de su identificador.
 7. Cancelación de una consulta externa sin continuar con el proveedor de respaldo.
 8. Disponibilidad del identificador de tarea antes de que termine el transporte.
+9. Cancelación cooperativa del análisis estático durante el recorrido de archivos.
+10. Rechazo de una propuesta si la versión de origen deja de estar vigente durante el razonamiento.
 
 La suite y la compilación Pages sin publicar deben pasar en CI antes de considerar aceptable esta pieza.
 
 ## Próximo paso
 
-Comprobar la cancelación desde la interfaz en navegador y Android. La prueba automatizada verifica que el identificador llega antes de terminar el transporte. Las escrituras y versiones siguen fuera del coordinador hasta diseñar permisos específicos. La consulta externa ya está integrada a nivel de coordinación, pero no se ha conectado a un proveedor real.
+Continuar integrando operaciones locales que se beneficien del ciclo común, sin trasladar al coordinador la propiedad de archivos ni del versionado. La coordinación del análisis y la protección frente a propuestas obsoletas ya están cubiertas por pruebas automatizadas; falta seguir ampliando la cobertura de tareas y validar los contratos de extremo a extremo. Las escrituras y versiones siguen fuera del coordinador. La consulta externa está integrada a nivel de coordinación, pero no se ha conectado a un proveedor real.
