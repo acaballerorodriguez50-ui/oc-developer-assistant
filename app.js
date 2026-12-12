@@ -185,7 +185,7 @@ async function renderWork(){const my=++seq,id=pid;learningPanelController=null;$
  if(pbs.latest&&pbs.latest.state!=='verified')w('info',pbs.latest.state==='generated'?'Hay una copia completa generada; falta iniciar la descarga y cargar el ZIP guardado.':'La descarga de la copia completa se inició; falta cargar el ZIP guardado para completar la comprobación.');
  if(!snaps.some(x=>x.id===backupTargetSid))backupTargetSid=null;updateBackupTargetHint(snaps);
  if(!snaps.length){l.append(D('p','','Aquí aparecerán tus versiones.'));learningPanelController=await initLearningPanel({projectId:id,versionId:null,onPreparePatch:guard(prepareLearningPatch),intelligence:raptorAI});return}
- l.append(D('p','hint','«Estable» marca una versión que sabes que funciona bien y conserva la descarga ZIP automática. También puedes elegir cualquier versión y usar «Guardar copia».'));
+ l.append(D('p','hint','«Estable» marca una versión que sabes que funciona bien. Para descargar una copia, selecciona el proyecto o una versión y utiliza «Guardar copia».'));
  const projectChoice=Object.assign(document.createElement('input'),{type:'radio',name:'backupVersionTarget',value:'',id:'backupProjectTarget',checked:!backupTargetSid});
  projectChoice.onchange=()=>{backupTargetSid=null;updateBackupTargetHint(snaps)};
  const projectLabel=D('label','');projectLabel.htmlFor=projectChoice.id;projectLabel.append(projectChoice,'Usar el proyecto completo para «Guardar copia»');l.append(projectLabel);
@@ -196,8 +196,7 @@ async function renderWork(){const my=++seq,id=pid;learningPanelController=null;$
   saveChoice.onchange=()=>{backupTargetSid=s.id;updateBackupTargetHint(snaps)};
   const saveLabel=D('label','');saveLabel.htmlFor=saveChoice.id;saveLabel.append(saveChoice,'Usar esta versión para «Guardar copia»');r.append(saveLabel);
   const B=(t,f)=>{const x=D('button','sm',t);x.onclick=guard(f);r.append(x)};
-  const zipIt=async()=>{const{blob,rec}=await V.makeBackup(s.id);dl(blob,ss.name+'_v'+s.n+'.zip');await V.markDownloaded(rec.id);await V.log('info','copia de versión #'+s.n+' generada y verificada; descarga iniciada, guardado externo pendiente de confirmar');out('Copia de la versión #'+s.n+' generada y descarga iniciada. Para cargarla y comprobarla, usa «Cargar copia»; si ya existe, Raptor no la duplicará.');await renderWork()};
-  if(kd!=='stable')B('Marcar como estable',async()=>{await V.markStable(s.id);await zipIt()});
+  if(kd!=='stable')B('Marcar como estable',async()=>{await V.markStable(s.id);out('La versión #'+s.n+' quedó marcada como estable. Para descargar una copia, utiliza «Guardar copia».');await renderWork()});
   B('Volver a esta versión',async()=>{if(!confirm(`Vas a volver a la versión #${s.n}.\n\nAntes se guarda automáticamente lo que tienes ahora como «punto de restauración», así que no pierdes nada.\n\n¿Continuar?`))return;const restored=await V.restore(id,s.id);out('Listo: se volvió a esa versión y se comprobó que quedó bien.'+sequenceRepairNote(restored));await acknowledgeSequenceRepair(restored);await renderWork()});
   l.append(r)});learningPanelController=await initLearningPanel({projectId:id,versionId:snaps[0]?.id||null,onPreparePatch:guard(prepareLearningPatch),intelligence:raptorAI})}
 // ---- Crear proyecto ----
