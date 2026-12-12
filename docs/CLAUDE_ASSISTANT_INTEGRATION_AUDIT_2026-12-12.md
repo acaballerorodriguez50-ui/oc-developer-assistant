@@ -173,3 +173,19 @@ Se añadieron seis pruebas en `tests/coding-assistant-adapter.test.js` para lect
 **Validación CI de esta pieza:** push run 1362 y pull request run 1363, ambos correctos; 383 pruebas superadas, 0 fallidas, 0 canceladas y 0 omitidas. La compilación de Pages se preparó, sin publicar.
 
 **Límite de esta entrega:** el adaptador todavía no está montado en la interfaz HTML de Claude. No se ha migrado la copia JSON anterior, ni se ha cambiado la persistencia de la aplicación original. Esas son las siguientes tareas, y requieren integrar la interfaz mediante el puente sin duplicar el editor, las versiones, las lecciones ni las copias.
+
+## 11. Primera integración de interfaz · 2026-12-12
+
+Se montó una sección «Asistente» en la pantalla de trabajo de Raptor, con composición compacta inspirada en la aplicación Claude y controles conectados a los servicios RE existentes.
+
+- La lista de archivos se obtiene desde la última instantánea guardada. El usuario puede seleccionar explícitamente hasta 4 archivos editables.
+- «Preparar contexto» muestra una vista previa local acotada a 12 000 caracteres; no envía datos.
+- «Analizar proyecto» utiliza el analizador estático actual sobre la última versión guardada y ejecuta la operación mediante RaptorCore.
+- «Explicar hallazgo» delega al razonamiento local determinista y la memoria existente. La pregunta del usuario se añade como orientación, no como instrucción ejecutable.
+- «Abrir hallazgo en el editor» selecciona el archivo en el editor de Raptor. El editor existente sigue siendo la única vía de edición y guardado.
+- El panel se sincroniza tras guardar una nueva versión y permite actualizar manualmente la lista.
+- Los módulos `coding-assistant-adapter.js` y `coding-assistant-ui.js` se añadieron a la lista de recursos del Service Worker (caché `oc-dev-0.3.3-r11`), al paquete `scripts/build-pages.mjs` y al flujo de copia de Pages.
+
+**Validación CI #1405:** 385 pruebas superadas, 0 fallidas, 0 canceladas y 0 omitidas; sintaxis correcta en 52 archivos JavaScript; preparación de 27 recursos de Pages sin publicar.
+
+**Límites de esta primera interfaz:** todavía no reproduce todos los controles de Programar/Reparar/Explicar de la aplicación original. La generación libre necesita un LLM generativo real. No se ha realizado prueba visual/táctil en Android ni se ha migrado la copia JSON, historial y lecciones antiguas. La aplicación original permanece intacta y no se borra ningún dato.
