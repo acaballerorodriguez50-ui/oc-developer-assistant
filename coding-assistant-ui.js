@@ -6,14 +6,14 @@ const $=id=>document.getElementById(id);
 const make=(tag,cls='',value='')=>Object.assign(document.createElement(tag),{className:cls,textContent:value});
 const MAX_FILES=4,MAX_CHARS=12000;
 
-export function initCodingAssistantPanel({projectId,core,onOpenFile}={}){
+export function initCodingAssistantPanel({projectId,core,onOpenFile,getLearningPanel=()=>null}={}){
  const root=$('codingAssistantPanel');
  if(!root)return{destroy(){}};
- let alive=true,workspace=null,selected=new Set(),report=null,selectedIssue=null,taskId=null;
+ let alive=true,workspace=null,selected=new Set(),report=null,selectedIssue=null,taskId=null,analysisInput=null;
  const adapter=createCodingAssistantAdapter({projectId,core});
  const status=make('p','hint','Cargando proyecto…');
  const filesBox=$('codingAssistantFiles'),context=$('codingAssistantContext'),output=$('codingAssistantOutput');
- const analyzeButton=$('codingAssistantAnalyze'),explainButton=$('codingAssistantExplain'),openButton=$('codingAssistantOpenFile');
+ const analyzeButton=$('codingAssistantAnalyze'),explainButton=$('codingAssistantExplain'),proposeButton=$('codingAssistantPropose'),openButton=$('codingAssistantOpenFile');
  const updateStatus=(message,kind='')=>{if(!alive)return;status.textContent=message;status.className='hint'+(kind?' '+kind:'')};
  const showOutput=value=>{output.textContent=value;output.hidden=false};
  const refreshActions=()=>{
@@ -59,7 +59,7 @@ export function initCodingAssistantPanel({projectId,core,onOpenFile}={}){
   }catch(error){updateStatus(error.message||'No se pudo preparar el contexto.','warn')}
  };
  analyzeButton.onclick=async()=>{
-  analyzeButton.disabled=true;explainButton.disabled=true;selectedIssue=null;report=null;
+  analyzeButton.disabled=true;explainButton.disabled=true;proposeButton.disabled=true;selectedIssue=null;report=null;analysisInput=null;
   updateStatus('Analizando la última versión guardada…');
   try{
    const snapshots=(await V.snaps(projectId)).sort((a,b)=>b.n-a.n),latest=snapshots[0];
@@ -101,11 +101,11 @@ export function initCodingAssistantPanel({projectId,core,onOpenFile}={}){
   updateStatus('Archivo abierto en el editor de Raptor. Los cambios se guardan desde el editor habitual.');
  };
  $('codingAssistantRefresh').onclick=async()=>{
-  try{selectedIssue=null;report=null;context.hidden=true;output.hidden=true;await load();updateStatus('Proyecto actualizado desde la versión guardada.')}
+  try{selectedIssue=null;report=null;analysisInput=null;context.hidden=true;output.hidden=true;await load();updateStatus('Proyecto actualizado desde la versión guardada.')}
   catch(error){updateStatus(error.message||'No se pudo actualizar.','warn')}
  };
  root.prepend(status);
- const onSaved=event=>{if(event.detail?.projectId===projectId){context.hidden=true;output.hidden=true;selectedIssue=null;report=null;load().then(()=>updateStatus('Se guardó una versión nueva. El asistente se actualizó con los archivos guardados.')).catch(error=>updateStatus(error.message||'No se pudo actualizar.','warn'))}};
+ const onSaved=event=>{if(event.detail?.projectId===projectId){context.hidden=true;output.hidden=true;selectedIssue=null;report=null;analysisInput=null;load().then(()=>updateStatus('Se guardó una versión nueva. El asistente se actualizó con los archivos guardados.')).catch(error=>updateStatus(error.message||'No se pudo actualizar.','warn'))}};
  document.addEventListener('raptor-editor-saved',onSaved);
  load().catch(error=>updateStatus(error.message||'No se pudo cargar el proyecto.','warn'));
  return{destroy(){alive=false;document.removeEventListener('raptor-editor-saved',onSaved);if(taskId)core.cancelTask?.(taskId)}};
