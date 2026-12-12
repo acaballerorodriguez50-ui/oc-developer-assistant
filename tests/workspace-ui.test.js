@@ -70,6 +70,16 @@ test('los cambios manuales y las propuestas comparten una sola revisión segura'
   assert.match(app,/function clearPatchReview\(\)/);
 });
 
+test('marcar una versión estable no duplica la exportación de copias',()=>{
+  const stable=app.indexOf("B('Marcar como estable'");
+  const restore=app.indexOf("B('Volver a esta versión'",stable);
+  const action=app.slice(stable,restore);
+  assert.match(action,/V\.markStable\(s\.id\)/);
+  assert.doesNotMatch(action,/makeBackup|makeProjectBackup|zipIt/);
+  assert.match(app,/V\.makeBackup\(selected\.id\)/);
+  assert.match(app,/V\.makeProjectBackup\(id\)/);
+});
+
 test('la cabecera refleja la sección actual y el proyecto abierto',()=>{
   assert.match(html,/id="sectionLabel"[^>]*>Mis proyectos</);
   assert.ok(app.includes("$('sectionLabel').textContent=ss.name"));
