@@ -233,7 +233,7 @@ $('ghOpen').onclick=guard(async()=>{
     else if(info.phase==='tree')showImportProgress('Revisando el repositorio','Leyendo el inventario y comprobando los límites antes de descargar.',true);
     else if(info.phase==='downloading')showImportProgress('Descargando y verificando archivos',info.total?('Archivos verificados: '+info.completed+' de '+info.total+'. La cancelación está disponible mientras se descargan.'): 'Preparando la descarga.',true);
    },
-   onPhase:phase=>{if(phase==='saving')showImportProgress('Guardando copia segura','Todos los archivos ya fueron verificados. Se está guardando el proyecto en una operación atómica; no se puede cancelar durante esta fase.',false)}
+   onPhase:phase=>{if(phase==='saving')showImportProgress('Guardando copia segura','Todos los archivos ya fueron verificados. Se está guardando el proyecto en una operación atómica; no se puede cancelar durante esta fase.',false);else if(phase==='finalizing')showImportProgress('Comprobación final','La copia local ya coincide con GitHub. Raptor está cerrando el registro de la consulta; espera un momento.',false)}
   };
   const runImport=options=>raptorAI.executeTask({type:'github-import',onTaskCreated:task=>{importTaskId=task.id;$('ghCancelTop').disabled=false},run:({signal})=>importGitHubProject({...options,signal})});
   let result;
