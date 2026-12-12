@@ -74,7 +74,7 @@ test('la importación GitHub usa el coordinador común y un solo control de canc
   assert.match(command,/raptorAI\.cancelTask\(importTaskId\)/);
   assert.doesNotMatch(command,/new AbortController\(\)/);
   assert.doesNotMatch(command,/importController/);
-  assert.match(command,/onPhase:phase=>\{if\(phase==='saving'\).*false\}/);
+  assert.match(command,/onPhase:phase=>\{if\(phase==='saving'\)[\s\S]*?false\}/);
 });
 
 test('los cambios manuales y las propuestas comparten una sola revisión segura',()=>{
