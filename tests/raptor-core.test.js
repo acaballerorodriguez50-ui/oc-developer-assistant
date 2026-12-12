@@ -138,6 +138,13 @@ test('la consulta simple autoriza un solo proveedor y no habilita respaldos',()=
  assert.deepEqual(prepared.providers,['deepseek']);
  assert.deepEqual(prepared.preview.providers,['deepseek']);
 });
+test('la ruta visible queda congelada y no puede ampliarse después de preparar el consentimiento',()=>{
+ const core=createRaptorCore();
+ const prepared=core.prepareExternalConsultation({task:'general',question:'Ruta protegida',providers:['claude']});
+ assert.ok(Object.isFrozen(prepared.preview.providers));
+ assert.throws(()=>prepared.preview.providers.push('openai'),TypeError);
+ assert.deepEqual(prepared.preview.providers,['claude']);
+});
 test('la consulta avanzada conserva exactamente el orden de respaldos elegido',()=>{
  const core=createRaptorCore();
  const prepared=core.prepareExternalConsultation({task:'general',question:'Consulta avanzada',providers:['claude','openai']});
