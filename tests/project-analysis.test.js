@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createProjectAnalysis } from '../project-analysis.js';
 
 const deferred=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b});return{promise,resolve,reject}};
-function harness({analyze,readFiles=async id=>({id}),head={id:'v1',n:1},project='p1'}={}){
+function harness({analyze,readFiles=async id=>({id}),head={id:'v1',n:1},project='p1',onStateChange}={}){
  let currentHead=head,currentProject=project,reads=0,taskNo=0;
  const cancelled=[];
  const core={
@@ -19,6 +19,7 @@ function harness({analyze,readFiles=async id=>({id}),head={id:'v1',n:1},project=
   getHead:async()=>currentHead,
   readFiles:async id=>{reads++;return readFiles(id)},
   analyze:analyze||(async(snapshot,files)=>({version:snapshot.id,files})),
+  onStateChange,
   core
  });
  return{coordinator,setHead:value=>{currentHead=value},setProject:value=>{currentProject=value},get reads(){return reads},cancelled};
@@ -125,6 +126,27 @@ test('leer archivos para propuestas comprueba la versión antes y después y no 
  h.setHead({id:'v2',n:2});
  await assert.rejects(h.coordinator.readFiles('p1','v1'),/cambió/);
  assert.equal(h.coordinator.inspect().cached,null);
+});
+
+
+test('la interfaz recibe el estado compartido y puede cancelar una tarea iniciada desde otra área',async()=>{
+ const gate=deferred(),started=deferred(),states=[];
+ const h=harness({
+  onStateChange:state=>states.push({active:Boolean(state.active),cached:Boolean(state.cached)}),
+  analyze:async()=>{started.resolve();return gate.promise}
+ });
+ const pending=h.coordinator.request();
+ await started.promise;
+ assert.deepEqual(states,[{active:true,cached:false}]);
+ assert.equal(h.coordinator.cancel(),true);
+ await assert.rejects(pending,/cancelado/i);
+ assert.deepEqual(states,[{active:true,cached:false},{active:false,cached:false}]);
+ const retry=h.coordinator.request();
+ await Promise.resolve();await Promise.resolve();
+ assert.deepEqual(states[2],{active:true,cached:false});
+ gate.resolve({ok:true});
+ await retry;
+ assert.deepEqual(states[3],{active:false,cached:true});
 });
 
 test('clear cancela el análisis y elimina el informe retenido',async()=>{
