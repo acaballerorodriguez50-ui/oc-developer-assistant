@@ -6,8 +6,11 @@ const json=(body,status,headers={})=>new Response(JSON.stringify(body),{status,h
 const safeError=value=>redactSecrets(String(value||'')).value.slice(0,160);
 function corsHeaders(origin,env){const allowed=typeof env.ALLOWED_ORIGIN==='string'?env.ALLOWED_ORIGIN.trim():'';if(!allowed||origin!==allowed)return null;return {'access-control-allow-origin':allowed,'access-control-allow-methods':'POST, OPTIONS','access-control-allow-headers':'Content-Type','access-control-allow-credentials':'true','access-control-max-age':'600','vary':'Origin'}}
 function validateMessages(messages){if(!Array.isArray(messages)||messages.length<1||messages.length>12)throw Error('Formato de mensajes no válido');let total=0;return messages.map(message=>{if(!message||!ROLES.has(message.role)||typeof message.content!=='string'||!message.content.trim()||message.content.length>MAX_MESSAGE)throw Error('Mensaje no válido o demasiado extenso');const content=redactSecrets(message.content).value;total+=content.length;if(total>MAX_TOTAL)throw Error('Consulta demasiado extensa');return{role:message.role,content}})}
-async function providerRequest(provider,messages,env,fetcher){
+async function providerRequest(provider,messages,env,fetcher,clientSignal){
  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),35000);
+ const abortFromClient=()=>controller.abort();
+ if(clientSignal?.aborted)controller.abort();
+ else clientSignal?.addEventListener('abort',abortFromClient,{once:true});
  try{
   let url,headers,body;
   if(provider==='claude'){
@@ -27,7 +30,7 @@ async function providerRequest(provider,messages,env,fetcher){
   const data=await response.json(),content=provider==='claude'?data?.content?.filter(x=>x.type==='text').map(x=>x.text).join('\n'):data?.choices?.[0]?.message?.content;
   if(typeof content!=='string'||!content.trim()||content.length>MAX_RESPONSE)throw Error('Respuesta del proveedor no válida');
   return redactSecrets(content).value;
- }finally{clearTimeout(timeout)}
+ }finally{clearTimeout(timeout);clientSignal?.removeEventListener('abort',abortFromClient)}
 }
 export function createGateway({fetcher=fetch}={}){return async function fetchHandler(request,env={},ctx={}){
  const origin=request.headers.get('origin')||'',cors=corsHeaders(origin,env);
@@ -42,7 +45,7 @@ export function createGateway({fetcher=fetch}={}){return async function fetchHan
  const {task,provider}=payload||{};
  if(!Object.hasOwn(PROVIDER_ROUTES,task)||!PROVIDERS.has(provider)||!PROVIDER_ROUTES[task].includes(provider))return json({error:'Ruta de proveedor no permitida'},400,cors);
  let messages;try{messages=validateMessages(payload.messages)}catch(error){return json({error:safeError(error.message)},400,cors)}
- try{const content=await providerRequest(provider,messages,env,fetcher);return json({provider,content},200,cors)}
+ try{const content=await providerRequest(provider,messages,env,fetcher,request.signal);return json({provider,content},200,cors)}
  catch(error){const message=safeError(error?.message);return json({error:message||'No se pudo completar la consulta'},502,cors)}
 }}
 export default {fetch:async(request,env,ctx)=>createGateway()(request,env,ctx)};
