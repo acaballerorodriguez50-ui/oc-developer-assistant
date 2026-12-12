@@ -15,7 +15,10 @@ export async function commitApprovedPatch({
   files,
   message,
   vcs,
-  analysis
+  analysis,
+  signal,
+  setCancellable,
+  setPhase
 } = {}) {
   if (approved !== true) throw Error('El cambio necesita aprobación explícita antes de guardarse.');
   if (typeof projectId !== 'string' || !projectId) throw Error('Proyecto no válido.');
@@ -25,11 +28,13 @@ export async function commitApprovedPatch({
     if (typeof vcs?.[name] !== 'function') throw Error('El sistema de versiones no está disponible: ' + name);
   }
   if (typeof analysis?.request !== 'function') throw Error('El sistema de análisis compartido no está disponible.');
+  setPhase?.('preparing');
   // Identifica los archivos realmente añadidos o modificados comparando con la versión base.
   const baseFiles = await vcs.read(baseVersionId);
   if (!baseFiles || typeof baseFiles !== 'object' || Array.isArray(baseFiles)) {
     throw Error('No se pudo leer la versión base para comprobar la seguridad.');
   }
+  if (signal?.aborted) throw Error('Tarea cancelada antes de la inspección de seguridad.');
   const changedFiles = Object.create(null);
   for (const [path, content] of Object.entries(files)) {
     if (typeof path !== 'string' || !path || !(content instanceof Uint8Array)) {
@@ -39,9 +44,11 @@ export async function commitApprovedPatch({
   }
 
   // La inspección se ejecuta antes de commit(). Los hallazgos o análisis incompletos bloquean la escritura.
+  setPhase?.('security-inspection');
   const securityReport = inspectSecurityChanges(changedFiles);
   if (!securityReport || securityReport.complete !== true ||
       !Array.isArray(securityReport.findings) || securityReport.findings.length > 0) {
+    setPhase?.('security-blocked');
     return {
       securityBlocked: true,
       securityReport: securityReport || null,
@@ -54,8 +61,13 @@ export async function commitApprovedPatch({
     };
   }
 
+  if (signal?.aborted) throw Error('Tarea cancelada antes del guardado. No se creó ninguna versión.');
+  // Desde este punto la escritura puede ser atómica pero no se puede interrumpir con seguridad.
+  setPhase?.('saving');
+  setCancellable?.(false);
   // commit() aplica compare-and-swap: si la versión base quedó obsoleta, no escribe.
   const saved = await vcs.commit(projectId, files, message, 'dev', baseVersionId);
+  setPhase?.('verification');
   let verifiedFiles;
 
   try {
@@ -87,9 +99,11 @@ export async function commitApprovedPatch({
     }
   } catch (verificationError) {
     // La versión ya se guardó. No se intenta revertirla ni repetir el cambio.
+    setPhase?.('verification-failed');
     return { saved, verified: false, verificationError, files: null, report: null, reanalysisError: null, securityReport };
   }
 
+  setPhase?.('reanalyzing');
   try {
     const result = await analysis.request({
       projectId,
@@ -102,6 +116,7 @@ export async function commitApprovedPatch({
     return { saved, verified: true, files: verifiedFiles, report: result.report, reanalysisError: null, securityReport };
   } catch (reanalysisError) {
     // Un fallo del análisis posterior no invalida ni deshace la versión ya verificada.
+    setPhase?.('reanalysis-failed');
     return { saved, verified: true, files: verifiedFiles, report: null, reanalysisError, securityReport };
   }
 }
