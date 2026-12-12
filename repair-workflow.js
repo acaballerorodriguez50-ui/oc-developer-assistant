@@ -1,5 +1,11 @@
-// Guarda un cambio ya revisado, verifica la versión persistida y solicita su reanálisis.
-// La aprobación debe proceder de la acción explícita de aceptación de la interfaz.
+// Guarda un cambio revisado, inspecciona los archivos modificados, verifica la versión persistida y solicita su reanálisis.
+// Security es obligatorio: si falta o no puede completar la inspección, no se escribe.
+function sameBytes(left, right) {
+  if (!(left instanceof Uint8Array) || !(right instanceof Uint8Array) || left.length !== right.length) return false;
+  for (let index = 0; index < left.length; index++) if (left[index] !== right[index]) return false;
+  return true;
+}
+
 export async function commitApprovedPatch({
   approved,
   projectId,
@@ -7,7 +13,8 @@ export async function commitApprovedPatch({
   files,
   message,
   vcs,
-  analysis
+  analysis,
+  security
 } = {}) {
   if (approved !== true) throw Error('El cambio necesita aprobación explícita antes de guardarse.');
   if (typeof projectId !== 'string' || !projectId) throw Error('Proyecto no válido.');
@@ -17,6 +24,38 @@ export async function commitApprovedPatch({
     if (typeof vcs?.[name] !== 'function') throw Error('El sistema de versiones no está disponible: ' + name);
   }
   if (typeof analysis?.request !== 'function') throw Error('El sistema de análisis compartido no está disponible.');
+  if (typeof security?.inspectSecurityChanges !== 'function') {
+    throw Error('La inspección de seguridad no está disponible. No se guardó ningún cambio.');
+  }
+
+  // Identifica los archivos realmente añadidos o modificados comparando con la versión base.
+  const baseFiles = await vcs.read(baseVersionId);
+  if (!baseFiles || typeof baseFiles !== 'object' || Array.isArray(baseFiles)) {
+    throw Error('No se pudo leer la versión base para comprobar la seguridad.');
+  }
+  const changedFiles = Object.create(null);
+  for (const [path, content] of Object.entries(files)) {
+    if (typeof path !== 'string' || !path || !(content instanceof Uint8Array)) {
+      throw Error('Archivo aprobado no válido: ' + String(path));
+    }
+    if (!Object.hasOwn(baseFiles, path) || !sameBytes(baseFiles[path], content)) changedFiles[path] = content;
+  }
+
+  // La inspección se ejecuta antes de commit(). Los hallazgos o análisis incompletos bloquean la escritura.
+  const securityReport = await security.inspectSecurityChanges(changedFiles);
+  if (!securityReport || securityReport.complete !== true ||
+      !Array.isArray(securityReport.findings) || securityReport.findings.length > 0) {
+    return {
+      securityBlocked: true,
+      securityReport: securityReport || null,
+      securityError: null,
+      saved: null,
+      verified: false,
+      files: null,
+      report: null,
+      reanalysisError: null
+    };
+  }
 
   // commit() aplica compare-and-swap: si la versión base quedó obsoleta, no escribe.
   const saved = await vcs.commit(projectId, files, message, 'dev', baseVersionId);
@@ -51,7 +90,7 @@ export async function commitApprovedPatch({
     }
   } catch (verificationError) {
     // La versión ya se guardó. No se intenta revertirla ni repetir el cambio.
-    return { saved, verified: false, verificationError, files: null, report: null, reanalysisError: null };
+    return { saved, verified: false, verificationError, files: null, report: null, reanalysisError: null, securityReport };
   }
 
   try {
@@ -63,9 +102,9 @@ export async function commitApprovedPatch({
     if (result?.projectId !== projectId || result?.latest?.id !== saved.id || !result.report) {
       throw Error('El análisis no devolvió resultados para la versión recién guardada.');
     }
-    return { saved, verified: true, files: verifiedFiles, report: result.report, reanalysisError: null };
+    return { saved, verified: true, files: verifiedFiles, report: result.report, reanalysisError: null, securityReport };
   } catch (reanalysisError) {
     // Un fallo del análisis posterior no invalida ni deshace la versión ya verificada.
-    return { saved, verified: true, files: verifiedFiles, report: null, reanalysisError };
+    return { saved, verified: true, files: verifiedFiles, report: null, reanalysisError, securityReport };
   }
 }
