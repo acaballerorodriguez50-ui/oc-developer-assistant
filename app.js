@@ -363,7 +363,7 @@ function showPreparedPatch({id,base,files,prepared,proposal=null}={}){
  if(!(oldBytes instanceof Uint8Array)||!(newBytes instanceof Uint8Array))throw Error('El archivo del cambio ya no está disponible.');
  const oldText=new TextDecoder('utf-8',{fatal:true}).decode(oldBytes),newText=new TextDecoder('utf-8',{fatal:true}).decode(newBytes),lines=V.lineDiff(oldText,newText);
  pendingPatch={pid:id,baseVersionId:base.id,prepared,path,...(proposal?.id?{proposalId:proposal.id}:{})};
- $('patchDiff').textContent=lines?lines.slice(0,240).join('\\n'):'El cambio está preparado, pero el diff supera el límite de comparación.';
+ $('patchDiff').textContent=lines?lines.slice(0,240).join(String.fromCharCode(10)):'El cambio está preparado, pero el diff supera el límite de comparación.';
  $('patchMeta').textContent=(proposal?'Propuesta: '+proposal.title+' · ':'')+'Proyecto: '+$('wname').textContent+' · Archivo: '+path+' · Versión base: #'+base.n+' · '+prepared.summary[0].oldBytes+' → '+prepared.summary[0].newBytes+' bytes. Aún no se ha guardado.';
  $('patchReview').hidden=false;$('patchReview').scrollIntoView({block:'nearest'});
 }
