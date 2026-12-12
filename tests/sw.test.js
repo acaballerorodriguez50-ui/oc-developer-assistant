@@ -274,7 +274,7 @@ test('la protección del aprendizaje conserva el contrato con el análisis unifi
   assert.ok(!learningSource.includes('suggestBtn'));
   assert.ok(learningSource.includes('return {generateProposals}'));
   assert.ok(appSource.includes('#learningPanel .learning-form button[type="submit"]'));
-  assert.ok(appSource.includes('generateProposals({report:r,files,latest,isCurrent:'));
+  assert.ok(appSource.includes('generateProposals({report:r,files,latest,signal,isCurrent:'));
   assert.ok(!appSource.includes("button.textContent.trim()==='Analizando…'"));
 });
 
