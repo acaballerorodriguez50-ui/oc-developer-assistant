@@ -13,6 +13,7 @@ const legacyImport=readFileSync(new URL('../legacy-assistant-import.js',import.m
 const learningUi=readFileSync(new URL('../learning-ui.js',import.meta.url),'utf8');
 const vcs=readFileSync(new URL('../vcs.js',import.meta.url),'utf8');
 const analysisCoordinator=readFileSync(new URL('../project-analysis.js',import.meta.url),'utf8');
+const repairWorkflow=readFileSync(new URL('../repair-workflow.js',import.meta.url),'utf8');
 
 test('la pantalla de trabajo ofrece cinco áreas y cada pestaña apunta a un panel real',()=>{
   const targets=[...html.matchAll(/data-workspace-target="([^"]+)"/g)].map(x=>x[1]);
@@ -38,7 +39,8 @@ test('el asistente integrado tiene una pestaña real y reutiliza el editor exist
 test('los módulos del asistente se incluyen en la caché offline versionada',()=>{
  assert.match(worker,/'coding-assistant-adapter\.js'/);
  assert.match(worker,/'coding-assistant-ui\.js'/);
- assert.match(worker,/const VER='0\.3\.3',PFX='oc-dev-',C=PFX\+VER\+'-r18'/);
+ assert.match(worker,/'repair-workflow\.js'/);
+ assert.match(worker,/const VER='0\.3\.3',PFX='oc-dev-',C=PFX\+VER\+'-r19'/);
 });
 test('la navegación mantiene una sola sección abierta y admite teclado',()=>{
   assert.match(controller,/for\(const item of panels\)item\.open=item===panel/);
@@ -56,7 +58,9 @@ test('el service worker incluye el controlador nuevo y usa una caché versionada
 });
 
 test('un cambio aprobado solicita el reanálisis de la versión guardada al coordinador compartido',()=>{
-  assert.match(app,/projectAnalysis\.request\(\{projectId:pid,expectedVersionId:saved\.id,files:verified\}\)/);
+  assert.match(app,/commitApprovedPatch\(\{approved:true,projectId:pid,baseVersionId:p\.baseVersionId/);
+  assert.match(repairWorkflow,/expectedVersionId: saved\.id/);
+  assert.match(repairWorkflow,/vcs\.read\(saved\.id\)/);
   assert.match(app,/window\.RaptorWorkspace\?\.activate\('analysis'\)/);
   assert.match(app,/No ejecuta el proyecto ni demuestra que funcione correctamente\./);
 });
