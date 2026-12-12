@@ -137,7 +137,7 @@ test('cancelar el reanálisis posterior no revierte la versión ya guardada y ve
   assert.match(result.reanalysisError.message, /cancelado/i);
   assert.equal((await V.snaps(project.id)).length, 2);
   assert.equal((await V.snaps(project.id))[1].id, result.saved.id);
-  assert.equal(new TextDecoder().decode((await V.read(result.saved.id))['src/app.js']), 'const status = "new";\\n');
+  assert.equal(new TextDecoder().decode((await V.read(result.saved.id))['src/app.js']), 'const status = "new";\n');
 });
 
 test('exige aprobación explícita y no guarda cuando se rechaza', async () => {
