@@ -86,7 +86,14 @@ La interfaz utiliza una sola zona de progreso y un único control de cancelació
 
 **Límite conocido:** ZIP se procesa de forma síncrona por la implementación actual. La cancelación no interrumpe el empaquetado ni el análisis ZIP en mitad del proceso; se habilita de nuevo en los puntos seguros posteriores. No se afirma que el porcentaje de progreso sea exacto.
 
-Pruebas nuevas previstas en esta pieza: cancelación durante preparación sin modificar el proyecto; cancelación antes de la transacción de restauración; bloqueo de cancelación antes de la escritura atómica; y comprobación de que la interfaz utiliza el coordinador común.
+Pruebas añadidas en esta pieza: cancelación durante preparación sin modificar el proyecto; cancelación antes de la transacción de restauración; bloqueo de cancelación antes de la escritura atómica; y comprobación de que la interfaz utiliza el coordinador común. La suite completa quedó en 360 pruebas superadas.
+
+## Validación de esta actualización
+
+- GitHub Actions #1305: sintaxis correcta en 49 archivos JavaScript.
+- Pruebas automatizadas: 360 superadas, 0 fallidas y 0 omitidas.
+- Preparación Cloudflare Pages: superada, sin publicar.
+- La PR sigue en borrador y `main` no se modificó.
 
 ## Próximo paso
 
