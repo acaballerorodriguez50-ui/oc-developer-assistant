@@ -37,11 +37,11 @@ test('el puente lee la última versión desde VCS sin crear un almacén paralelo
 
 test('el contexto solo contiene archivos elegidos y respeta límites',async()=>{
  const{adapter}=fixture();
- const context=await adapter.readSelectedContext(['src/app.js','index.html'],{versionId:'project-1:2',maxChars:12});
+ const context=await adapter.readSelectedContext(['src/app.js','index.html'],{versionId:'project-1:2',maxChars:30});
  assert.deepEqual(context.files.map(x=>x.path),['src/app.js','index.html']);
- assert.equal(context.totalChars,12);
- assert.equal(context.files[0].content,'console.log(');
- assert.equal(context.files[1].content,'');
+ assert.equal(context.totalChars,30);
+ assert.equal(context.files[0].content,'console.log("actual")');
+ assert.equal(context.files[1].content,'<h1>actua');
  assert.equal(context.files[1].truncated,true);
 });
 
