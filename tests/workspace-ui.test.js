@@ -83,6 +83,15 @@ test('Análisis, Asistente y Reparaciones utilizan un único coordinador',()=>{
   assert.match(learningUi,/return \{generateProposals\}/);
 });
 
+
+test('el área Análisis permite cancelar una ejecución compartida iniciada desde el Asistente',()=>{
+ assert.match(html,/id="analysisCancel" type="button" hidden disabled>Cancelar análisis compartido/);
+ assert.match(app,/onStateChange:state=>\{const button=\$\('analysisCancel'\)/);
+ assert.match(app,/\$\('analysisCancel'\)\.onclick=\(\)=>\{projectAnalysis\.cancel\(\)\}/);
+ assert.match(assistant,/analysis\.request\(\{projectId,expectedVersionId:workspace\.version\.id\}\)/);
+ assert.doesNotMatch(assistant,/analysis\.cancel\(/);
+});
+
 test('la consulta externa muestra destinos posibles y consume la autorización después del intento',()=>{
   assert.match(learningUi,/Proveedores que podrían recibir la consulta/);
   assert.match(learningUi,/preview\.providers/);
