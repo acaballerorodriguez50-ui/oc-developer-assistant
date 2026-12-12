@@ -39,7 +39,7 @@ const SECRET_RULES = Object.freeze([
     id: 'secret-assignment',
     severity: 'medium',
     message: 'Una asignación parece contener una credencial o secreto.',
-    pattern: /\b(api[_-]?key|client[_-]?secret|secret|token|password|passwd|access[_-]?key)\b\s*[:=]\s*(['"]?)(?!\$\{)([A-Za-z0-9_./+=-]{8,})\2/gi
+    pattern: /\b(api[_-]?key|client[_-]?secret|secret|token|password|passwd|access[_-]?key)\b['"]?\s*[:=]\s*(['"]?)(?!\$\{)([A-Za-z0-9_./+=-]{8,})\2/gi
   }
 ]);
 
@@ -56,7 +56,7 @@ export const redactSecrets = value => {
     [/\b(?:sk-(?:live-|ant-|proj-)?[A-Za-z0-9_-]{20,}|AIza[0-9A-Za-z_-]{30,})\b/g, '[CLAVE API REDACTADA]'],
     [/\bxox[baprs]-[A-Za-z0-9-]{10,}\b/g, '[TOKEN SLACK REDACTADO]'],
     [/\b(?:AKIA|ASIA)[A-Z0-9]{16}\b/g, '[IDENTIFICADOR AWS REDACTADO]'],
-    [/\b(api[_-]?key|client[_-]?secret|secret|token|password|passwd|access[_-]?key)\b\s*[:=]\s*(['"]?)(?!\$\{)([A-Za-z0-9_./+=-]{8,})\2/gi, '$1=[DATO REDACTADO]']
+    [/\b(api[_-]?key|client[_-]?secret|secret|token|password|passwd|access[_-]?key)\b['"]?\s*[:=]\s*(['"]?)(?!\$\{)([A-Za-z0-9_./+=-]{8,})\2/gi, '$1=[DATO REDACTADO]']
   ];
   for (const [pattern, replacement] of rules) {
     const next = text.replace(pattern, replacement);
