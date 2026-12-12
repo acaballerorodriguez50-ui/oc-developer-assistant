@@ -53,8 +53,11 @@ test('el análisis es un único comando con capa sencilla y avanzada reutilizand
   const start=app.indexOf("$('analyze').onclick=");
   const end=app.indexOf("$('cmp').onclick",start);
   const command=app.slice(start,end);
-  assert.match(command,/analyzeSnapshot\(latest,files\)/);
-  assert.match(command,/generateProposals\(\{report:r,files,latest\}\)/);
+  assert.match(command,/raptorAI\.executeTask\(\{type:'local-analysis'/);
+  assert.match(command,/analyzeSnapshot\(latest,files,\{signal\}\)/);
+  assert.match(command,/raptorAI\.cancelTask\(taskId\)/);
+  assert.match(command,/current\.id!==latest\.id/);
+  assert.match(command,/generateProposals\(\{report:r,files,latest,isCurrent:/);
   const generate=learningUi.indexOf('async function generateProposals');
   const prepare=learningUi.indexOf('async function preparePreview',generate);
   const advanced=learningUi.slice(generate,prepare);
