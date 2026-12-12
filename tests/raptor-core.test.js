@@ -132,6 +132,31 @@ test('el coordinador permite desactivar la cancelación durante una fase crític
  assert.equal(core.getTaskStatus(taskId).status,'completed');
 });
 
+test('la consulta simple autoriza un solo proveedor y no habilita respaldos',()=>{
+ const core=createRaptorCore();
+ const prepared=core.prepareExternalConsultation({task:'general',question:'Consulta simple',providers:['deepseek']});
+ assert.deepEqual(prepared.providers,['deepseek']);
+});
+test('la consulta avanzada conserva exactamente el orden de respaldos elegido',()=>{
+ const core=createRaptorCore();
+ const prepared=core.prepareExternalConsultation({task:'general',question:'Consulta avanzada',providers:['claude','openai']});
+ assert.deepEqual(prepared.providers,['claude','openai']);
+});
+test('la preparación rechaza proveedores deshabilitados, ajenos a la tarea y duplicados',()=>{
+ const core=createRaptorCore({enabledProviders:['deepseek']});
+ assert.throws(()=>core.prepareExternalConsultation({task:'general',question:'No permitido',providers:['openai']}),/proveedor habilitado/i);
+ const enabled=createRaptorCore();
+ assert.throws(()=>enabled.prepareExternalConsultation({task:'code',question:'No permitido',providers:['unknown']}),/proveedor habilitado/i);
+ assert.throws(()=>enabled.prepareExternalConsultation({task:'general',question:'Duplicado',providers:['openai','openai']}),/proveedor habilitado/i);
+});
+test('el fallback externo respeta el orden explícito y no prueba destinos no autorizados',async()=>{
+ const calls=[];
+ const core=createRaptorCore({providerTransport:async({provider})=>{calls.push(provider);if(provider==='claude')throw Error('no disponible');return{content:'respuesta'}}});
+ const prepared=core.prepareExternalConsultation({task:'general',question:'Ruta explícita',providers:['claude','deepseek']});
+ const result=await core.consultExternal({prepared,consent:true});
+ assert.deepEqual(calls,['claude','deepseek']);
+ assert.equal(result.provider,'deepseek');
+});
 test('la vista previa muestra todos los proveedores autorizados y su orden de respaldo',()=>{
  const core=createRaptorCore({providerTransport:async()=>({content:'respuesta'})});
  const prepared=core.prepareExternalConsultation({task:'general',question:'Revisa el fallo'});
