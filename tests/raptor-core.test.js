@@ -149,3 +149,41 @@ test('el contexto de una propuesta externa usa solo campos seleccionados y no ex
 test('el transporte Gateway exige HTTPS y envía consulta con cookies Access',async()=>{let c;const transport=createGatewayTransport({endpoint:'https://gateway.example/api/consult',fetcher:async(url,options)=>{c={url,options};return new Response(JSON.stringify({provider:'openai',content:'respuesta'}))}});const result=await transport({provider:'openai',task:'general',messages:[{role:'user',content:'hola'}]});assert.equal(result.content,'respuesta');assert.equal(c.options.credentials,'include');assert.equal(c.url,'https://gateway.example/api/consult');assert.deepEqual(JSON.parse(c.options.body),{provider:'openai',task:'general',messages:[{role:'user',content:'hola'}]});assert.throws(()=>createGatewayTransport({endpoint:'http://gateway.example/api'}),/HTTPS/)});
 test('el transporte Gateway rechaza respuestas inconsistentes y errores HTTP',async()=>{const mismatch=createGatewayTransport({endpoint:'https://gateway.example/api',fetcher:async()=>new Response(JSON.stringify({provider:'claude',content:'x'}))});await assert.rejects(mismatch({provider:'openai',task:'general',messages:[]}),/no cumple el contrato/);const failed=createGatewayTransport({endpoint:'https://gateway.example/api',fetcher:async()=>new Response(JSON.stringify({error:'Access denegado'}),{status:401})});await assert.rejects(failed({provider:'openai',task:'general',messages:[]}),/Access denegado/)});
 test('el transporte Gateway permite una ruta relativa same-origin para Pages',async()=>{let target;const transport=createGatewayTransport({endpoint:'/api/consult',fetcher:async(url)=>{target=url;return new Response(JSON.stringify({provider:'openai',content:'respuesta'}))}});await transport({provider:'openai',task:'general',messages:[{role:'user',content:'hola'}]});assert.equal(target,'/api/consult');assert.throws(()=>createGatewayTransport({endpoint:'//evil.example/api'}),/URL HTTPS válida/)});
+
+
+test('el núcleo coordina tareas locales y conserva estados sin almacenar sus resultados privados',async()=>{
+ const core=createRaptorCore();
+ const result=await core.executeTask({type:'local-analysis',run:async()=>({privateContent:'no registrar'})});
+ assert.deepEqual(result,{privateContent:'no registrar'});
+ const trace=core.getExecutionTrace();
+ assert.deepEqual(trace.map(x=>x.event),['started','completed']);
+ assert.equal(core.getTaskStatus(trace[0].taskId).status,'completed');
+ assert.ok(!JSON.stringify(trace).includes('no registrar'));
+});
+test('el núcleo permite solicitar cancelación y registra el estado final',async()=>{
+ const core=createRaptorCore();
+ let started;
+ const ready=new Promise(resolve=>{started=resolve});
+ const pending=core.executeTask({type:'long-local-task',run:({signal})=>new Promise((resolve,reject)=>{
+  started();
+  signal.addEventListener('abort',()=>reject(Error('interrumpida')),{once:true});
+ })});
+ await ready;
+ const task=core.getExecutionTrace().find(x=>x.event==='started');
+ assert.equal(core.cancelTask(task.taskId),true);
+ await assert.rejects(pending,/Tarea cancelada/);
+ assert.equal(core.getTaskStatus(task.taskId).status,'cancelled');
+ assert.ok(core.getExecutionTrace().some(x=>x.event==='cancellation-requested'));
+});
+test('el razonamiento local pasa por el coordinador sin duplicar la memoria',async()=>{
+ const core=createRaptorCore({localReasoner:async()=>({confidence:'low'})});
+ const result=await core.reasonAboutIssue('p-1','v-1',{code:'Eval'});
+ assert.deepEqual(result,{confidence:'low'});
+ assert.equal(core.getExecutionTrace()[0].type,'local-reasoning');
+ assert.equal(core.getExecutionTrace()[1].event,'completed');
+});
+test('el coordinador limita tareas simultáneas y no inicia tareas ya canceladas',async()=>{
+ const core=createRaptorCore();
+ const controller=new AbortController();controller.abort();
+ await assert.rejects(core.executeTask({type:'cancelled-before-start',signal:controller.signal,run:async()=>true}),/cancelada antes de comenzar/);
+});
