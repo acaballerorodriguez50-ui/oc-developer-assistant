@@ -184,3 +184,68 @@ test('exige aprobación explícita y no guarda cuando se rechaza', async () => {
   await assert.rejects(commitApprovedPatch(args({ approved: false })), /aprobación explícita/i);
   assert.equal((await V.snaps(project.id)).length, 1);
 });
+
+test('RaptorCore registra las fases reales de una reparación y desactiva cancelación al comenzar el guardado', async () => {
+  const core = createRaptorCore();
+  let task = null;
+  const result = await core.executeTask({
+    type: 'repair-workflow',
+    onTaskCreated: created => { task = created; },
+    run: ({ signal, setCancellable, setPhase }) =>
+      commitApprovedPatch(args({ signal, setCancellable, setPhase }))
+  });
+  assert.equal(result.verified, true);
+  const trace = core.getExecutionTrace().filter(item => item.taskId === task.id);
+  assert.deepEqual(trace.filter(item => item.event === 'phase').map(item => item.phase), [
+    'preparing', 'security-inspection', 'saving', 'verification', 'reanalyzing'
+  ]);
+  assert.ok(trace.some(item => item.event === 'cancellation-disabled'));
+  assert.equal(core.getTaskStatus(task.id).status, 'completed');
+  assert.equal(core.getTaskStatus(task.id).phase, 'reanalyzing');
+  assert.ok(!JSON.stringify(trace).includes('const status ='));
+});
+
+test('RaptorCore registra el bloqueo de Security y la reparación no llega a VCS', async () => {
+  const core = createRaptorCore();
+  let task = null, commitCalled = false;
+  const files = Object.assign(Object.create(null), prepared.files);
+  files['src/app.js'] = enc.encode('const api_key = "private-secret-123456";\\n');
+  const vcs = { ...V, commit: async (...args) => { commitCalled = true; return V.commit(...args); } };
+  const result = await core.executeTask({
+    type: 'repair-workflow',
+    onTaskCreated: created => { task = created; },
+    run: ({ signal, setCancellable, setPhase }) =>
+      commitApprovedPatch(args({ files, vcs, signal, setCancellable, setPhase }))
+  });
+  assert.equal(result.securityBlocked, true);
+  assert.equal(commitCalled, false);
+  assert.deepEqual(core.getExecutionTrace().filter(item => item.taskId === task.id && item.event === 'phase').map(item => item.phase), [
+    'preparing', 'security-inspection', 'security-blocked'
+  ]);
+  assert.equal(core.getTaskStatus(task.id).status, 'completed');
+  assert.equal((await V.snaps(project.id)).length, 1);
+});
+
+test('cancelar durante la preparación detiene la reparación antes de crear una versión', async () => {
+  const core = createRaptorCore();
+  let task = null;
+  const vcs = {
+    ...V,
+    read: async id => {
+      const files = await V.read(id);
+      if (id === base.id) assert.equal(core.cancelTask(task.id), true);
+      return files;
+    }
+  };
+  const pending = core.executeTask({
+    type: 'repair-workflow',
+    onTaskCreated: created => { task = created; },
+    run: ({ signal, setCancellable, setPhase }) =>
+      commitApprovedPatch(args({ vcs, signal, setCancellable, setPhase }))
+  });
+  await assert.rejects(pending, /Tarea cancelada/);
+  assert.equal(core.getTaskStatus(task.id).status, 'cancelled');
+  assert.equal((await V.snaps(project.id)).length, 1);
+  assert.ok(!core.getExecutionTrace().some(item => item.taskId === task.id && item.phase === 'saving'));
+});
+
