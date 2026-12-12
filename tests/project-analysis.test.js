@@ -163,3 +163,21 @@ test('clear cancela el análisis y elimina el informe retenido',async()=>{
  assert.deepEqual(states,[{active:true,cached:false},{active:false,cached:false}]);
  gate.resolve({ok:true});
 });
+
+
+test('el reanálisis posterior a una reparación usa los archivos verificados de la nueva versión y reutiliza el resultado',async()=>{
+ const verifiedFiles={ 'game.html':new Uint8Array([60,104,116,109,108,62]) };
+ let analyzed=0;
+ const h=harness({
+  head:{id:'v2',n:2},
+  analyze:async(snapshot,files)=>{analyzed++;assert.equal(snapshot.id,'v2');assert.equal(files,verifiedFiles);return{version:snapshot.id,source:'verified-save'}}
+ });
+ const result=await h.coordinator.request({projectId:'p1',expectedVersionId:'v2',files:verifiedFiles});
+ assert.equal(result.latest.id,'v2');
+ assert.equal(result.report.source,'verified-save');
+ assert.equal(h.reads,0,'no debe volver a leer archivos ya verificados al guardar');
+ const reused=await h.coordinator.request({projectId:'p1',expectedVersionId:'v2'});
+ assert.equal(reused,result);
+ assert.equal(analyzed,1,'la nueva versión debe analizarse una sola vez');
+ assert.equal(h.reads,0);
+});
