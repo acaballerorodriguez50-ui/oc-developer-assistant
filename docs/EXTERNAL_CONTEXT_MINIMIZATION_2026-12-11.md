@@ -52,3 +52,11 @@ La pasarela continúa deshabilitada en la aplicación actual; esta mejora refuer
 El Gateway propaga ahora la señal de cancelación de la solicitud HTTP al controlador de la llamada al proveedor. Si el usuario cancela o la conexión del cliente se interrumpe, la petición en curso al proveedor recibe abort y el listener se retira al finalizar. El límite de tiempo del Gateway continúa activo como protección independiente. Esto evita mantener una llamada externa innecesaria después de que el cliente haya abandonado la consulta.
 
 La prueba automatizada usa un proveedor simulado y confirma que la señal ascendente se aborta cuando se cancela la solicitud. No requiere credenciales ni conexión real a un proveedor.
+
+## Corrección de minimización desde propuestas · 2026-12-12
+
+Una revisión del flujo real encontró que el constructor externo tomaba `proposal.problem` y `proposal.evidence` directamente. En las propuestas generadas localmente esos campos podían contener rutas, números de línea y fragmentos de código obtenidos del archivo. Esto contradecía la regla de exclusión predeterminada.
+
+Se corrigió el adaptador de propuestas: el resumen externo utiliza únicamente categorías conocidas del analizador; la evidencia es una explicación genérica de que se trata de una señal estática. No se copian `problem`, `evidence`, `patchHint.path`, líneas ni fragmentos de código. Las hipótesis, recomendaciones, riesgos, pruebas y lecciones acotadas siguen pasando por la lista permitida y se muestran en la vista previa para revisión.
+
+Se añadieron pruebas específicas que comprueban que rutas, líneas y texto de código no aparecen en el contexto externo, incluso cuando existen en la propuesta local.
