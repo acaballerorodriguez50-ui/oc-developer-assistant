@@ -28,9 +28,9 @@ No se envían identificadores de proyecto o versión, rutas de archivos, código
 
 ## Revisión y consentimiento
 
-`prepareExternalConsultation()` devuelve los mensajes que se enviarían y una vista previa con campos incluidos y descartados. La interfaz futura debe mostrar esa vista previa y pedir autorización para esa consulta concreta antes de llamar a `consultExternal()`. La autorización no puede convertirse en permiso permanente.
+`prepareExternalConsultation()` devuelve los mensajes que se enviarían y una vista previa con campos incluidos y descartados. La interfaz actual muestra esa vista previa en español, con campos incluidos y descartados, y pide autorización para esa consulta concreta antes de llamar a `consultExternal()`. Cambiar la pregunta o el tipo de tarea invalida la vista previa y retira la autorización anterior. La autorización no puede convertirse en permiso permanente.
 
-La pasarela sigue sin estar configurada. No hay solicitudes reales a proveedores ni transmisión de datos en esta fase.
+La interfaz permite preparar la consulta, pero el envío continúa bloqueado porque no se ha inyectado un transporte externo ni existe una pasarela con Access configurado. No hay solicitudes reales a proveedores ni transmisión de datos en esta fase.
 
 ## Límites
 
