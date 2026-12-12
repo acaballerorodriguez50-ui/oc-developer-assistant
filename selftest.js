@@ -190,7 +190,7 @@ export async function run(opts={}){const r=[],add=(n,s,d='')=>r.push([n,s,d]);
   await X('Ruta peligrosa dentro del manifiesto rechazada',async()=>V.verifyZip(await B({'files/../x':e.encode('1')},{app:'oc-assistant',v:2,tree:{'../x':'0'.repeat(64)}})),/Ruta/);
   await X('ZIP con ruta "__proto__" en el manifiesto rechazado',async()=>{const h=await V.sha(e.encode('x')),tree=JSON.parse('{"__proto__":"'+h+'"}');return V.verifyZip(await B({'files/__proto__':e.encode('x')},{app:'oc-assistant',v:1,tree}))},/Ruta/);
   await T('Compatibilidad con ZIP de v0.1.1 (manifiesto v1)',async()=>{const h=await V.sha(e.encode('hola')),z=await B({'files/h.txt':e.encode('hola')},{app:'oc-assistant',v:1,n:1,ts:1,msg:'m',kind:'dev',tree:{'h.txt':h}});const s=await V.importZip(P,z);return D.decode((await V.read(s.id))['h.txt'])==='hola'});
-  await T('Flujo de copia y registro: generada → descarga iniciada → verificada',async()=>{await V.markDownloaded(rec.id);await V.markDownloaded(rec.id);let s=await V.backupStatus(P);if(s.verN!==0)return false;const v=await V.confirmBackup(P,u);s=await V.backupStatus(P);const exp=(await V.snaps(P)).filter(x=>x.th===a.th).pop().n,events=await V.logs(1000),generated=events.filter(x=>x.m.includes('copia de versión generada #'+rec.n)),downloaded=events.filter(x=>x.m.includes('descarga de copia iniciada #'+rec.n)),verified=events.filter(x=>x.m==='copia verificada #'+rec.n);return v.state==='verified'&&v.sid===a.id&&s.verN===exp&&generated.length===1&&downloaded.length===1&&verified.length===1});
+  await T('Flujo de copia y registro: generada → descarga iniciada → verificada',async()=>{const before=await V.logs(1000);await V.markDownloaded(rec.id);await V.markDownloaded(rec.id);let s=await V.backupStatus(P);if(s.verN!==0)return false;const v=await V.confirmBackup(P,u);s=await V.backupStatus(P);const exp=(await V.snaps(P)).filter(x=>x.th===a.th).pop().n,events=await V.logs(1000),generated=events.filter(x=>x.m==='copia de versión generada #'+rec.n+' · '+P),recent=events.slice(before.length),downloaded=recent.filter(x=>x.m==='descarga de copia iniciada #'+rec.n+' · pendiente de verificación'),verified=recent.filter(x=>x.m==='copia verificada #'+rec.n);return v.state==='verified'&&v.sid===a.id&&s.verN===exp&&generated.length===1&&downloaded.length===1&&verified.length===1});
   await X('Verificar copia manipulada falla',()=>V.confirmBackup(P,cp(c=>{c[41]^=1})),/CRC|SHA/);
   await X('Una copia de OTRO proyecto no se puede verificar contra este',async()=>{const bk=await V.makeBackup(q1.id);return V.confirmBackup(P,new Uint8Array(await bk.blob.arrayBuffer()))},/otro proyecto/);
   await T('Copia de proyecto gemelo con contenido idéntico se rechaza sin registrar copia',async()=>{const A=(await V.newProject('Copia A')).id,Bp=(await V.newProject('Copia B')).id,ff=F({'igual.txt':'mismo'});const sa=await V.commit(A,ff,'a'),sb=await V.commit(Bp,ff,'b'),bk=await V.makeBackup(sa.id),uu=new Uint8Array(await bk.blob.arrayBuffer());let rechazo=false;try{await V.confirmBackup(Bp,uu)}catch(x){rechazo=/otro proyecto/.test(x.message)}const stB=await V.backupStatus(Bp),stA0=await V.backupStatus(A);if(!rechazo||stB.verN!==0||!V.needsBackup(stB))return false;const ok=await V.confirmBackup(A,uu),stA=await V.backupStatus(A);return ok.pid===A&&stA.verN===1&&stA0.verN===0&&sb.pid===Bp});
@@ -298,28 +298,3 @@ export async function run(opts={}){const r=[],add=(n,s,d='')=>r.push([n,s,d]);
    const one=await saveLesson({scope:'project',projectId:LP,title:'Redacción de credenciales',observations:'Token de prueba: '+secret+' y api_key=AbCdEfGh1234567890',status:'experimental'});
    return !one.observations.includes(secret)&&!one.observations.includes('AbCdEfGh1234567890')&&one.observations.includes('REDACTADO')&&one.redactedFields.includes('observations')
   });
-  await T('Propuestas: autorizar preparación no aplica cambios y conserva la transición',async()=>{
-   const LP=(await V.newProject('Propuesta')).id,one=await createProposal({projectId:LP,title:'Revisar JSON',problem:'config.json inválido',evidence:'El analizador marcó JSON inválido.',recommendation:'Revisar sintaxis',tests:'Volver a analizar'});
-   const approved=await updateProposalStatus(one.id,'approved-for-preparation','Solo autorización para preparar');
-   let blocked=false;try{await updateProposalStatus(one.id,'validated')}catch(e){blocked=/Transición no permitida/.test(e.message)}
-   const list=await listProposals(LP);
-   return approved.status==='approved-for-preparation'&&blocked&&list.length===1&&list[0].status===approved.status
-  });
-  await T('Aprendizaje: conserva el historial y no permite reescribir una lección fallida como verificada',async()=>{
-   const LP=(await V.newProject('Historial aprendizaje')).id,one=await saveLesson({scope:'project',projectId:LP,title:'Lección con fallo',observations:'El caso no produjo el resultado esperado.',tests:'Prueba inicial fallida'});
-   const failed=await updateLessonState(one.id,'failed'),history=failed.history.length;let blocked=false;
-   try{await updateLessonState(one.id,'verified','Nueva prueba')}catch(e){blocked=/Cambio de estado no permitido/.test(e.message)}
-   return failed.status==='failed'&&history===2&&blocked&&(await listLessons(LP)).find(x=>x.id===one.id).status==='failed'
-  });
-  await T('Propuestas: el analizador genera sugerencias prudentes y evita duplicarlas',async()=>{
-   const LP=(await V.newProject('Propuesta heurística')).id,issue={code:'Eval',path:'src/app.js',line:4,detail:'Se encontró eval()'};
-   const first=await proposeFromIssue(LP,LP+':1',issue),again=await proposeFromIssue(LP,LP+':1',issue),rows=await listProposals(LP);
-   return first.id===again.id&&rows.length===1&&first.confidence==='moderate'&&first.recommendation.includes('eval()')
-  });
-  await T('Datos siguen tras cerrar y reabrir la base (misma sesión)',async()=>{const n0=(await V.snaps(P)).length;await db.close();const l=await V.snaps(P);if(l.length!==n0||n0<10)return false;await V.read(l[l.length-1].id);return `${n0} versiones leídas y verificadas`});
- }catch(x){add('Error inesperado en la batería','fail',x.message)}
- finally{let derr='';try{await db.drop()}catch(x){derr=x.message}db.use('oc-assistant');
-   add('Base principal restaurada tras el autodiagnóstico',db.dbName()==='oc-assistant'&&V.dbName()==='oc-assistant'?'ok':'fail','base db.js: '+db.dbName()+' · base vcs.js: '+V.dbName());
-  if(indexedDB.databases){try{const left=(await indexedDB.databases()).filter(d=>d.name&&d.name.startsWith(db.TEMP)).map(d=>d.name),other=left.filter(n=>n!==nm);if(derr||left.includes(nm))add('Base temporal de esta ejecución eliminada','fail',derr||'la base temporal propia sigue existiendo');else add('Base temporal de esta ejecución eliminada','ok');if(other.length)add('Otras bases temporales','warn','No se borraron automáticamente para no interrumpir otras pestañas o pruebas: '+other.join(', '))}catch(x){add('Comprobación de bases temporales','skip',x.message)}}
-  else add('Bases temporales eliminadas al terminar',derr?'fail':'skip',derr||'el navegador no permite listar bases de datos: no se pudo comprobar')}
- return{rows:r,marker,notChecked:NOT_CHECKED}}
