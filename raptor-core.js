@@ -41,7 +41,8 @@ function createTaskCoordinator(){
  const snapshot=task=>task?Object.freeze({
   id:task.id,type:task.type,status:task.status,
   startedAt:task.startedAt,completedAt:task.completedAt??null,
-  durationMs:task.durationMs??null,error:task.error??null,cancellable:task.cancelAllowed!==false
+  durationMs:task.durationMs??null,error:task.error??null,
+  phase:task.phase??null,cancellable:task.cancelAllowed!==false
  }):null;
  const executeTask=async({type,run,signal,onTaskCreated}={})=>{
   if(typeof type!=='string'||!type.trim()||type.length>80)throw Error('Tipo de tarea no válido');
@@ -50,7 +51,7 @@ function createTaskCoordinator(){
   if(active>=MAX_ACTIVE_TASKS)throw Error('Raptor tiene demasiadas tareas activas. Espera a que termine alguna.');
   if(signal?.aborted)throw Error('Tarea cancelada antes de comenzar');
   const id='raptor-task-'+(++sequence),startedAt=Date.now(),controller=new AbortController();
-  const task={id,type:type.trim(),status:'running',startedAt,controller,error:null,cancelAllowed:true};
+  const task={id,type:type.trim(),status:'running',startedAt,controller,error:null,phase:null,cancelAllowed:true};
   tasks.set(id,task);trimTasks();addTrace({taskId:id,type:task.type,event:'started'});
   if(typeof onTaskCreated==='function'){try{onTaskCreated(snapshot(task))}catch{}}
   let externalAbort=null;
@@ -59,7 +60,16 @@ function createTaskCoordinator(){
    signal.addEventListener('abort',externalAbort,{once:true});
   }
   try{
-   const result=await run({taskId:id,signal:controller.signal,setCancellable(value){task.cancelAllowed=value===true;addTrace({taskId:id,type:task.type,event:task.cancelAllowed?'cancellation-enabled':'cancellation-disabled'})}});
+   const result=await run({
+    taskId:id,
+    signal:controller.signal,
+    setCancellable(value){task.cancelAllowed=value===true;addTrace({taskId:id,type:task.type,event:task.cancelAllowed?'cancellation-enabled':'cancellation-disabled'})},
+    setPhase(phase){
+     if(!['preparing','security-inspection','security-blocked','saving','verification','verification-failed','reanalyzing','reanalysis-failed'].includes(phase))throw Error('Fase de tarea no reconocida');
+     task.phase=phase;
+     addTrace({taskId:id,type:task.type,event:'phase',phase});
+    }
+   });
    if(controller.signal.aborted)throw Error('Tarea cancelada');
    task.status='completed';task.completedAt=Date.now();task.durationMs=task.completedAt-startedAt;
    addTrace({taskId:id,type:task.type,event:'completed',durationMs:task.durationMs});
