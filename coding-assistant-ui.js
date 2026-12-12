@@ -146,7 +146,7 @@ export function initCodingAssistantPanel({projectId,core,onOpenFile,getLearningP
    const result=await importLegacyAssistantData(legacyPrepared);
    legacyPrepared=null;legacyPreview.hidden=true;
    updateStatus(result.duplicateImport?'Esta copia ya se había migrado anteriormente. No se crearon archivos ni lecciones duplicados.':'Migración completada: nueva versión #'+result.snapshot.n+' · '+result.counts.addedFiles+' archivo(s) añadidos · '+result.addedLessons+' lección(es) experimentales. No se ejecutó código ni se sobrescribieron archivos.');
-   document.dispatchEvent(new CustomEvent('raptor-legacy-imported',{detail:{projectId,versionId:result.snapshot.id}}));
+   document.dispatchEvent(new CustomEvent('raptor-legacy-imported',{detail:{projectId,versionId:result.snapshot.id,duplicateImport:result.duplicateImport,filesAdded:result.duplicateImport?0:result.counts.addedFiles,lessonsAdded:result.addedLessons}}));
   }catch(error){updateStatus(error.message||'No se pudo completar la migración.','warn');legacyConfirm.disabled=false}
  };
  $('codingAssistantLegacyCancel').onclick=()=>{legacyPrepared=null;legacyPreview.hidden=true;legacyConfirm.disabled=true;updateStatus('Vista previa cancelada. No se modificó el proyecto.')};
