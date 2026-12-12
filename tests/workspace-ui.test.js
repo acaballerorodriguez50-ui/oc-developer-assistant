@@ -251,3 +251,11 @@ test('la migración no sobrescribe archivos y su escritura es atómica y condici
  assert.match(legacyImport,/await o\.lessons\.add\(lesson\)/);
  assert.doesNotMatch(legacyImport,/localStorage|eval\s*\(|iframe/);
 });
+
+test('repetir la misma copia no duplica archivos, historial ni lecciones',()=>{
+ assert.match(legacyImport,/sourceFingerprint=await V\.sha/);
+ assert.match(legacyImport,/legacy-assistant-import:'\+projectId/);
+ assert.match(legacyImport,/if\(prior\)/);
+ assert.match(legacyImport,/duplicateImport:true/);
+ assert.match(legacyImport,/o\.meta\.add\(\{k:importKey,op:'legacy-assistant-import'/);
+});
