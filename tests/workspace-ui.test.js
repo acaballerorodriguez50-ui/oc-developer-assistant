@@ -8,6 +8,7 @@ const cssFallback=readFileSync(new URL('../raptor.css',import.meta.url),'utf8');
 const predatorCss=readFileSync(new URL('../raptor-predator-core.css',import.meta.url),'utf8');
 const worker=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
 const app=readFileSync(new URL('../app.js',import.meta.url),'utf8');
+const assistant=readFileSync(new URL('../coding-assistant-ui.js',import.meta.url),'utf8');
 const learningUi=readFileSync(new URL('../learning-ui.js',import.meta.url),'utf8');
 const vcs=readFileSync(new URL('../vcs.js',import.meta.url),'utf8');
 
