@@ -267,6 +267,7 @@ export async function initLearningPanel({projectId,versionId,onPreparePatch,inte
  let lastAnalysis=null;
  async function generateProposals(analysis=lastAnalysis){
   if(!analysis?.report||!analysis?.files||!analysis?.latest){note(proposals,'Primero ejecuta el análisis del proyecto.');return false}
+  invalidatePreview();selectedProposal=null;
   lastAnalysis=analysis;selectedProposal=null;invalidatePreview();
   const {report,files,latest,signal}=analysis;
   proposals.replaceChildren(el('h4','','Propuestas de revisión'));
