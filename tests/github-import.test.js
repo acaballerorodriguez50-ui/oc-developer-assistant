@@ -239,6 +239,17 @@ test('una referencia ya importada con el mismo commit no descarga blobs ni crea 
  assert.equal(repeat.calls.filter(x=>x.url.startsWith('https://raw.githubusercontent.com/')).length,0);
 });
 
+test('la finalización de una importación sin cambios admite cancelar antes de cerrar su registro',async()=>{
+ const first=makeFetch([{path:'README.md',content:'hello'}]);
+ const imported=await importGitHubProject({owner,repo,ref:'main',fetchImpl:first.fetchImpl});
+ const controller=new AbortController(),phases=[],repeat=makeFetch([{path:'README.md',content:'hello'}]);
+ await assert.rejects(importGitHubProject({owner,repo,ref:'main',fetchImpl:repeat.fetchImpl,signal:controller.signal,onPhase:phase=>{phases.push(phase);if(phase==='finalizing')controller.abort()}}),/Importación cancelada/);
+ assert.ok(phases.includes('finalizing'));
+ const record=(await db.all('meta')).find(x=>x.op==='github-import');
+ assert.equal(record.st,'interrupted');
+ assert.equal((await snaps(imported.project.id)).length,1);
+});
+
 test('un no-op rechaza un historial sin snapshot de cabeza y no lo marca como done',async()=>{
  const first=makeFetch([{path:'README.md',content:'hello'}]);
  const imported=await importGitHubProject({owner,repo,ref:'main',fetchImpl:first.fetchImpl});
