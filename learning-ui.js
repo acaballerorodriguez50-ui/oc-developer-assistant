@@ -150,7 +150,7 @@ export async function initLearningPanel({projectId,versionId,onPreparePatch,inte
  const previewButton=button('Preparar vista previa',()=>preparePreview(selectedProposal),'big primary');
  const previewArea=el('section','learning-collaboration-preview');previewArea.hidden=true;
  const previewSummary=el('div','learning-collaboration-data');previewSummary.setAttribute('aria-label','Contenido exacto de la consulta');
- const previewFieldNames={issueSummary:'Resumen del problema',evidence:'Evidencia',hypotheses:'Hipótesis',alternatives:'Alternativas',recommendation:'Recomendación',risks:'Riesgos y límites',tests:'Pruebas propuestas',relatedLessons:'Lecciones relacionadas',historicalLessons:'Experiencias anteriores relevantes'};
+ const previewFieldNames={issueSummary:'Resumen del problema',evidence:'Evidencia',hypotheses:'Hipótesis',alternatives:'Alternativas',recommendation:'Recomendación',risks:'Riesgos y límites',tests:'Pruebas propuestas',relatedLessons:'Lecciones relacionadas',historicalLessons:'Experiencias anteriores relevantes',selectedFiles:'Archivos de código seleccionados'};
  const renderPreviewValue=value=>{
   if(Array.isArray(value))return value.map(item=>typeof item==='object'&&item?Object.entries(item).map(([key,text])=>key+': '+String(text||'')).join(' · '):String(item)).join('\\n');
   return typeof value==='string'?value:String(value??'');
