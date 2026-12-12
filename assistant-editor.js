@@ -96,5 +96,21 @@ export function initAssistantEditor(){
    document.dispatchEvent(new CustomEvent('raptor-editor-saved',{detail:{projectId,versionId:saved.id,number:saved.n}}));
   }catch(error){setStatus('No se pudo completar el guardado: '+(error.message||'error desconocido'),'warn');$('assistantSave').disabled=!dirty()||stale;await V.log('error','falló guardado desde editor integrado: '+(error.message||'error'))}
  };
- return{open,refresh:load,hasUnsaved:dirty};
+ const getState=()=>{
+  capture();
+  return{
+   projectId,baseVersionId,currentPath:current,dirty:dirty(),stale,
+   files:paths().map(path=>({path,size:files[path].length,editable:editorText(files[path])!==null}))
+  };
+ };
+ const getFile=path=>{
+  capture();
+  if(typeof path!=='string'||!Object.hasOwn(files,path))throw Error('El archivo seleccionado ya no está disponible.');
+  return editorText(files[path]);
+ };
+ const getCurrentFile=()=>{
+  const state=getState();
+  return state.currentPath?{...state,content:getFile(state.currentPath)}:{...state,content:null};
+ };
+ return{open,refresh:load,hasUnsaved:dirty,getState,getFile,getCurrentFile};
 }
