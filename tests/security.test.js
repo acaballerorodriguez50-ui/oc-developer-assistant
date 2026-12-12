@@ -41,6 +41,11 @@ test('la inspección detecta asignaciones de secretos sin revelar sus valores', 
   assert.ok(!JSON.stringify(result).includes(secret));
 });
 
+test('la inspección detecta credenciales en propiedades JSON con clave entre comillas', () => {
+  const result = inspectSecurityChanges({ 'settings.json': '{"api_key": "secret-value-123456"}' });
+  assert.ok(result.findings.some(item => item.id === 'secret-assignment'));
+});
+
 test('la inspección detecta formatos de proveedor sin incluir el token en el informe', () => {
   const token = ['ghp_', 'abcdefghijklmnopqrstuvwxyz1234567890'].join('');
   const result = inspectSecurityChanges({ 'src/api.js': 'const value = "' + token + '";' });
