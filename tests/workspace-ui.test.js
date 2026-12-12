@@ -78,6 +78,20 @@ test('la importación GitHub usa el coordinador común y un solo control de canc
   assert.match(command,/phase==='finalizing'/);
 });
 
+test('guardar y cargar copias usan el coordinador común y un único control de cancelación',()=>{
+  assert.match(html,/id="backupProgress"/);
+  assert.match(html,/id="backupCancel"/);
+  const start=app.indexOf("let backupTaskId=null;");
+  const end=app.indexOf("// Prepara cambios procedentes del análisis local",start);
+  const command=app.slice(start,end);
+  assert.match(command,/raptorAI\.executeTask\(\{[\s\S]*?type:'backup-create'/);
+  assert.match(command,/type:'backup-load'/);
+  assert.match(command,/raptorAI\.cancelTask\(backupTaskId\)/);
+  assert.match(command,/V\.makeProjectBackup\(id,\{signal,setCancellable,onPhase/);
+  assert.match(command,/V\.loadAnyBackup\(id,bytes,options\)/);
+  assert.match(command,/phase==='atomic-write'/);
+});
+
 test('los cambios manuales y las propuestas comparten una sola revisión segura',()=>{
   assert.equal((app.match(/function showPreparedPatch\(/g)||[]).length,1);
   assert.equal((app.match(/pendingPatch=\{/g)||[]).length,1);
