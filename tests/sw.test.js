@@ -109,7 +109,7 @@ test('INFO anuncia la caché actual, incluye security.js y SKIP_WAITING solicita
   assert.equal(info.cache,currentCache);
   assert.equal(info.ver,'0.3.3');
   assert.equal(info.build,swSource.match(/const BUILD='([^']+)'/)[1]);
-  assert.match(info.build,/^r\\d+:[0-9a-f]{64}$/);
+  assert.match(info.build,/^r\d+:[0-9a-f]{64}$/);
   assert.ok(info.files.includes('index.html'));
   assert.ok(info.files.includes('selftest.js'));
   assert.ok(info.files.includes('security.js'));
