@@ -7,7 +7,7 @@
 
 Se añadió un coordinador de tareas interno a `createRaptorCore()` con estas operaciones:
 
-- `executeTask({type, run, signal})`: ejecuta una tarea local y devuelve su resultado.
+- `executeTask({type, run, signal, onTaskCreated})`: ejecuta una tarea local y devuelve su resultado. `onTaskCreated` recibe una instantánea no sensible justo al iniciar la tarea.
 - `cancelTask(id)`: solicita cancelar una tarea activa.
 - `getTaskStatus(id)`: devuelve un resumen del estado.
 - `getExecutionTrace()`: devuelve los eventos técnicos recientes.
@@ -51,9 +51,10 @@ Se añadieron pruebas para:
 5. Rechazo de tareas ya canceladas antes de comenzar.
 6. Registro de consultas externas en el coordinador común y devolución de su identificador.
 7. Cancelación de una consulta externa sin continuar con el proveedor de respaldo.
+8. Disponibilidad del identificador de tarea antes de que termine el transporte.
 
 La suite y la compilación Pages sin publicar deben pasar en CI antes de considerar aceptable esta pieza.
 
 ## Próximo paso
 
-Revisar los contratos de tareas con la interfaz y comprobar la cancelación real en navegador. Las escrituras y versiones siguen fuera del coordinador hasta diseñar permisos específicos. La consulta externa ya está integrada a nivel de coordinación, pero no se ha conectado a un proveedor real.
+Comprobar la cancelación desde la interfaz en navegador y Android. La prueba automatizada verifica que el identificador llega antes de terminar el transporte. Las escrituras y versiones siguen fuera del coordinador hasta diseñar permisos específicos. La consulta externa ya está integrada a nivel de coordinación, pero no se ha conectado a un proveedor real.
