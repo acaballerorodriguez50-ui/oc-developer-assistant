@@ -70,10 +70,10 @@ test('un fallo al refrescar la interfaz no oculta que la reparación ya quedó g
  const start=app.indexOf("$('patchAccept').onclick");
  const end=app.indexOf("document.addEventListener('raptor-legacy-imported'",start);
  const handler=app.slice(start,end);
- assert.match(handler,/await acknowledgeSequenceRepair\\(saved\\)/);
- assert.match(handler,/try\\{\\s*await renderWork\\(\\);/);
+ assert.match(handler,/await acknowledgeSequenceRepair\(saved\)/);
+ assert.match(handler,/try\{\s*await renderWork\(\);/);
  assert.match(handler,/La versión quedó guardada y verificada, pero no se pudo actualizar la vista/);
- assert.match(handler,/V\\.log\\('warn','La versión #'\\+saved\\.n\\+' se guardó y verificó, pero la vista no pudo actualizarse/);
+ assert.match(handler,/V\.log\('warn','La versión #'\+saved\.n\+' se guardó y verificó, pero la vista no pudo actualizarse/);
 });
 
 test('Análisis, Asistente y Reparaciones utilizan un único coordinador',()=>{
