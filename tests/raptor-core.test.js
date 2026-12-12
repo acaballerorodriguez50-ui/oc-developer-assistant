@@ -132,6 +132,39 @@ test('el coordinador permite desactivar la cancelación durante una fase crític
  assert.equal(core.getTaskStatus(taskId).status,'completed');
 });
 
+test('la vista previa muestra todos los proveedores autorizados y su orden de respaldo',()=>{
+ const core=createRaptorCore({providerTransport:async()=>({content:'respuesta'})});
+ const prepared=core.prepareExternalConsultation({task:'general',question:'Revisa el fallo'});
+ assert.deepEqual(prepared.providers,['openai','deepseek','claude']);
+ assert.deepEqual(core.providerRoute('general'),prepared.providers);
+});
+
+test('una autorización externa solo permite un envío',async()=>{
+ let calls=0;
+ const core=createRaptorCore({providerTransport:async()=>{calls++;return{content:'respuesta'}}});
+ const prepared=core.prepareExternalConsultation({question:'Consulta única'});
+ await core.consultExternal({prepared,consent:true});
+ await assert.rejects(core.consultExternal({prepared,consent:true}),/autorización ya se utilizó/i);
+ assert.equal(calls,1);
+});
+
+test('un intento sin consentimiento no consume la autorización preparada',async()=>{
+ let calls=0;
+ const core=createRaptorCore({providerTransport:async()=>{calls++;return{content:'respuesta'}}});
+ const prepared=core.prepareExternalConsultation({question:'Consulta autorizable'});
+ await assert.rejects(core.consultExternal({prepared,consent:false}),/autorización explícita/i);
+ await core.consultExternal({prepared,consent:true});
+ assert.equal(calls,1);
+});
+
+test('la ruta autorizada queda limitada a los destinos mostrados en la vista previa',async()=>{
+ const calls=[];
+ const core=createRaptorCore({providerTransport:async({provider})=>{calls.push(provider);return{content:'respuesta'}}});
+ const prepared=core.prepareExternalConsultation({task:'general',question:'Consulta de destino'});
+ await core.consultExternal({prepared,consent:true});
+ assert.deepEqual(calls,['openai']);
+});
+
 test('rechaza tareas, roles y mensajes fuera de contrato',async()=>{
  const router=createProviderRouter({transport:async()=>({content:'ok'})});
  assert.throws(()=>router.routeFor('unknown'),/Tipo de tarea/);
