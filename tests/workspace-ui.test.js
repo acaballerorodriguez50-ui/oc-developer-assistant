@@ -93,6 +93,14 @@ test('el autodiagnóstico usa un único comando con dos capas de ejecución',()=
   assert.match(app,/\$\('tt'\)\.onclick=\(\)=>void runDiagnostic\(true,\{showReport:true\}\)/);
 });
 
+test('el registro de actividad comparte un comando con capa reciente y detallada',()=>{
+  assert.equal((app.match(/async function showActivityLog\(/g)||[]).length,1);
+  assert.match(app,/void guard\(\(\)=>showActivityLog\(\)\)\(\)/);
+  assert.match(app,/\$\('lg'\)\.onclick=guard\(\(\)=>showActivityLog\(\{detailed:true\}\)\)/);
+  assert.match(app,/const limit=detailed\?40:10/);
+  assert.match(html,/id="lg">Ver registro completo</);
+});
+
 test('el autodiagnóstico se aplaza si hay operaciones o un proyecto abierto',()=>{
   assert.match(app,/if\(autoDiagnosticRunning\|\|busy\|\|document\.hidden\|\|currentView==='work'\|\|hasUnsavedDraft\(\)\|\|learningOperationActive\(\)\)return false/);
   assert.match(app,/HEALTH_KEY='raptor-health-auto-diagnostic-v1'/);
