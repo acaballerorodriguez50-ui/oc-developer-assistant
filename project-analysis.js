@@ -46,7 +46,7 @@ export function createProjectAnalysis({
     return files;
   };
 
-  const request=async({projectId=getProjectId(),expectedVersionId}={})=>{
+  const request=async({projectId=getProjectId(),expectedVersionId,files:providedFiles}={})=>{
     const latest=await currentHead(projectId);
     if(expectedVersionId&&latest.id!==expectedVersionId)throw Error('La versión del proyecto cambió. No se inició un análisis sobre una versión distinta.');
     const key=keyOf(projectId,latest.id);
@@ -63,7 +63,7 @@ export function createProjectAnalysis({
     entry.controller.signal.addEventListener('abort',onAbort,{once:true});
 
     const work=(async()=>{
-      const files=await readFiles(latest.id);
+      const files=providedFiles??await readFiles(latest.id);
       if(entry.controller.signal.aborted||active!==entry)throw Error(entry.reason||'Análisis cancelado');
       if(!(await isCurrent(projectId,latest.id)))throw Error('El proyecto o la versión cambió mientras se preparaba el análisis. No se analizaron datos obsoletos.');
       const report=await core.executeTask({
