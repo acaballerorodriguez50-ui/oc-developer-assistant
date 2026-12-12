@@ -136,11 +136,13 @@ test('la consulta simple autoriza un solo proveedor y no habilita respaldos',()=
  const core=createRaptorCore();
  const prepared=core.prepareExternalConsultation({task:'general',question:'Consulta simple',providers:['deepseek']});
  assert.deepEqual(prepared.providers,['deepseek']);
+ assert.deepEqual(prepared.preview.providers,['deepseek']);
 });
 test('la consulta avanzada conserva exactamente el orden de respaldos elegido',()=>{
  const core=createRaptorCore();
  const prepared=core.prepareExternalConsultation({task:'general',question:'Consulta avanzada',providers:['claude','openai']});
  assert.deepEqual(prepared.providers,['claude','openai']);
+ assert.deepEqual(prepared.preview.providers,['claude','openai']);
 });
 test('la preparación rechaza proveedores deshabilitados, ajenos a la tarea y duplicados',()=>{
  const core=createRaptorCore({enabledProviders:['deepseek']});
@@ -156,6 +158,12 @@ test('el fallback externo respeta el orden explícito y no prueba destinos no au
  const result=await core.consultExternal({prepared,consent:true});
  assert.deepEqual(calls,['claude','deepseek']);
  assert.equal(result.provider,'deepseek');
+});
+test('la vista previa refleja exactamente la ruta seleccionada y no la ruta predeterminada',()=>{
+ const core=createRaptorCore();
+ const prepared=core.prepareExternalConsultation({task:'general',question:'Vista previa',providers:['claude','deepseek']});
+ assert.deepEqual(prepared.preview.providers,['claude','deepseek']);
+ assert.deepEqual(prepared.providers,['claude','deepseek']);
 });
 test('la vista previa muestra todos los proveedores autorizados y su orden de respaldo',()=>{
  const core=createRaptorCore({providerTransport:async()=>({content:'respuesta'})});
