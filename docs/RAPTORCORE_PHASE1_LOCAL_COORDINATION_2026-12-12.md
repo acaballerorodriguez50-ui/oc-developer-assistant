@@ -14,7 +14,7 @@ Se añadió un coordinador de tareas interno a `createRaptorCore()` con estas op
 
 El razonamiento local existente (`reasonAboutIssue`) pasa ahora por el coordinador. La función original de aprendizaje sigue siendo responsable del razonamiento y de su memoria; no se ha duplicado.
 
-La importación de repositorios públicos desde GitHub también se ejecuta como tarea `github-import` mediante `executeTask`. La interfaz usa el identificador del coordinador para cancelar; el `AbortSignal` se propaga al importador y a las descargas concurrentes. La fase de guardado atómico desactiva la cancelación, porque no es seguro interrumpir una transacción ya iniciada.
+La importación de repositorios públicos desde GitHub también se ejecuta como tarea `github-import` mediante `executeTask`. La interfaz usa el identificador del coordinador para cancelar; el `AbortSignal` se propaga al importador y a las descargas concurrentes. La fase de guardado atómico desactiva la cancelación, porque no es seguro interrumpir una transacción ya iniciada. Si el commit remoto ya estaba importado, Raptor comprueba primero la integridad local y después entra en una fase breve de cierre del registro; también desactiva la cancelación en esa fase y permite interrumpir antes de cerrarla.
 
 El análisis estático del proyecto también se ejecuta como tarea `local-analysis` mediante `executeTask`. El analizador comprueba la señal de cancelación durante el recorrido y cede el control al navegador cada 16 archivos para que la cancelación pueda procesarse. La interfaz permite solicitar la cancelación y muestra el resultado como cancelado sin modificar archivos. La generación de propuestas también se ejecuta como tarea `proposal-generation`; su señal se propaga a las tareas hijas `local-reasoning`, de modo que cancelar la operación principal interrumpe el razonamiento cooperativo pendiente. Las propuestas completadas antes de cancelar se conservan en la memoria de aprendizaje; no se modifica el proyecto.
 
@@ -67,6 +67,7 @@ Se añadieron pruebas para:
 11. Propagación de cancelación desde la generación de propuestas a su razonamiento local hijo.
 12. Rechazo inmediato del razonamiento local cuando recibe una señal ya cancelada.
 13. Cancelación de una importación GitHub coordinada sin crear proyecto ni versión parcial.
+14. Cancelación de una importación GitHub sin cambios antes de cerrar el registro, conservando el historial intacto.
 
 La suite y la compilación Pages sin publicar deben pasar en CI antes de considerar aceptable esta pieza.
 
