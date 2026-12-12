@@ -287,6 +287,7 @@ export const needsBackup=s=>s.head>0&&(!s.verN||s.head-s.verN>=5||(s.head>s.verN
 // Copia completa de un proyecto. Reutiliza snapshots y blobs existentes; no crea otra base ni duplica blobs compartidos.
 export const PROJECT_BACKUP_LIMIT=40*1024*1024;
 const PROJECT_BACKUP_FORMAT='raptor-project-backup',PROJECT_BACKUP_VERSION=1;
+const backupCheckpoint=async(signal,onPhase,phase)=>{if(typeof onPhase==='function')onPhase(phase);await new Promise(resolve=>setTimeout(resolve,0));if(signal?.aborted)throw Error('Operación cancelada antes de la escritura final. No se modificó el proyecto.');};
 const jsonCopy=(value,label)=>{
  let text;try{text=JSON.stringify(value)}catch{throw Error(label+' contiene datos que no se pueden exportar de forma segura')}
  if(typeof text!=='string')throw Error(label+' no se puede serializar');
@@ -313,6 +314,7 @@ const projectBackupSnapshotSet=async(pid)=>{
  if(snapshots.length>LIM.man/80)throw Error('El historial contiene demasiadas versiones para el límite seguro del manifiesto.');
  const blobData=nul(),used=new Set();let total=0;
  for(let i=0;i<snapshots.length;i++){
+  await backupCheckpoint(signal,onPhase,'checking-history');
   const s=snapshots[i],check=await inspectSnapshot(s,pid,false);
   if(!check.ok||s.n!==i+1||s.parent!==i||!isHash(s.th)||s.th!==check.th||!['dev','restore'].includes(s.kind))
    throw Error('La versión #'+(i+1)+' no superó la validación. No se exportó un historial incompleto.');
@@ -353,9 +355,11 @@ const projectBackupSnapshotSet=async(pid)=>{
   blobs:blobData,totalBytes:total
  };
 };
-export async function makeProjectBackup(pid){
+export async function makeProjectBackup(pid,{signal,onPhase}={}){
+ await backupCheckpoint(signal,onPhase,'preparing');
  if(typeof pid!=='string'||!pid)throw Error('Identificador de proyecto no válido.');
  const data=await projectBackupSnapshotSet(pid),descriptors=Object.keys(data.blobs).sort().map(hash=>({hash,size:data.blobs[hash].length}));
+ await backupCheckpoint(signal,onPhase,'validating');
  const manifest={
   app:'raptor-engine',format:PROJECT_BACKUP_FORMAT,version:PROJECT_BACKUP_VERSION,createdAt:Date.now(),
   project:data.project,snapshots:data.snapshots,marks:data.marks,lessons:data.lessons,proposals:data.proposals,
@@ -366,11 +370,14 @@ export async function makeProjectBackup(pid){
  manifest.manifestHash=await sha(unsigned);
  const entries=nul();entries['PROJECT.json']=enc.encode(JSON.stringify(manifest));
  for(const hash of Object.keys(data.blobs))entries['blobs/'+hash]=data.blobs[hash];
+ await backupCheckpoint(signal,onPhase,'packing');
  const blob=zip(entries),maxArchive=PROJECT_BACKUP_LIMIT+LIM.man+1024*1024;
  if(blob.size>maxArchive)throw Error('El ZIP supera el límite de memoria previsto. No se descargó ni se modificó el proyecto.');
  const bytes=new Uint8Array(await blob.arrayBuffer());
- const verified=await verifyProjectBackup(bytes);
+ await backupCheckpoint(signal,onPhase,'verifying');
+ const verified=await verifyProjectBackup(bytes,null,{signal,onPhase});
  if(verified.manifest.manifestHash!==manifest.manifestHash)throw Error('La verificación final no coincide con el manifiesto preparado.');
+ await backupCheckpoint(signal,onPhase,'recording');
  const archiveHash=await sha(bytes),recordId='project-backup:'+pid+':'+archiveHash;
  await db.tx(['meta'],o=>o.meta.put({k:recordId,op:'project-backup',projectId:pid,archiveHash,state:'generated',tsGen:Date.now(),projectSeq:data.project.seq,size:blob.size,stats:manifest.stats}));
  await log('info',`copia completa generada y autoverificada · ${data.project.name} · ${manifest.stats.versions} versiones`);
@@ -387,7 +394,8 @@ export async function projectBackupStatus(pid){
  const verified=rows.filter(x=>x.state==='verified').sort((a,b)=>(b.tsVer||0)-(a.tsVer||0));
  return{latest:rows[0]||null,verified:verified[0]||null};
 }
-export async function verifyProjectBackup(input,parsedEntries=null){
+export async function verifyProjectBackup(input,parsedEntries=null,{signal,onPhase}={}){
+ await backupCheckpoint(signal,onPhase,'reading');
  const bytes=input instanceof Uint8Array?input:new Uint8Array(input);
  if(bytes.length>PROJECT_BACKUP_LIMIT+LIM.man+1024*1024)throw Error('La copia supera el límite de tamaño admitido.');
  const entries=parsedEntries||unzip(bytes),manifestBytes=entries['PROJECT.json'];
@@ -421,6 +429,7 @@ export async function verifyProjectBackup(input,parsedEntries=null){
  if(used.size!==descriptors.size)throw Error('El inventario de archivos no coincide con las versiones del historial.');
  const blobs=nul();
  for(const [hash,size] of descriptors){
+  await backupCheckpoint(signal,onPhase,'checking-files');
   const path='blobs/'+hash,value=entries[path];
   if(!value||value.length!==size)throw Error('Falta un archivo o su tamaño no coincide: '+hash.slice(0,12));
   if(await sha(value)!==hash)throw Error('SHA-256 incorrecto en un archivo de la copia: '+hash.slice(0,12));
@@ -487,11 +496,15 @@ const recoveredName=(base,projects)=>{
  * añade versiones/metadata que falten. Si no existe, restaura la identidad
  * original; ante un nombre ocupado, usa un nombre explícito de recuperación.
  */
-export async function restoreProjectBackup(input,parsedEntries=null,{allowUpdate=false}={}){
+export async function restoreProjectBackup(input,parsedEntries=null,{allowUpdate=false,signal,onPhase,setCancellable}={}){
+ await backupCheckpoint(signal,onPhase,'preparing-restore');
  const bytes=input instanceof Uint8Array?input:new Uint8Array(input);
- const verified=await verifyProjectBackup(bytes,parsedEntries);
+ const verified=await verifyProjectBackup(bytes,parsedEntries,{signal,onPhase});
  const manifest=verified.manifest,original=manifest.project,archiveHash=await sha(bytes);
  const restoreKey='project-restore:'+original.id+':'+archiveHash;
+ await backupCheckpoint(signal,onPhase,'ready-to-restore');
+ if(typeof setCancellable==='function')setCancellable(false);
+ if(typeof onPhase==='function')onPhase('atomic-write');
  const result=await db.tx(['projects','snaps','blobs','marks','lessons','proposals','meta'],async o=>{
   const allProjects=await o.projects.all(),existing=await o.projects.get(original.id);
   const allSnapshots=await o.snaps.all();
@@ -579,6 +592,7 @@ export async function restoreProjectBackup(input,parsedEntries=null,{allowUpdate
    addedProposals:proposalAdds.length,addedMarks:markAdds.length,
    alreadyPresent:!created&&!addedVersions&&!addedBlobs&&!lessonAdds.length&&!proposalAdds.length&&!markAdds.length};
  });
+ if(typeof onPhase==='function')onPhase('completed');
  await log('info',result.alreadyPresent?'copia completa ya estaba recuperada: '+result.project.name:
   'copia completa recuperada: '+result.project.name+' · versiones añadidas '+result.addedVersions);
  return{...result,archiveHash,stats:verified.stats};
@@ -587,13 +601,17 @@ export async function restoreProjectBackup(input,parsedEntries=null,{allowUpdate
 /** Carga una copia ZIP y deriva al procedimiento correcto tras identificar su manifiesto. */
 export async function loadAnyBackup(pid,input,options={}){
  if(typeof pid!=='string'||!pid)throw Error('Abre un proyecto antes de cargar una copia.');
- const bytes=input instanceof Uint8Array?input:new Uint8Array(input),entries=unzip(bytes);
+ const bytes=input instanceof Uint8Array?input:new Uint8Array(input);
+ await backupCheckpoint(options.signal,options.onPhase,'reading-archive');
+ const entries=unzip(bytes);
+ await backupCheckpoint(options.signal,options.onPhase,'identifying-format');
  const hasVersion=own(entries,'MANIFEST.json'),hasProject=own(entries,'PROJECT.json');
  if(hasVersion===hasProject)throw Error(hasVersion?
   'La copia contiene dos manifiestos y no se puede identificar con seguridad.':
   'Formato de copia desconocido: no se encontró MANIFEST.json ni PROJECT.json.');
  if(hasProject)return{type:'project',...(await restoreProjectBackup(bytes,entries,options))};
  const {man,files}=await verifyZip(bytes,entries);
+ await backupCheckpoint(options.signal,options.onPhase,'validating-version');
  if(man.pid!==undefined&&man.pid!==pid)
   throw Error('Esta copia de versión pertenece a otro proyecto. Abre el proyecto correcto o carga una copia completa; no se mezclaron archivos.');
  const history=await snaps(pid);
@@ -606,7 +624,11 @@ export async function loadAnyBackup(pid,input,options={}){
   if(man.pid===undefined||man.pid===pid)await confirmBackup(pid,bytes,entries);
   return{type:'version',snapshot:existing,manifest:man,alreadyPresent:true};
  }
- const head=history[history.length-1],snapshot=await importZip(pid,bytes,head?.id||pid+':0',entries);
+ const head=history[history.length-1];
+ await backupCheckpoint(options.signal,options.onPhase,'ready-to-import-version');
+ if(typeof options.setCancellable==='function')options.setCancellable(false);
+ if(typeof options.onPhase==='function')options.onPhase('atomic-write');
+ const snapshot=await importZip(pid,bytes,head?.id||pid+':0',entries);
  if(man.pid===undefined||man.pid===pid)await confirmBackup(pid,bytes,entries);
  return{type:'version',snapshot,manifest:man,alreadyPresent:false};
 }
