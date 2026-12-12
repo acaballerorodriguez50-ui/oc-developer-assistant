@@ -448,6 +448,6 @@ test('la interfaz permite eliminar proyectos con confirmación y copiar el infor
 
 test('la huella r26 corresponde a la cadena de recursos revisados',()=>{
   const previous='r25:f1c57a4a9c302f3168d2072141bc35fbc02601c32e2c17341d7fefbcf4ff1d52';
-  const expected=createHash('sha256').update(previous+'\\0'+appSource+'\\0'+indexSource+'\\0'+patchSource).digest('hex');
+  const expected=createHash('sha256').update(previous+'\0'+appSource+'\0'+indexSource+'\0'+patchSource).digest('hex');
   assert.equal(swSource.match(/const BUILD='([^']+)'/)[1],'r26:'+expected);
 });
