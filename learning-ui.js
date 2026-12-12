@@ -122,21 +122,22 @@ export async function initLearningPanel({projectId,versionId,onPreparePatch,inte
  const providerNames={deepseek:'DeepSeek',claude:'Claude',openai:'OpenAI'};
  const primaryProvider=field(collaboration,'Proveedor principal',select([]));
  const fallbackArea=el('div','learning-fallback-options');
- fallbackArea.append(el('strong','','Proveedores de respaldo · se intentarán en el orden mostrado'));
- let selectedProposal=null,preparedConsultation=null;
+ fallbackArea.append(el('strong','','Marca los proveedores de respaldo en el orden en que quieras intentarlos'));
+ let fallbackSelectionOrder=[],selectedProposal=null,preparedConsultation=null;
  const availableProviders=()=>{try{return intelligence?.providerRoute?.(collaborationTask.value)||[]}catch{return []}};
  const refreshProviderChoices=()=>{
   const route=availableProviders(),previous=primaryProvider.value;
   primaryProvider.replaceChildren(...route.map(name=>{const option=el('option','',providerNames[name]||name);option.value=name;return option}));
   primaryProvider.value=route.includes(previous)?previous:(route[0]||'');
-  fallbackArea.replaceChildren(el('strong','','Proveedores de respaldo · se intentarán en el orden mostrado'));
+  fallbackSelectionOrder=[];
+  fallbackArea.replaceChildren(el('strong','','Marca los proveedores de respaldo en el orden en que quieras intentarlos'));
   for(const name of route){
    if(name===primaryProvider.value)continue;
    const label=el('label','learning-fallback-option'),check=el('input');
    check.type='checkbox';check.value=name;
    label.append(check,document.createTextNode(' '+(providerNames[name]||name)));
    fallbackArea.append(label);
-   check.addEventListener('change',invalidatePreview);
+   check.addEventListener('change',()=>{fallbackSelectionOrder=check.checked?[...fallbackSelectionOrder.filter(value=>value!==name),name]:fallbackSelectionOrder.filter(value=>value!==name);invalidatePreview()});
   }
   fallbackArea.hidden=collaborationMode.value!=='advanced';
  };
@@ -144,7 +145,7 @@ export async function initLearningPanel({projectId,versionId,onPreparePatch,inte
   const route=availableProviders(),primary=primaryProvider.value;
   if(!route.includes(primary))return [];
   if(collaborationMode.value==='simple')return [primary];
-  return [primary,...[...fallbackArea.querySelectorAll('input:checked')].map(input=>input.value).filter(name=>route.includes(name)&&name!==primary)];
+  return [primary,...fallbackSelectionOrder.filter(name=>route.includes(name)&&name!==primary&&[...fallbackArea.querySelectorAll('input:checked')].some(input=>input.value===name))];
  };
  const previewButton=button('Preparar vista previa',()=>preparePreview(selectedProposal),'big primary');
  const previewArea=el('section','learning-collaboration-preview');previewArea.hidden=true;
