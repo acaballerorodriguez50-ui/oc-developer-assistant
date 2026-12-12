@@ -62,7 +62,7 @@ const stateName={experimental:'Experimental',verified:'Verificada',failed:'Falli
 export async function initLearningPanel({projectId,versionId,onPreparePatch,intelligence}={}){
  const root=document.getElementById('learningPanel');if(!root)return;
  root.replaceChildren();
- const head=el('div','learning-head');head.append(el('h3','','Aprendizaje de Raptor'),el('p','hint','Razonamiento local coordinado por el núcleo de Raptor. Compara evidencias y memoria; no ejecuta ni modifica el proyecto. Los proveedores externos aún no están conectados.'));root.append(head);
+ const head=el('div','learning-head');head.append(el('h3','','Aprendizaje de Raptor'),el('p','hint','Razonamiento local coordinado por el núcleo de Raptor. La colaboración externa, si está configurada, requiere revisar y autorizar cada envío. Ninguna respuesta externa modifica el proyecto.'));root.append(head);
  const transitions=el('details','learning-transitions');transitions.append(el('summary','','Reglas de estados de propuestas'));
  transitions.append(el('p','','Propuesta → Autorizada para preparar o Rechazada.'));
  transitions.append(el('p','','Autorizada para preparar → Cambio preparado o Rechazada.'));
@@ -143,10 +143,12 @@ export async function initLearningPanel({projectId,versionId,onPreparePatch,inte
  const approvalLabel=el('label','learning-consent');const approval=el('input');approval.type='checkbox';
  approvalLabel.append(approval,document.createTextNode(' He revisado el contenido y autorizo expresamente el envío de esta consulta.'));
  const sendButton=button('Enviar consulta autorizada',()=>sendConsultation(),'big primary');sendButton.disabled=true;
- const gatewayStatus=el('p','warn','Envío bloqueado: la pasarela segura todavía no está configurada. No se enviará información desde esta versión.');
+ const cancelTaskButton=button('Cancelar consulta en curso',()=>cancelActiveTask(),'big');cancelTaskButton.hidden=true;
+ const gatewayStatus=el('p','warn',intelligence?.externalReady?'La pasarela está disponible. El envío requiere tu autorización explícita.':'Envío bloqueado: la pasarela segura todavía no está configurada. No se enviará información.');
+ let activeTaskId=null,consultationRunning=false;
  const resultArea=el('pre','learning-collaboration-result');resultArea.hidden=true;
  approval.addEventListener('change',()=>{sendButton.disabled=!approval.checked||!intelligence?.externalReady});
- previewArea.append(previewIncluded,previewOmitted,excluded,previewSummary,approvalLabel,gatewayStatus,sendButton,resultArea);
+ previewArea.append(previewIncluded,previewOmitted,excluded,previewSummary,approvalLabel,gatewayStatus,sendButton,cancelTaskButton,resultArea);
  collaboration.append(previewButton,previewArea);
  const invalidatePreview=()=>{preparedConsultation=null;previewArea.hidden=true;approval.checked=false;sendButton.disabled=true;};
  collaborationQuestion.addEventListener('input',invalidatePreview);
@@ -162,19 +164,39 @@ export async function initLearningPanel({projectId,versionId,onPreparePatch,inte
    previewIncluded.textContent='Información incluida: '+(preparedConsultation.preview.includedFields.map(key=>previewFieldNames[key]||key).join(', ')||'ninguna');
    previewOmitted.textContent=preparedConsultation.preview.omittedFields.length?'Información descartada por seguridad: '+preparedConsultation.preview.omittedFields.map(key=>previewFieldNames[key]||key).join(', '):'No se recibió información adicional que hubiera que descartar.';
    approval.checked=false;sendButton.disabled=true;resultArea.hidden=true;
-   gatewayStatus.textContent=intelligence.externalReady?'La pasarela informa que está disponible. El envío requiere tu autorización explícita.':'Envío bloqueado: la pasarela segura todavía no está configurada. No se enviará información desde esta versión.';
+   gatewayStatus.textContent=intelligence.externalReady?'La pasarela está disponible. El envío requiere tu autorización explícita.':'Envío bloqueado: la pasarela segura todavía no está configurada. No se enviará información.';
    collaboration.hidden=false;previewArea.hidden=false;collaboration.scrollIntoView({block:'nearest',behavior:'auto'});
   }catch(error){preparedConsultation=null;previewArea.hidden=false;note(previewArea,'No se pudo preparar la vista previa: '+(error?.message||'error'),'warn')}
  }
+ function cancelActiveTask(){
+  if(!activeTaskId||!consultationRunning)return;
+  const requested=intelligence?.cancelTask?.(activeTaskId);
+  if(requested){cancelTaskButton.disabled=true;gatewayStatus.textContent='Cancelación solicitada. Esperando confirmación del transporte…'}
+  else gatewayStatus.textContent='La tarea ya terminó o no se pudo localizar para cancelarla.';
+ }
  async function sendConsultation(){
-  if(!preparedConsultation||!approval.checked||!intelligence?.externalReady)return;
-  sendButton.disabled=true;gatewayStatus.textContent='Enviando consulta autorizada…';
+  if(!preparedConsultation||!approval.checked||!intelligence?.externalReady||consultationRunning)return;
+  consultationRunning=true;activeTaskId=null;approval.disabled=true;sendButton.disabled=true;
+  cancelTaskButton.hidden=false;cancelTaskButton.disabled=false;
+  gatewayStatus.textContent='Iniciando consulta autorizada…';resultArea.hidden=true;
   try{
-   const result=await intelligence.consultExternal({prepared:preparedConsultation,consent:true});
+   const result=await intelligence.consultExternal({
+    prepared:preparedConsultation,
+    consent:true,
+    onTaskCreated:task=>{
+     activeTaskId=task.id;
+     gatewayStatus.textContent='Consulta en curso · '+task.type+'. Puedes cancelarla cuando quieras.';
+    }
+   });
    resultArea.textContent='Proveedor: '+result.provider+'\\n\\n'+result.content+'\\n\\nRaptor no aplicó cambios al proyecto.';resultArea.hidden=false;
    gatewayStatus.textContent='Respuesta recibida. Debe compararse con el razonamiento local antes de aceptar sus recomendaciones.';
-  }catch(error){gatewayStatus.textContent='No se completó la consulta: '+(error?.message||'error desconocido')+' No se modificó el proyecto.'}
-  finally{sendButton.disabled=!approval.checked||!intelligence?.externalReady}
+  }catch(error){
+   const cancelled=/cancelad/i.test(error?.message||'');
+   gatewayStatus.textContent=(cancelled?'Consulta cancelada. ':'No se completó la consulta: ')+(error?.message||'error desconocido')+' No se modificó el proyecto.';
+  }finally{
+   consultationRunning=false;activeTaskId=null;approval.disabled=false;cancelTaskButton.hidden=true;cancelTaskButton.disabled=false;
+   sendButton.disabled=!approval.checked||!intelligence?.externalReady;
+  }
  }
  root.append(collaboration);
 
