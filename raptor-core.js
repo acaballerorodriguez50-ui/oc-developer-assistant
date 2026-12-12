@@ -163,10 +163,10 @@ export function createProviderRouter({transport=null,enabledProviders=['deepseek
   if(!Object.hasOwn(PROVIDER_ROUTES,task))throw Error('Tipo de tarea no reconocido');
   return PROVIDER_ROUTES[task].filter(provider=>enabled.has(provider));
  };
- const ask=async({task='general',messages,consent=false,signal}={})=>{
+ const ask=async({task='general',messages,consent=false,signal,approvedRoute}={})=>{
   if(consent!==true)throw Error('Se necesita autorización explícita antes de enviar información a un proveedor externo');
   if(typeof transport!=='function')throw Error('La pasarela segura de proveedores todavía no está configurada. No se enviaron datos.');
-  const safeMessages=normalizeMessages(messages),route=routeFor(task);
+  const safeMessages=normalizeMessages(messages),baseRoute=routeFor(task),route=approvedRoute===undefined?baseRoute:(Array.isArray(approvedRoute)&&approvedRoute.length&&approvedRoute.every((provider,index)=>PROVIDERS.has(provider)&&baseRoute[index]===provider)?approvedRoute:[]);
   if(!route.length)throw Error('No hay proveedores habilitados para esta tarea');
   const attempts=[];
   for(const provider of route){
@@ -218,19 +218,23 @@ export function createRaptorCore({localReasoner=null,providerTransport=null,enab
   prepareExternalConsultation({task='general',question,context={}}={}){
    if(!Object.hasOwn(PROVIDER_ROUTES,task))throw Error('Tipo de tarea no reconocido');
    const prepared=buildRaptorMessages({question,context});
-   const consultation=freezeConsultation({...prepared,task,requiresApproval:true});
-   preparedConsultations.set(consultation,{task,messages:prepared.messages});
+   const route=providers.routeFor(task);
+   const consultation=freezeConsultation({...prepared,task,providers:[...route],requiresApproval:true});
+   preparedConsultations.set(consultation,{task,messages:prepared.messages,approvedRoute:[...route],consumed:false});
    return consultation;
   },
   consultExternal({prepared,consent=false,signal,onTaskCreated}={}){
    const approvedPayload=prepared&&preparedConsultations.get(prepared);
    if(!approvedPayload)throw Error('La consulta no procede de una vista previa válida de Raptor');
+   if(consent!==true)throw Error('La autorización explícita es necesaria antes de enviar la consulta');
+   if(approvedPayload.consumed)throw Error('Esta autorización ya se utilizó. Prepara una nueva vista previa y vuelve a autorizar.');
+   approvedPayload.consumed=true;
    return tasks.executeTask({
     type:'external-consultation:'+approvedPayload.task,
     signal,
     onTaskCreated,
     run:async({taskId,signal:taskSignal})=>{
-     const result=await providers.ask({...approvedPayload,consent,signal:taskSignal});
+     const result=await providers.ask({...approvedPayload,consent,approvedRoute:approvedPayload.approvedRoute,signal:taskSignal});
      return {...result,taskId};
     }
    });
