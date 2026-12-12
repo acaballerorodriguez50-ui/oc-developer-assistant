@@ -103,10 +103,12 @@ export async function importLegacyAssistantData(prepared){
   const hash=await V.sha(bytes);tree[path]=hash;bl[hash]=bytes;
  }
  const treeHash=await V.th(tree),now=Date.now();
- const lessonCandidates=prepared.lessons.map(row=>{
+ const lessonCandidates=[];
+ for(const row of prepared.lessons){
   const title=('Asistente antiguo · '+row.lang+': '+row.t).slice(0,120);
-  return{id:crypto.randomUUID(),scope:'project',projectId,status:'experimental',confidence:'low',author:'imported',
-   source:{type:'legacy',ref:('asistente-codigo-v1:'+encodeURIComponent(row.lang.toLowerCase())+':'+encodeURIComponent(row.t.toLowerCase())).slice(0,300),context:'Importada desde copia local Asistente de Código v1. No se aportó evidencia verificable de pruebas.'},
+  const fingerprint=await V.sha(enc.encode(row.lang.toLowerCase()+'\\0'+row.t.toLowerCase()));
+  lessonCandidates.push({id:crypto.randomUUID(),scope:'project',projectId,status:'experimental',confidence:'low',author:'imported',
+   source:{type:'legacy',ref:'asistente-codigo-v1:'+fingerprint,context:'Importada desde copia local Asistente de Código v1. No se aportó evidencia verificable de pruebas.'},
    verifiedBy:null,title,summary:'Lección conservada desde la aplicación antigua; requiere revisión antes de reutilizarla como solución.',
    problem:'Conocimiento legado importado. El problema original no quedó documentado con suficiente estructura.',
    observations:row.t.slice(0,3000),hypotheses:'No se conoce la causa ni el contexto técnico original.',
@@ -116,8 +118,8 @@ export async function importLegacyAssistantData(prepared){
    limitations:'La aplicación antigua guardaba texto libre por lenguaje. No registraba pruebas, causas ni validación estructurada; por eso se importa como experimental.',
    references:[],tags:['legacy-import',row.lang.toLowerCase().replace(/[^a-z0-9-]+/g,'-').slice(0,50)],
    redactedFields:[],verificationBlocked:false,verificationReason:'',
-   createdAt:now,updatedAt:now,revision:1,history:[{from:null,to:'experimental',at:now,note:'Importada desde Asistente de Código v1; pendiente de revisión'}]};
- });
+   createdAt:now,updatedAt:now,revision:1,history:[{from:null,to:'experimental',at:now,note:'Importada desde Asistente de Código v1; pendiente de revisión'}]});
+ }
  const result=await db.tx(['blobs','projects','snaps','lessons'],async o=>{
   const project=await o.projects.get(projectId);if(!project||project.id!==projectId)throw Error('El proyecto ya no existe.');
   const snapshots=await o.snaps.byP(projectId),maxN=snapshots.reduce((m,s)=>Number.isSafeInteger(s?.n)&&s.n>m?s.n:m,0);
