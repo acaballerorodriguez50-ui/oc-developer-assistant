@@ -4,7 +4,8 @@ export function createProjectAnalysis({
   getHead,
   readFiles,
   analyze,
-  core
+  core,
+  onStateChange=()=>{}
 }={}) {
   if(typeof getProjectId!=='function'||typeof getHead!=='function'||typeof readFiles!=='function'||typeof analyze!=='function') {
     throw Error('El coordinador necesita funciones válidas para proyecto, versión, archivos y análisis.');
@@ -12,6 +13,7 @@ export function createProjectAnalysis({
   if(!core||typeof core.executeTask!=='function') throw Error('El núcleo de tareas de Raptor no está disponible.');
 
   let active=null,cached=null,sequence=0;
+  const notify=()=>{try{onStateChange(inspect())}catch{}};
 
   const keyOf=(projectId,versionId)=>projectId+'\\0'+versionId;
   const abortEntry=(entry,reason='Análisis cancelado')=>{
@@ -21,6 +23,7 @@ export function createProjectAnalysis({
     if(entry.taskId)core.cancelTask?.(entry.taskId);
     if(active===entry)active=null;
     if(cached?.key===entry.key)cached=null;
+    notify();
     return true;
   };
   const currentHead=async projectId=>{
@@ -57,6 +60,7 @@ export function createProjectAnalysis({
 
     const entry={key,projectId,latest,controller:new AbortController(),taskId:null,reason:'',promise:null,id:++sequence};
     active=entry;
+    notify();
     let rejectAbort;
     const aborted=new Promise((_,reject)=>{rejectAbort=()=>reject(Error(entry.reason||'Análisis cancelado'))});
     const onAbort=()=>rejectAbort();
@@ -77,13 +81,14 @@ export function createProjectAnalysis({
       const value=Object.freeze({projectId,latest,report});
       cached={key,value};
       if(active===entry)active=null;
+      notify();
       return value;
     })();
     // La promesa de trabajo conserva su manejador aunque la cancelación la libere antes.
     work.catch(()=>{});
     entry.promise=Promise.race([work,aborted]).finally(()=>{
       entry.controller.signal.removeEventListener('abort',onAbort);
-      if(active===entry)active=null;
+      if(active===entry){active=null;notify()}
     });
     return entry.promise;
   };
@@ -93,8 +98,11 @@ export function createProjectAnalysis({
     return abortEntry(active,'Análisis cancelado por el usuario.');
   };
   const clear=({projectId}={})=>{
-    if(active&&(!projectId||active.projectId===projectId))abortEntry(active,'El análisis se invalidó al cambiar de proyecto o de contexto.');
-    if(cached&&(!projectId||cached.value.projectId===projectId))cached=null;
+    const hadActive=Boolean(active&&(!projectId||active.projectId===projectId));
+    const hadCached=Boolean(cached&&(!projectId||cached.value.projectId===projectId));
+    if(hadActive)abortEntry(active,'El análisis se invalidó al cambiar de proyecto o de contexto.');
+    if(hadCached)cached=null;
+    if(hadCached&&!hadActive)notify();
   };
   const inspect=()=>Object.freeze({
     active:active?Object.freeze({projectId:active.projectId,versionId:active.latest.id,taskId:active.taskId,status:'running'}):null,
