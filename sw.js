@@ -2,9 +2,9 @@
 // Todas las operaciones quedan limitadas al alcance de ESTA instalación.
 // No consulta ni elimina cachés pertenecientes a otras aplicaciones del mismo origen.
 // Incrementa rN cuando cambie cualquier recurso de F: un mismo nombre de caché nunca debe identificar contenidos distintos.
-const VER='0.3.3',PFX='oc-dev-',C=PFX+VER+'-r18',OLD=['oc-v1','oc-v2'];
-const BUILD='r18:8d9ce5a331ffb16de92db8ae52a42bf474fcc161d55a36a217787b684f1210fa';
-const S=new URL(self.registration.scope),F=['./','index.html','manifest.json','app.js','assistant-editor.js','coding-assistant-adapter.js','coding-assistant-ui.js','legacy-assistant-import.js','db.js','vcs.js','zip.js','selftest.js','analyzer.js','project-analysis.js','patch.js','learning.js','learning-ui.js','raptor-core.js','github-import.js','workspace-ui.js','security.js','welcome.js','raptor-predator-core.svg','raptor-maskable.svg','raptor-predator-core-192.png','raptor-predator-core-512.png','raptor-predator-core.css','raptor.css'];
+const VER='0.3.3',PFX='oc-dev-',C=PFX+VER+'-r19',OLD=['oc-v1','oc-v2'];
+const BUILD='r19:0000000000000000000000000000000000000000000000000000000000000000';
+const S=new URL(self.registration.scope),F=['./','index.html','manifest.json','app.js','assistant-editor.js','coding-assistant-adapter.js','coding-assistant-ui.js','legacy-assistant-import.js','db.js','vcs.js','zip.js','selftest.js','analyzer.js','project-analysis.js','repair-workflow.js','patch.js','learning.js','learning-ui.js','raptor-core.js','github-import.js','workspace-ui.js','security.js','welcome.js','raptor-predator-core.svg','raptor-maskable.svg','raptor-predator-core-192.png','raptor-predator-core-512.png','raptor-predator-core.css','raptor.css'];
 const inScope=u=>u.origin===S.origin&&u.pathname.startsWith(S.pathname);
 const ours=async n=>{const ks=await(await caches.open(n)).keys();return ks.length>0&&ks.every(r=>inScope(new URL(r.url)))};
 self.addEventListener('install',e=>e.waitUntil((async()=>{
