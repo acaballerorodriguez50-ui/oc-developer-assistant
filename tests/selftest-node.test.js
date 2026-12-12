@@ -39,10 +39,13 @@ test('la lista cerrada rechaza una nueva fila skip inesperada', () => {
 });
 
 test('los diagnósticos nombran las comprobaciones fallidas y usan datos técnicos', () => {
-  const error = assert.throws(
+  assert.throws(
     () => must({ 'registros de descarga = 1': false, 'verificación presente': true }, { dl: 2, ver: 1 }),
-    /registros de descarga = 1/
+    error => {
+      assert.match(error.message, /registros de descarga = 1/);
+      assert.match(error.message, /dl/);
+      assert.doesNotMatch(error.message, /contenido privado|código del proyecto/i);
+      return true;
+    }
   );
-  assert.match(error.message, /dl/);
-  assert.doesNotMatch(error.message, /contenido privado|código del proyecto/i);
 });
