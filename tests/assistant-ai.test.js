@@ -5,8 +5,8 @@ import {prepareAssistantConsultation,consultAssistant,assistantModes} from '../a
 
 const makeEditor=(extra={})=>{
  const state={projectId:'project-1',baseVersionId:'project-1:1',currentPath:'src/main.js',dirty:false,stale:false,
-  files:[{path:'src/main.js',size:20,editable:true},{path:'src/helper.js',size:12,editable:true}],...extra};
- const files={'src/main.js':'const answer = 42;','src/helper.js':'export const ready = true;'};
+  files:[{path:'src/main.js',size:20,editable:true},{path:'src/helper.js',size:12,editable:true},{path:'src/third.js',size:10,editable:true}],...extra};
+ const files={'src/main.js':'const answer = 42;','src/helper.js':'export const ready = true;','src/third.js':'export const count = 3;'};
  return {getState:()=>state,getFile:path=>files[path]??null};
 };
 
