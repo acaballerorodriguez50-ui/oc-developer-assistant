@@ -143,8 +143,8 @@ export async function initLearningPanel({projectId,versionId,onPreparePatch,inte
  const approvalLabel=el('label','learning-consent');const approval=el('input');approval.type='checkbox';
  approvalLabel.append(approval,document.createTextNode(' He revisado el contenido y autorizo expresamente el envío de esta consulta.'));
  const sendButton=button('Enviar consulta autorizada',()=>sendConsultation(),'big primary');sendButton.disabled=true;
- const cancelTaskButton=button('Cancelar consulta en curso',()=>cancelActiveTask(),'big');cancelTaskButton.hidden=true;
- const gatewayStatus=el('p','warn',intelligence?.externalReady?'La pasarela está disponible. El envío requiere tu autorización explícita.':'Envío bloqueado: la pasarela segura todavía no está configurada. No se enviará información.');
+ const cancelTaskButton=button('Cancelar consulta en curso',()=>cancelActiveTask(),'big');cancelTaskButton.id='learningCancelTask';cancelTaskButton.hidden=true;
+ const gatewayStatus=el('p','learning-task-status',intelligence?.externalReady?'La pasarela está disponible. El envío requiere tu autorización explícita.':'Envío bloqueado: la pasarela segura todavía no está configurada. No se enviará información.');
  let activeTaskId=null,consultationRunning=false;
  const resultArea=el('pre','learning-collaboration-result');resultArea.hidden=true;
  approval.addEventListener('change',()=>{sendButton.disabled=!approval.checked||!intelligence?.externalReady});
