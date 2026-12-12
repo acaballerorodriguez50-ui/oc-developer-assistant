@@ -9,7 +9,6 @@ import { analyzeSnapshot } from '../analyzer.js';
 import { createRaptorCore } from '../raptor-core.js';
 import { createProjectAnalysis } from '../project-analysis.js';
 import { commitApprovedPatch } from '../repair-workflow.js';
-import { inspectSecurityChanges } from '../security.js';
 
 const enc = new TextEncoder();
 let activeDb, project, base, prepared, baseFiles;
@@ -21,7 +20,8 @@ beforeEach(async () => {
   project = await V.newProject('Integración de reparación');
   base = await V.commit(project.id, {
     'src/app.js': enc.encode('const status = "old";\n'),
-    'README.txt': enc.encode('Proyecto de prueba\n')
+    'README.txt': enc.encode('Proyecto de prueba\n'),
+    'assets/image.bin': new Uint8Array([0xff, 0xfe, 0xfd])
   }, 'Versión inicial', 'dev', project.id + ':0');
   baseFiles = await V.read(base.id);
   prepared = await preparePatch(base, baseFiles, {
@@ -59,51 +59,45 @@ const args = (overrides = {}) => ({
   message: 'Cambio aprobado en prueba',
   vcs: V,
   analysis: makeAnalysis(),
-  security: { inspectSecurityChanges },
   ...overrides
 });
 
-test('Security inspecciona solo los archivos realmente modificados antes de guardar', async () => {
-  let inspected;
-  const security = { inspectSecurityChanges(files) {
-    inspected = Object.keys(files);
-    return inspectSecurityChanges(files);
-  }};
-  const result = await commitApprovedPatch(args({ security }));
+test('los recursos binarios intactos no bloquean la inspección de los archivos modificados', async () => {
+  const result = await commitApprovedPatch(args());
   assert.equal(result.verified, true);
-  assert.deepEqual(inspected, ['src/app.js']);
+  assert.ok(result.files['assets/image.bin'] instanceof Uint8Array);
 });
 
-test('bloquea una reparación con una credencial detectada y no crea una versión', async () => {
+test('bloquea una reparación con una credencial detectada antes de llamar a VCS', async () => {
   const files = Object.assign(Object.create(null), prepared.files);
   files['src/app.js'] = enc.encode('const api_key = "secret-value-123456";\\n');
-  const result = await commitApprovedPatch(args({ files }));
+  let commitCalled = false;
+  const vcs = { ...V, commit: async (...args) => { commitCalled = true; return V.commit(...args); } };
+  const result = await commitApprovedPatch(args({ files, vcs }));
   assert.equal(result.securityBlocked, true);
   assert.ok(result.securityReport.findings.some(item => item.id === 'secret-assignment'));
   assert.equal(result.saved, null);
+  assert.equal(commitCalled, false);
   assert.equal((await V.snaps(project.id)).length, 1);
   assert.ok(!JSON.stringify(result.securityReport).includes('secret-value-123456'));
 });
 
-test('bloquea una reparación cuando la inspección de seguridad queda incompleta', async () => {
-  const security = { inspectSecurityChanges: () => ({
-    status: 'incomplete', complete: false, findings: [],
-    skipped: [{ path: 'src/app.js', reason: 'file-size-limit' }]
-  })};
-  const result = await commitApprovedPatch(args({ security }));
+test('bloquea una reparación si un archivo modificado no puede inspeccionarse completamente', async () => {
+  const files = Object.assign(Object.create(null), prepared.files);
+  files['src/app.js'] = new Uint8Array([0xff, 0xfe, 0xfd]);
+  const result = await commitApprovedPatch(args({ files }));
   assert.equal(result.securityBlocked, true);
   assert.equal(result.securityReport.complete, false);
+  assert.equal(result.securityReport.skipped[0].reason, 'binary-or-invalid-utf8');
   assert.equal((await V.snaps(project.id)).length, 1);
 });
 
-test('falla de forma cerrada si Security no está disponible', async () => {
-  await assert.rejects(commitApprovedPatch(args({ security: null })), /inspección de seguridad no está disponible/i);
-  assert.equal((await V.snaps(project.id)).length, 1);
-});
-
-test('falla de forma cerrada si la inspección de Security produce un error', async () => {
-  const security = { inspectSecurityChanges: () => { throw Error('fallo de inspección'); } };
-  await assert.rejects(commitApprovedPatch(args({ security })), /fallo de inspección/);
+test('no escribe si no puede leer la versión base para determinar qué archivos cambiaron', async () => {
+  const vcs = { ...V, read: async id => {
+    if (id === base.id) throw Error('lectura base no disponible');
+    return V.read(id);
+  }};
+  await assert.rejects(commitApprovedPatch(args({ vcs })), /lectura base no disponible/);
   assert.equal((await V.snaps(project.id)).length, 1);
 });
 
