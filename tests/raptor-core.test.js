@@ -144,7 +144,7 @@ test('una autorización externa solo permite un envío',async()=>{
  const core=createRaptorCore({providerTransport:async()=>{calls++;return{content:'respuesta'}}});
  const prepared=core.prepareExternalConsultation({question:'Consulta única'});
  await core.consultExternal({prepared,consent:true});
- await assert.rejects(core.consultExternal({prepared,consent:true}),/autorización ya se utilizó/i);
+ assert.throws(()=>core.consultExternal({prepared,consent:true}),/autorización ya se utilizó/i);
  assert.equal(calls,1);
 });
 
@@ -152,7 +152,7 @@ test('un intento sin consentimiento no consume la autorización preparada',async
  let calls=0;
  const core=createRaptorCore({providerTransport:async()=>{calls++;return{content:'respuesta'}}});
  const prepared=core.prepareExternalConsultation({question:'Consulta autorizable'});
- await assert.rejects(core.consultExternal({prepared,consent:false}),/autorización explícita/i);
+ assert.throws(()=>core.consultExternal({prepared,consent:false}),/autorización explícita/i);
  await core.consultExternal({prepared,consent:true});
  assert.equal(calls,1);
 });
