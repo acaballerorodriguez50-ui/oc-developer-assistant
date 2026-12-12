@@ -46,3 +46,9 @@ La redacción reconoce patrones conocidos y no puede garantizar detectar todos l
 - Los destinos se muestran como orden de intento, no como garantía de que todos recibirán los datos: se intenta el siguiente únicamente si el anterior falla.
 
 La pasarela continúa deshabilitada en la aplicación actual; esta mejora refuerza el contrato antes de conectar proveedores reales. No se ha transmitido información externa.
+
+## Cancelación extremo a extremo · 2026-12-12
+
+El Gateway propaga ahora la señal de cancelación de la solicitud HTTP al controlador de la llamada al proveedor. Si el usuario cancela o la conexión del cliente se interrumpe, la petición en curso al proveedor recibe abort y el listener se retira al finalizar. El límite de tiempo del Gateway continúa activo como protección independiente. Esto evita mantener una llamada externa innecesaria después de que el cliente haya abandonado la consulta.
+
+La prueba automatizada usa un proveedor simulado y confirma que la señal ascendente se aborta cuando se cancela la solicitud. No requiere credenciales ni conexión real a un proveedor.
