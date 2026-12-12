@@ -145,6 +145,7 @@ export async function initLearningPanel({projectId,versionId,onPreparePatch,inte
  const sendButton=button('Enviar consulta autorizada',()=>sendConsultation(),'big primary');sendButton.disabled=true;
  const cancelTaskButton=button('Cancelar consulta en curso',()=>cancelActiveTask(),'big');cancelTaskButton.id='learningCancelTask';cancelTaskButton.hidden=true;
  const gatewayStatus=el('p','learning-task-status',intelligence?.externalReady?'La pasarela está disponible. El envío requiere tu autorización explícita.':'Envío bloqueado: la pasarela segura todavía no está configurada. No se enviará información.');
+ gatewayStatus.setAttribute('aria-live','polite');gatewayStatus.setAttribute('role','status');
  let activeTaskId=null,consultationRunning=false;
  const resultArea=el('pre','learning-collaboration-result');resultArea.hidden=true;
  approval.addEventListener('change',()=>{sendButton.disabled=!approval.checked||!intelligence?.externalReady});
@@ -176,7 +177,7 @@ export async function initLearningPanel({projectId,versionId,onPreparePatch,inte
  }
  async function sendConsultation(){
   if(!preparedConsultation||!approval.checked||!intelligence?.externalReady||consultationRunning)return;
-  consultationRunning=true;activeTaskId=null;approval.disabled=true;sendButton.disabled=true;
+  consultationRunning=true;activeTaskId=null;approval.disabled=true;collaborationQuestion.disabled=true;collaborationTask.disabled=true;sendButton.disabled=true;
   cancelTaskButton.hidden=false;cancelTaskButton.disabled=false;
   gatewayStatus.textContent='Iniciando consulta autorizada…';resultArea.hidden=true;
   try{
@@ -194,7 +195,7 @@ export async function initLearningPanel({projectId,versionId,onPreparePatch,inte
    const cancelled=/cancelad/i.test(error?.message||'');
    gatewayStatus.textContent=(cancelled?'Consulta cancelada. ':'No se completó la consulta: ')+(error?.message||'error desconocido')+' No se modificó el proyecto.';
   }finally{
-   consultationRunning=false;activeTaskId=null;approval.disabled=false;cancelTaskButton.hidden=true;cancelTaskButton.disabled=false;
+   consultationRunning=false;activeTaskId=null;approval.disabled=false;collaborationQuestion.disabled=false;collaborationTask.disabled=false;cancelTaskButton.hidden=true;cancelTaskButton.disabled=false;
    sendButton.disabled=!approval.checked||!intelligence?.externalReady;
   }
  }
