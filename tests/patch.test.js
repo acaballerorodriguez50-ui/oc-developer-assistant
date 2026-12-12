@@ -98,6 +98,6 @@ test('conserva y muestra todas las líneas de un diff superior a 240 líneas',()
   const review=createPatchReview(lines);
   assert.equal(review.complete,true);
   assert.equal(review.lineCount,300);
-  assert.equal(review.text.split('\\n').length,300);
+  assert.equal(review.text.split(String.fromCharCode(10)).length,300);
   assert.match(review.text,/línea 300$/);
 });
