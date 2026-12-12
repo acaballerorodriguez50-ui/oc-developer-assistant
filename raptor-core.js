@@ -24,6 +24,68 @@ export const PROVIDER_ROUTES=Object.freeze({
 });
 const PROVIDERS=new Set(['deepseek','claude','openai']);
 const preparedConsultations=new WeakMap();
+const MAX_TASK_HISTORY=50,MAX_TASK_TRACE=100,MAX_ACTIVE_TASKS=8;
+function createTaskCoordinator(){
+ const tasks=new Map(),trace=[];
+ let sequence=0;
+ const addTrace=entry=>{
+  trace.push(Object.freeze({...entry,at:Date.now()}));
+  if(trace.length>MAX_TASK_TRACE)trace.splice(0,trace.length-MAX_TASK_TRACE);
+ };
+ const trimTasks=()=>{
+  for(const [id,task] of tasks){
+   if(tasks.size<=MAX_TASK_HISTORY)break;
+   if(!['running','cancelling'].includes(task.status))tasks.delete(id);
+  }
+ };
+ const snapshot=task=>task?Object.freeze({
+  id:task.id,type:task.type,status:task.status,
+  startedAt:task.startedAt,completedAt:task.completedAt??null,
+  durationMs:task.durationMs??null,error:task.error??null
+ }):null;
+ const executeTask=async({type,run,signal}={})=>{
+  if(typeof type!=='string'||!type.trim()||type.length>80)throw Error('Tipo de tarea no válido');
+  if(typeof run!=='function')throw Error('La tarea necesita una función de ejecución válida');
+  const active=[...tasks.values()].filter(task=>['running','cancelling'].includes(task.status)).length;
+  if(active>=MAX_ACTIVE_TASKS)throw Error('Raptor tiene demasiadas tareas activas. Espera a que termine alguna.');
+  if(signal?.aborted)throw Error('Tarea cancelada antes de comenzar');
+  const id='raptor-task-'+(++sequence),startedAt=Date.now(),controller=new AbortController();
+  const task={id,type:type.trim(),status:'running',startedAt,controller,error:null};
+  tasks.set(id,task);trimTasks();addTrace({taskId:id,type:task.type,event:'started'});
+  let externalAbort=null;
+  if(signal){
+   externalAbort=()=>controller.abort();
+   signal.addEventListener('abort',externalAbort,{once:true});
+  }
+  try{
+   const result=await run({taskId:id,signal:controller.signal});
+   if(controller.signal.aborted)throw Error('Tarea cancelada');
+   task.status='completed';task.completedAt=Date.now();task.durationMs=task.completedAt-startedAt;
+   addTrace({taskId:id,type:task.type,event:'completed',durationMs:task.durationMs});
+   return result;
+  }catch(error){
+   task.status=controller.signal.aborted?'cancelled':'failed';
+   task.completedAt=Date.now();task.durationMs=task.completedAt-startedAt;
+   task.error=cleanError(error);
+   addTrace({taskId:id,type:task.type,event:task.status,error:task.error,durationMs:task.durationMs});
+   throw Error(task.status==='cancelled'?'Tarea cancelada':task.error);
+  }finally{
+   if(signal&&externalAbort)signal.removeEventListener('abort',externalAbort);
+   task.controller=null;
+  }
+ };
+ const cancelTask=id=>{
+  const task=tasks.get(id);
+  if(!task||!['running','cancelling'].includes(task.status)||!task.controller)return false;
+  if(task.status!=='cancelling'){task.status='cancelling';addTrace({taskId:id,type:task.type,event:'cancellation-requested'});}
+  task.controller.abort();
+  return true;
+ };
+ const getTaskStatus=id=>snapshot(tasks.get(id));
+ const getExecutionTrace=()=>trace.map(entry=>({...entry}));
+ return Object.freeze({executeTask,cancelTask,getTaskStatus,getExecutionTrace});
+}
+
 const freezeConsultation=value=>{
  if(value&&typeof value==='object'&&!Object.isFrozen(value)){
   for(const child of Object.values(value))freezeConsultation(child);
@@ -141,10 +203,15 @@ export function createProviderRouter({transport=null,enabledProviders=['deepseek
 
 export function createRaptorCore({localReasoner=null,providerTransport=null,enabledProviders,timeoutMs}={}){
  const providers=createProviderRouter({transport:providerTransport,enabledProviders,timeoutMs});
+ const tasks=createTaskCoordinator();
  return Object.freeze({
+  executeTask:tasks.executeTask,
+  cancelTask:tasks.cancelTask,
+  getTaskStatus:tasks.getTaskStatus,
+  getExecutionTrace:tasks.getExecutionTrace,
   reasonAboutIssue(...args){
    if(typeof localReasoner!=='function')throw Error('El razonamiento local no está conectado');
-   return localReasoner(...args);
+   return tasks.executeTask({type:'local-reasoning',run:()=>localReasoner(...args)});
   },
   prepareExternalConsultation({task='general',question,context={}}={}){
    if(!Object.hasOwn(PROVIDER_ROUTES,task))throw Error('Tipo de tarea no reconocido');
