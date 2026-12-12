@@ -182,6 +182,25 @@ test('el razonamiento local pasa por el coordinador sin duplicar la memoria',asy
  assert.equal(core.getExecutionTrace()[0].type,'local-reasoning');
  assert.equal(core.getExecutionTrace()[1].event,'completed');
 });
+test('cancelar la generación de propuestas se propaga al razonamiento local hijo',async()=>{
+ let childSignal=null,visibleParent=null,markChildStarted;
+ const childStarted=new Promise(resolve=>{markChildStarted=resolve});
+ const core=createRaptorCore({localReasoner:async(_project,_version,_issue,{signal}={})=>{
+  childSignal=signal;markChildStarted();
+  return new Promise((resolve,reject)=>signal.addEventListener('abort',()=>reject(Error('razonamiento interrumpido')),{once:true}));
+ }});
+ const pending=core.executeTask({type:'proposal-generation',onTaskCreated:task=>{visibleParent=task},run:({signal})=>core.reasonAboutIssue('project','version',{code:'Eval'},{signal})});
+ await childStarted;
+ assert.equal(visibleParent.status,'running');
+ assert.equal(core.cancelTask(visibleParent.id),true);
+ await assert.rejects(pending,/Tarea cancelada/);
+ assert.equal(childSignal.aborted,true);
+ assert.equal(core.getTaskStatus(visibleParent.id).status,'cancelled');
+ const child=core.getExecutionTrace().find(event=>event.type==='local-reasoning'&&event.event==='started');
+ assert.ok(child);
+ assert.equal(core.getTaskStatus(child.taskId).status,'cancelled');
+});
+
 test('el coordinador limita tareas simultáneas y no inicia tareas ya canceladas',async()=>{
  const core=createRaptorCore();
  const controller=new AbortController();controller.abort();
