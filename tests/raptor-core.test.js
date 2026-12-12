@@ -209,9 +209,12 @@ test('una consulta externa puede cancelarse desde el coordinador y no continúa 
   return new Promise((resolve,reject)=>signal.addEventListener('abort',()=>reject(Error('transporte interrumpido')),{once:true}));
  }});
  const prepared=core.prepareExternalConsultation({task:'general',question:'Comprueba esta hipótesis'});
- const pending=core.consultExternal({prepared,consent:true});
+ let visibleTask=null;
+ const pending=core.consultExternal({prepared,consent:true,onTaskCreated:task=>{visibleTask=task}});
+ assert.equal(visibleTask.status,'running');
+ assert.match(visibleTask.id,/^raptor-task-/);
  await started;
- const task=core.getExecutionTrace().find(x=>x.event==='started');
+ const task=visibleTask;
  assert.equal(core.cancelTask(task.taskId),true);
  await assert.rejects(pending,/Tarea cancelada/);
  assert.equal(core.getTaskStatus(task.taskId).status,'cancelled');
