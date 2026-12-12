@@ -14,6 +14,8 @@ Se añadió un coordinador de tareas interno a `createRaptorCore()` con estas op
 
 El razonamiento local existente (`reasonAboutIssue`) pasa ahora por el coordinador. La función original de aprendizaje sigue siendo responsable del razonamiento y de su memoria; no se ha duplicado.
 
+La importación de repositorios públicos desde GitHub también se ejecuta como tarea `github-import` mediante `executeTask`. La interfaz usa el identificador del coordinador para cancelar; el `AbortSignal` se propaga al importador y a las descargas concurrentes. La fase de guardado atómico desactiva la cancelación, porque no es seguro interrumpir una transacción ya iniciada.
+
 El análisis estático del proyecto también se ejecuta como tarea `local-analysis` mediante `executeTask`. El analizador comprueba la señal de cancelación durante el recorrido y cede el control al navegador cada 16 archivos para que la cancelación pueda procesarse. La interfaz permite solicitar la cancelación y muestra el resultado como cancelado sin modificar archivos. La generación de propuestas también se ejecuta como tarea `proposal-generation`; su señal se propaga a las tareas hijas `local-reasoning`, de modo que cancelar la operación principal interrumpe el razonamiento cooperativo pendiente. Las propuestas completadas antes de cancelar se conservan en la memoria de aprendizaje; no se modifica el proyecto.
 
 ## Estados
@@ -36,10 +38,13 @@ La cancelación es cooperativa: la función ejecutada debe respetar la señal `A
 
 ## Límites de seguridad
 
+- RaptorCore coordina el ciclo de la importación GitHub, pero el servicio de importación conserva la propiedad de la operación de almacenamiento.
+- La importación GitHub verifica y descarga antes de entrar en la fase atómica de guardado; durante esa fase la interfaz deshabilita la cancelación.
 - El coordinador no escribe archivos ni acepta propuestas.
 - La interfaz comprueba que el proyecto y la versión analizada sigan siendo los actuales antes de mostrar el resultado o iniciar propuestas.
 - La generación de cada propuesta vuelve a comprobar la vigencia después del razonamiento y antes de persistirla; si el proyecto cambió, se detiene y no guarda una propuesta obsoleta.
 - La generación de propuestas es una tarea coordinada cancelable; la cancelación se propaga a los razonamientos locales hijos. Los registros de propuestas ya completados se conservan, pero no se escriben archivos del proyecto.
+- La importación GitHub es cancelable durante la resolución, el inventario y la descarga; al comenzar el guardado atómico, la interfaz deshabilita la cancelación y deja terminar la operación.
 - No transmite información por sí mismo: la consulta externa solo envía la vista previa aprobada y mantiene la autorización explícita existente.
 - La cancelación de consultas externas se propaga al enrutador y al transporte mediante `AbortSignal`; el proveedor debe respetar la señal para detener el trabajo remoto.
 - No reemplaza IndexedDB, el sistema de versiones ni el motor de aprendizaje.
@@ -61,9 +66,10 @@ Se añadieron pruebas para:
 10. Rechazo de una propuesta si la versión de origen deja de estar vigente durante el razonamiento.
 11. Propagación de cancelación desde la generación de propuestas a su razonamiento local hijo.
 12. Rechazo inmediato del razonamiento local cuando recibe una señal ya cancelada.
+13. Cancelación de una importación GitHub coordinada sin crear proyecto ni versión parcial.
 
 La suite y la compilación Pages sin publicar deben pasar en CI antes de considerar aceptable esta pieza.
 
 ## Próximo paso
 
-Continuar integrando operaciones locales que se beneficien del ciclo común, sin trasladar al coordinador la propiedad de archivos ni del versionado. La coordinación del análisis y la protección frente a propuestas obsoletas ya están cubiertas por pruebas automatizadas; falta seguir ampliando la cobertura de tareas y validar los contratos de extremo a extremo. Las escrituras y versiones siguen fuera del coordinador. La consulta externa está integrada a nivel de coordinación, pero no se ha conectado a un proveedor real.
+Continuar auditando las operaciones de copia y recuperación. Por ahora, `makeProjectBackup`, `loadAnyBackup` y `restoreProjectBackup` permanecen como servicios independientes: generan y validan ZIP de forma síncrona y la restauración escribe varias tablas dentro de una transacción; todavía no ofrecen puntos de cancelación seguros antes de la fase de escritura. No se debe presentar como cancelable una tarea que pueda seguir escribiendo después de que el coordinador la marque como cancelada. La próxima mejora, si las pruebas justifican el coste, será dividir esas operaciones en fases verificables y cancelables antes de la transacción final. La consulta externa está integrada a nivel de coordinación, pero no se ha conectado a un proveedor real.
