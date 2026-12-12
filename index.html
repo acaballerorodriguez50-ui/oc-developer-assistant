@@ -106,6 +106,30 @@
   <h3>Historial de versiones</h3>
   <section id="ls"></section>
  </details>
+ <details id="workspaceCodingAssistant" class="workspace-group" data-workspace-panel="assistant">
+  <summary>Asistente de Código</summary>
+  <section id="codingAssistantPanel" class="coding-assistant" aria-label="Asistente de Código">
+   <div class="coding-assistant-heading"><strong>Asistente de Código</strong><span>Raptor Core</span></div>
+   <p class="hint">Interfaz inicial integrada. El análisis y el razonamiento se realizan localmente; los archivos sin guardar no se incluyen.</p>
+   <label for="codingAssistantFiles"><b>Archivos del proyecto</b></label>
+   <div id="codingAssistantFiles" class="coding-assistant-files"></div>
+   <p id="codingAssistantSelection" class="hint">0 de 4 archivos seleccionados</p>
+   <div class="coding-assistant-actions">
+    <button class="big" id="codingAssistantRefresh" type="button">Actualizar archivos</button>
+    <button class="big" id="codingAssistantPrepare" type="button" disabled>Preparar contexto</button>
+   </div>
+   <section id="codingAssistantContext" class="coding-assistant-context" hidden aria-label="Vista previa del contexto"></section>
+   <label for="codingAssistantQuestion"><b>Qué quieres resolver</b></label>
+   <textarea id="codingAssistantQuestion" rows="3" maxlength="2000" placeholder="Describe el problema o la duda."></textarea>
+   <div class="coding-assistant-actions">
+    <button class="big primary" id="codingAssistantAnalyze" type="button">Analizar proyecto</button>
+    <button class="big" id="codingAssistantExplain" type="button" disabled>Explicar hallazgo</button>
+   </div>
+   <button class="big" id="codingAssistantOpenFile" type="button" disabled>Abrir hallazgo en el editor</button>
+   <p class="hint">Programar y explicar código libremente necesitan un modelo generativo conectado. La consulta externa sigue desactivada; no se envía código a ningún proveedor.</p>
+   <pre id="codingAssistantOutput" class="coding-assistant-output" hidden></pre>
+  </section>
+ </details>
  <details id="workspaceAnalysis" class="workspace-group" data-workspace-panel="analysis">
   <summary>Análisis y aprendizaje</summary>
   <div class="acc"><button class="big primary" id="analyze">Analizar proyecto</button><small>Revisa los archivos una sola vez. No ejecuta el código ni modifica el proyecto.</small></div>
@@ -136,6 +160,7 @@
  <nav id="workspaceNav" class="workspace-nav" role="tablist" aria-label="Áreas de trabajo del proyecto">
   <button type="button" role="tab" data-workspace-target="files" aria-controls="workspaceFiles" aria-selected="true">Archivos</button>
   <button type="button" role="tab" data-workspace-target="analysis" aria-controls="workspaceAnalysis" aria-selected="false">Análisis</button>
+  <button type="button" role="tab" data-workspace-target="assistant" aria-controls="workspaceCodingAssistant" aria-selected="false">Asistente</button>
   <button type="button" role="tab" data-workspace-target="changes" aria-controls="workspaceChanges" aria-selected="false">Cambios</button>
   <button type="button" role="tab" data-workspace-target="history" aria-controls="workspaceHistory" aria-selected="false">Historial</button>
  </nav>
