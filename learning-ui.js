@@ -76,9 +76,7 @@ export async function initLearningPanel({projectId,versionId,onPreparePatch,inte
  const proposals=el('section','learning-results');proposals.id='learningProposals';
  const addBtn=button('Registrar experiencia',async()=>{form.hidden=!form.hidden;if(!form.hidden)await refreshSupersedesOptions()},'big');
  const listBtn=button('Consultar lecciones',()=>showLessons(),'big');
- const suggestBtn=button('Analizar y proponer mejoras',()=>generateProposals(),'big primary');
- suggestBtn.disabled=!projectId||!versionId;
- actions.append(addBtn,listBtn,suggestBtn);root.append(actions);
+ actions.append(addBtn,listBtn);root.append(actions);
  const scope=field(form,'Dónde debe servir este conocimiento',select([['project','Solo este proyecto'],['reusable','Conocimiento técnico reutilizable']]));
  const sourceType=field(form,'Origen de esta experiencia',select([['manual','Registro manual'],['manual-test','Prueba manual en dispositivo'],['import','Importación']]));
  const sourceRef=field(form,'Referencia de origen',el('input'));sourceRef.placeholder='Ej.: selftest_2026-12-07T19:27:48.425Z';
@@ -197,10 +195,13 @@ export async function initLearningPanel({projectId,versionId,onPreparePatch,inte
    }
   }catch(e){note(lessons,'No se pudieron leer las lecciones: '+e.message,'warn')}
  }
- async function generateProposals(){
-  suggestBtn.disabled=true;suggestBtn.textContent='Analizando…';proposals.replaceChildren(el('h4','','Propuestas de revisión'));
-  try{const snaps=await V.snaps(projectId),latest=snaps.reduce((a,b)=>!a||b.n>a.n?b:a,null);if(!latest){note(proposals,'Este proyecto todavía no tiene una versión para analizar.');return}
-   const files=await V.read(latest.id),report=await analyzeSnapshot(latest,files),issues=report.issues.slice(0,20);
+ let lastAnalysis=null;
+ async function generateProposals(analysis=lastAnalysis){
+  if(!analysis?.report||!analysis?.files||!analysis?.latest){note(proposals,'Primero ejecuta el análisis del proyecto.');return false}
+  lastAnalysis=analysis;
+  const {report,files,latest}=analysis;
+  proposals.replaceChildren(el('h4','','Propuestas de revisión'));
+  try{const issues=report.issues.slice(0,20);
    if(!issues.length){note(proposals,'El analizador no encontró señales que pueda convertir en propuestas. Esto no demuestra que el proyecto esté libre de errores.');return}
    for(const issue of issues){const enrichedIssue={...issue,sourceContext:sourceContextForIssue(issue,files)};const reasoner=typeof intelligence?.reasonAboutIssue==='function'?(...args)=>intelligence.reasonAboutIssue(...args):undefined;const proposal=await proposeFromIssue(projectId,latest.id,enrichedIssue,{reasoner});const card=el('article','learning-card');
     card.append(el('strong','',proposal.title),el('small','',proposal.status+' · confianza '+proposal.confidence+' · versión #'+latest.n),
@@ -242,8 +243,9 @@ export async function initLearningPanel({projectId,versionId,onPreparePatch,inte
     proposals.append(card)
    }
    note(proposals,'Se generaron '+issues.length+' propuestas heurísticas a partir de señales del analizador. No son diagnósticos confirmados ni correcciones automáticas.');
-  }catch(e){note(proposals,'No se pudieron preparar propuestas: '+e.message,'warn')}
-  finally{suggestBtn.disabled=false;suggestBtn.textContent='Analizar y proponer mejoras'}
+   return true;
+  }catch(e){note(proposals,'No se pudieron preparar propuestas: '+e.message,'warn');return false}
  }
  try{const saved=await listProposals(projectId);if(saved.length){proposals.append(el('h4','','Propuestas anteriores'));for(const p of saved.slice(0,12)){const c=el('article','learning-card');c.append(el('strong','',p.title),el('small','',(stateName[p.status]||p.status)+' · '+(p.sourceVersionId||'sin versión de origen')),el('p','',p.problem),el('p','',p.recommendation));proposals.append(c)}}}catch(e){note(proposals,'No se pudieron recuperar propuestas: '+e.message,'warn')}
+ return {generateProposals};
 }
