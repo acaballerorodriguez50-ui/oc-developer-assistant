@@ -11,17 +11,32 @@ const app=readFileSync(new URL('../app.js',import.meta.url),'utf8');
 const learningUi=readFileSync(new URL('../learning-ui.js',import.meta.url),'utf8');
 const vcs=readFileSync(new URL('../vcs.js',import.meta.url),'utf8');
 
-test('la pantalla de trabajo ofrece cuatro áreas y cada pestaña apunta a un panel real',()=>{
+test('la pantalla de trabajo ofrece cinco áreas y cada pestaña apunta a un panel real',()=>{
   const targets=[...html.matchAll(/data-workspace-target="([^"]+)"/g)].map(x=>x[1]);
   const panels=[...html.matchAll(/data-workspace-panel="([^"]+)"/g)].map(x=>x[1]);
-  assert.deepEqual(targets,['files','analysis','changes','history']);
-  assert.deepEqual(panels,['files','history','analysis','changes']);
+  assert.deepEqual(targets,['files','analysis','assistant','changes','history']);
+  assert.deepEqual(panels,['files','history','assistant','analysis','changes']);
   for(const name of targets){
     assert.match(html,new RegExp('id="workspace'+name[0].toUpperCase()+name.slice(1)+'"'));
     assert.match(html,new RegExp('aria-controls="workspace'+name[0].toUpperCase()+name.slice(1)+'"'));
   }
 });
 
+test('el asistente integrado tiene una pestaña real y reutiliza el editor existente',()=>{
+ assert.match(html,/id="workspaceCodingAssistant"[^>]*data-workspace-panel="assistant"/);
+ assert.match(html,/id="codingAssistantFiles"/);
+ assert.match(html,/id="codingAssistantPrepare"/);
+ assert.match(html,/id="codingAssistantAnalyze"/);
+ assert.match(html,/id="codingAssistantExplain"/);
+ assert.match(app,/initCodingAssistantPanel\(\{projectId:id,core:raptorAI/);
+ assert.match(app,/assistantEditor\.selectFile\(path\)/);
+ assert.match(controller,/assistant:'Programa, analiza y consulta/);
+});
+test('los módulos del asistente se incluyen en la caché offline versionada',()=>{
+ assert.match(worker,/'coding-assistant-adapter\.js'/);
+ assert.match(worker,/'coding-assistant-ui\.js'/);
+ assert.match(worker,/const VER='0\.3\.3',PFX='oc-dev-',C=PFX\+VER\+'-r11'/);
+});
 test('la navegación mantiene una sola sección abierta y admite teclado',()=>{
   assert.match(controller,/for\(const item of panels\)item\.open=item===panel/);
   assert.match(controller,/ArrowLeft.*ArrowRight.*Home.*End/);
