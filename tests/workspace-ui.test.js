@@ -65,6 +65,14 @@ test('el análisis es un único comando con capa sencilla y avanzada reutilizand
   assert.match(learningUi,/return \{generateProposals\}/);
 });
 
+test('la consulta externa muestra destinos posibles y consume la autorización después del intento',()=>{
+  assert.match(learningUi,/Proveedores que podrían recibir la consulta/);
+  assert.match(learningUi,/preview\.providers/);
+  assert.match(learningUi,/preparedConsultation=null/);
+  assert.match(learningUi,/prepara una vista previa nueva y autoriza de nuevo/);
+  assert.match(learningUi,/sendButton\.disabled=true/);
+});
+
 test('la importación GitHub usa el coordinador común y un solo control de cancelación',()=>{
   const start=app.indexOf("$('ghOpen').onclick=");
   const end=app.indexOf("$('msgX').onclick",start);
