@@ -313,3 +313,14 @@ test('el historial antiguo conserva el nombre de archivo usado por cada entrada'
  assert.match(legacyImport,/previewOnly:true/);
  assert.match(legacyImport,/const lessons=await o\.lessons\.all\(\),refs=new Set\(lessons\.filter\(x=>x\.scope==='project'&&x\.projectId===projectId\)/);
 });
+
+
+test('la UI bloquea el guardado si la revisión del diff no está completa',()=>{
+  assert.match(html,/id="patchAccept" disabled/);
+  assert.match(app,/reviewComplete:review\.complete/);
+  assert.match(app,/\$\('patchAccept'\)\.disabled=!review\.complete/);
+  assert.match(app,/p\.reviewComplete!==true\|\|\$\('patchAccept'\)\.disabled/);
+  assert.match(app,/function clearPatchReview\(\)\{pendingPatch=null;\$\('patchAccept'\)\.disabled=true/);
+  assert.match(app,/Diff completo: '\+review\.lineCount\+' líneas/);
+  assert.doesNotMatch(app,/lines\.slice\(0,240\)/);
+});
