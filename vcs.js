@@ -428,6 +428,7 @@ export async function verifyProjectBackup(input,parsedEntries=null,{signal,onPha
  }
  const snapshots=manifest.snapshots,snapshotIds=new Set(),used=new Set();
  for(let i=0;i<snapshots.length;i++){
+  await backupCheckpoint(signal,onPhase,'checking-history');
   const s=snapshots[i],check=await inspectSnapshot(s,project.id,false);
   if(!check.ok||s.n!==i+1||s.parent!==i||!isHash(s.th)||s.th!==check.th||!['dev','restore'].includes(s.kind)||snapshotIds.has(s.id))
    throw Error('El historial de la copia contiene una versión inválida o repetida.');
