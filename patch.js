@@ -83,5 +83,5 @@ export async function preparePatch(snapshot, baseFiles, proposal) {
 // Solo una lista de diff calculada por completo permite autorizar el guardado.
 export function createPatchReview(lines){
   if(!Array.isArray(lines))return{complete:false,lineCount:0,text:'No se pudo calcular el diff completo. No es posible revisar ni guardar este cambio.'};
-  return{complete:true,lineCount:lines.length,text:lines.join('\\n')};
+  return{complete:true,lineCount:lines.length,text:lines.join(String.fromCharCode(10))};
 }
