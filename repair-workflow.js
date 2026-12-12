@@ -1,5 +1,7 @@
 // Guarda un cambio revisado, inspecciona los archivos modificados, verifica la versión persistida y solicita su reanálisis.
-// Security es obligatorio: si falta o no puede completar la inspección, no se escribe.
+// La inspección oficial de Security es obligatoria y no se puede sustituir desde la interfaz.
+import { inspectSecurityChanges } from './security.js';
+
 function sameBytes(left, right) {
   if (!(left instanceof Uint8Array) || !(right instanceof Uint8Array) || left.length !== right.length) return false;
   for (let index = 0; index < left.length; index++) if (left[index] !== right[index]) return false;
@@ -13,8 +15,7 @@ export async function commitApprovedPatch({
   files,
   message,
   vcs,
-  analysis,
-  security
+  analysis
 } = {}) {
   if (approved !== true) throw Error('El cambio necesita aprobación explícita antes de guardarse.');
   if (typeof projectId !== 'string' || !projectId) throw Error('Proyecto no válido.');
@@ -24,10 +25,6 @@ export async function commitApprovedPatch({
     if (typeof vcs?.[name] !== 'function') throw Error('El sistema de versiones no está disponible: ' + name);
   }
   if (typeof analysis?.request !== 'function') throw Error('El sistema de análisis compartido no está disponible.');
-  if (typeof security?.inspectSecurityChanges !== 'function') {
-    throw Error('La inspección de seguridad no está disponible. No se guardó ningún cambio.');
-  }
-
   // Identifica los archivos realmente añadidos o modificados comparando con la versión base.
   const baseFiles = await vcs.read(baseVersionId);
   if (!baseFiles || typeof baseFiles !== 'object' || Array.isArray(baseFiles)) {
@@ -42,7 +39,7 @@ export async function commitApprovedPatch({
   }
 
   // La inspección se ejecuta antes de commit(). Los hallazgos o análisis incompletos bloquean la escritura.
-  const securityReport = await security.inspectSecurityChanges(changedFiles);
+  const securityReport = inspectSecurityChanges(changedFiles);
   if (!securityReport || securityReport.complete !== true ||
       !Array.isArray(securityReport.findings) || securityReport.findings.length > 0) {
     return {
