@@ -476,7 +476,7 @@ $('patchAccept').onclick=guard(async()=>{
  out('Cambio aceptado. Versión #'+saved.n+' guardada y verificada; la versión anterior permanece intacta.'+sequenceRepairNote(saved)+'\n'+reanalysisMessage+proposalStatusWarning+(lessonSaved?'':'\nAviso: la lección experimental no se registró. Motivo: '+lessonWarning));if(saved.sequenceRepair)await V.markSequenceRepairReported(saved.sequenceRepair.key);
   window.RaptorWorkspace?.activate('analysis');await renderWork();
 });
-document.addEventListener('raptor-legacy-imported',event=>{if(event.detail?.projectId===pid&&currentView==='work')void renderWork()});
+document.addEventListener('raptor-legacy-imported',event=>{if(event.detail?.projectId===pid&&currentView==='work')void renderWork().then(()=>out(event.detail.duplicateImport?'Esta copia ya estaba migrada. No se añadieron duplicados.':'Migración completada: '+event.detail.filesAdded+' archivo(s) y '+event.detail.lessonsAdded+' lección(es) experimental(es).'))});
 async function refreshPatchFiles(id=pid,generation=seq){
  const sel=$('patchFile');
  if(!id){if(pid!==id||seq!==generation)return false;sel.replaceChildren(new Option('Abre un proyecto primero',''));return true}
