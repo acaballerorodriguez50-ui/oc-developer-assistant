@@ -228,11 +228,13 @@ export async function proposeFromIssue(projectId,versionId,issue,{reasoner=reaso
 
  
 // Razonamiento local explicable: separa señales observadas de hipótesis y recomendaciones.
-export async function reasonAboutIssue(projectId,versionId,issue={}){
+export async function reasonAboutIssue(projectId,versionId,issue={}, {signal}={}){
  if(!projectId||typeof projectId!=='string'||!versionId||typeof versionId!=='string')throw Error('Se necesita un proyecto y una versión de origen');
  if(!issue||typeof issue!=='object'||Array.isArray(issue))throw Error('El hallazgo no tiene un formato válido');
+ if(signal?.aborted)throw Error('Razonamiento cancelado');
  const guidance=guidanceForIssue(issue);
  const [relatedLessons,historicalLessons]=await Promise.all([findRelevantLessons(projectId,issue),findHistoricalLessons(projectId,issue)]);
+ if(signal?.aborted)throw Error('Razonamiento cancelado');
  const code=String(issue.code||'hallazgo').trim()||'hallazgo';
  const path=typeof issue.path==='string'?issue.path:'';
  const line=Number.isSafeInteger(issue.line)&&issue.line>0?issue.line:null;
