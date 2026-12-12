@@ -321,6 +321,11 @@ test('un cambio preparado pasa a guardado y exige evidencia para validarse',asyn
 });
 
 
+test('reasonAboutIssue respeta una cancelación recibida antes de consultar la memoria',async()=>{
+ const controller=new AbortController();controller.abort();
+ await assert.rejects(reasonAboutIssue('cancelled-project','cancelled-project:1',{code:'Eval'},{signal:controller.signal}),/Razonamiento cancelado/);
+});
+
 test('proposeFromIssue descarta el razonamiento si el proyecto dejó de estar vigente',async()=>{
  let checks=0;
  await assert.rejects(proposeFromIssue('stale-project','stale-project:1',{code:'Eval'}, {
