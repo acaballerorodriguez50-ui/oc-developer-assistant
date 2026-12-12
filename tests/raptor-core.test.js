@@ -187,3 +187,33 @@ test('el coordinador limita tareas simultáneas y no inicia tareas ya canceladas
  const controller=new AbortController();controller.abort();
  await assert.rejects(core.executeTask({type:'cancelled-before-start',signal:controller.signal,run:async()=>true}),/cancelada antes de comenzar/);
 });
+
+
+test('las consultas externas pasan por el coordinador común y devuelven su identificador de tarea',async()=>{
+ const core=createRaptorCore({providerTransport:async()=>({content:'revisión independiente'})});
+ const prepared=core.prepareExternalConsultation({task:'analysis',question:'Revisa esta propuesta'});
+ const result=await core.consultExternal({prepared,consent:true});
+ assert.equal(result.content,'revisión independiente');
+ assert.match(result.taskId,/^raptor-task-/);
+ assert.equal(core.getTaskStatus(result.taskId).status,'completed');
+ const events=core.getExecutionTrace().filter(x=>x.taskId===result.taskId).map(x=>x.event);
+ assert.deepEqual(events,['started','completed']);
+});
+
+test('una consulta externa puede cancelarse desde el coordinador y no continúa al proveedor de respaldo',async()=>{
+ const calls=[];
+ let markStarted;
+ const started=new Promise(resolve=>{markStarted=resolve});
+ const core=createRaptorCore({providerTransport:async({provider,signal})=>{
+  calls.push(provider);markStarted();
+  return new Promise((resolve,reject)=>signal.addEventListener('abort',()=>reject(Error('transporte interrumpido')),{once:true}));
+ }});
+ const prepared=core.prepareExternalConsultation({task:'general',question:'Comprueba esta hipótesis'});
+ const pending=core.consultExternal({prepared,consent:true});
+ await started;
+ const task=core.getExecutionTrace().find(x=>x.event==='started');
+ assert.equal(core.cancelTask(task.taskId),true);
+ await assert.rejects(pending,/Tarea cancelada/);
+ assert.equal(core.getTaskStatus(task.taskId).status,'cancelled');
+ assert.equal(calls.length,1);
+});
