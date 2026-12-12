@@ -130,21 +130,24 @@ test('leer archivos para propuestas comprueba la versión antes y después y no 
 
 
 test('la interfaz recibe el estado compartido y puede cancelar una tarea iniciada desde otra área',async()=>{
- const gate=deferred(),started=deferred(),states=[];
+ const firstGate=deferred(),firstStarted=deferred(),secondGate=deferred(),secondStarted=deferred(),states=[];
+ let calls=0;
  const h=harness({
   onStateChange:state=>states.push({active:Boolean(state.active),cached:Boolean(state.cached)}),
-  analyze:async()=>{started.resolve();return gate.promise}
+  analyze:async()=>{if(++calls===1){firstStarted.resolve();return firstGate.promise}secondStarted.resolve();return secondGate.promise}
  });
  const pending=h.coordinator.request();
- await started.promise;
+ await firstStarted.promise;
  assert.deepEqual(states,[{active:true,cached:false}]);
  assert.equal(h.coordinator.cancel(),true);
  await assert.rejects(pending,/cancelado/i);
  assert.deepEqual(states,[{active:true,cached:false},{active:false,cached:false}]);
+ firstGate.resolve({late:true});
+ await Promise.resolve();
  const retry=h.coordinator.request();
- await Promise.resolve();await Promise.resolve();
+ await secondStarted.promise;
  assert.deepEqual(states[2],{active:true,cached:false});
- gate.resolve({ok:true});
+ secondGate.resolve({ok:true});
  await retry;
  assert.deepEqual(states[3],{active:false,cached:true});
 });
