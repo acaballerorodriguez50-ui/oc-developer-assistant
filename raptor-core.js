@@ -221,7 +221,7 @@ export function createRaptorCore({localReasoner=null,providerTransport=null,enab
    const availableRoute=providers.routeFor(task);
    const route=selectedProviders===undefined?availableRoute:(Array.isArray(selectedProviders)&&selectedProviders.length>0&&selectedProviders.length<=availableRoute.length&&selectedProviders.every((provider,index)=>PROVIDERS.has(provider)&&availableRoute.includes(provider)&&selectedProviders.indexOf(provider)===index)?[...selectedProviders]:[]);
    if(!route.length)throw Error('Selecciona al menos un proveedor habilitado para esta tarea.');
-   const consultation=freezeConsultation({...prepared,task,providers:[...route],requiresApproval:true});
+   const consultation=freezeConsultation({...prepared,task,providers:[...route],preview:{...prepared.preview,providers:[...route]},requiresApproval:true});
    preparedConsultations.set(consultation,{task,messages:prepared.messages,approvedRoute:[...route],consumed:false});
    return consultation;
   },
