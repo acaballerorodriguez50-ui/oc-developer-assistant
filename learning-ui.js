@@ -225,7 +225,7 @@ export async function initLearningPanel({projectId,versionId,onPreparePatch,inte
   proposals.replaceChildren(el('h4','','Propuestas de revisión'));
   try{const issues=report.issues.slice(0,20);
    if(!issues.length){note(proposals,'El analizador no encontró señales que pueda convertir en propuestas. Esto no demuestra que el proyecto esté libre de errores.');return false}
-   for(const issue of issues){const enrichedIssue={...issue,sourceContext:sourceContextForIssue(issue,files)};const reasoner=typeof intelligence?.reasonAboutIssue==='function'?(...args)=>intelligence.reasonAboutIssue(...args):undefined;const proposal=await proposeFromIssue(projectId,latest.id,enrichedIssue,{reasoner});const card=el('article','learning-card');
+   for(const issue of issues){const enrichedIssue={...issue,sourceContext:sourceContextForIssue(issue,files)};const reasoner=typeof intelligence?.reasonAboutIssue==='function'?(...args)=>intelligence.reasonAboutIssue(...args):undefined;const proposal=await proposeFromIssue(projectId,latest.id,enrichedIssue,{reasoner,isCurrent:analysis.isCurrent});const card=el('article','learning-card');
     card.append(el('strong','',proposal.title),el('small','',proposal.status+' · confianza '+proposal.confidence+' · versión #'+latest.n),
      el('p','',proposal.problem),el('p','hint','Evidencia revisada: '+proposal.evidence),el('p','','Causa posible: '+proposal.cause),el('p','','Sugerencia: '+proposal.recommendation),el('p','','Pruebas sugeridas: '+proposal.tests),el('p','hint',proposal.risks));
     if(proposal.observedFacts?.length||proposal.hypotheses?.length||proposal.alternatives||proposal.reasoning?.length){
