@@ -152,7 +152,12 @@ const closeGlobalMenu=()=>{const m=$('globalMenu'),b=$('menuToggle');if(m)m.hidd
 $('menuToggle').onclick=()=>{const m=$('globalMenu'),b=$('menuToggle');m.hidden=!m.hidden;b.setAttribute('aria-expanded',String(!m.hidden))};
 $('settingsOpen').onclick=()=>{settingsReturn=currentView;closeGlobalMenu();history.pushState({v:'settings',returnView:settingsReturn},'');show('settings');void status()};
 $('settingsBack').onclick=()=>{if(history.state?.v==='settings')history.back();else show(settingsReturn)};
-$('logsOpen').onclick=()=>{closeGlobalMenu();history.pushState({v:'tools'},'');show('tools');$('lg').click()};
+async function showActivityLog({detailed=false}={}){
+ const limit=detailed?40:10,rows=await V.logs(limit);
+ const heading=detailed?'Registro detallado · últimos 40 eventos':'Actividad reciente · últimos 10 eventos';
+ out(heading+'\n'+(rows.map(x=>new Date(x.t).toLocaleTimeString()+' '+x.lv+' '+x.m).join('\n')||'El registro está vacío.'));
+}
+$('logsOpen').onclick=()=>{closeGlobalMenu();history.pushState({v:'tools'},'');show('tools');void guard(()=>showActivityLog())()};
 document.addEventListener('click',e=>{if(!e.target.closest('#globalMenu')&&!e.target.closest('#menuToggle'))closeGlobalMenu()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)status().catch(e=>V.log('warn','No se pudo actualizar el estado de almacenamiento: '+e.message))});
 $('back').onclick=safe(()=>{if(history.state&&history.state.v==='work')history.back();else return goHome()});
@@ -430,7 +435,7 @@ $('cmp').onclick=guard(async()=>{const ids=[...document.querySelectorAll('#ls in
 $('healthRunNow').onclick=()=>void runDiagnostic(true);
 $('tt').onclick=()=>void runDiagnostic(true,{showReport:true});
 $('cp').onclick=guard(async()=>{const report=$('selftestOut').textContent;if(!report)return out('Primero ejecuta el autodiagnóstico.');await navigator.clipboard.writeText(report);out('✔ Informe de autodiagnóstico copiado. Ya puedes pegarlo en el chat.')});
-$('lg').onclick=guard(async()=>out((await V.logs(40)).map(x=>`${new Date(x.t).toLocaleTimeString()} ${x.lv} ${x.m}`).join('\n')||'El registro está vacío'));
+$('lg').onclick=guard(()=>showActivityLog({detailed:true}));
 if('serviceWorker'in navigator){
  let hasController=Boolean(navigator.serviceWorker.controller);
  const showWaiting=worker=>{
