@@ -68,12 +68,12 @@ test('un cambio aprobado solicita el reanálisis de la versión guardada al coor
 
 
 test('Security inspecciona los archivos modificados y bloquea reparaciones inseguras antes de escribir',()=>{
- assert.match(app,/security:\\{inspectSecurityChanges\\}/);
+ assert.match(app,/security:\{inspectSecurityChanges\}/);
  assert.match(security,/export function inspectSecurityChanges/);
  assert.match(repairWorkflow,/security\?\.inspectSecurityChanges/);
  assert.match(repairWorkflow,/security\.inspectSecurityChanges\(changedFiles\)/);
  assert.match(repairWorkflow,/securityBlocked:true/);
- assert.match(repairWorkflow,/securityReport\.findings\.length>0/);
+ assert.match(repairWorkflow,/securityReport\.findings\.length\s*>\s*0/);
  assert.match(app,/Raptor bloqueó el guardado por seguridad/);
 });
 
