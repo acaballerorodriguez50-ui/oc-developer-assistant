@@ -1,5 +1,5 @@
 import*as V from './vcs.js';import*as db from './db.js';import{importGitHubProject,findGitHubNameConflict}from'./github-import.js';import{run}from './selftest.js';import{analyzeSnapshot,formatBytes,classifyFile}from'./analyzer.js';import{preparePatch}from'./patch.js';import{initLearningPanel}from'./learning-ui.js';import{ensureInitialLessons,saveLesson,listLessons,findRelevantLessons,findHistoricalLessons,updateProposalStatus,reasonAboutIssue}from'./learning.js';import{redactSecrets}from'./security.js';import{initAssistantEditor}from'./assistant-editor.js';import{createRaptorCore}from'./raptor-core.js';
-const VER='0.3.3',$=i=>document.getElementById(i),errorDetails=error=>{if(error instanceof Error){const stack=typeof error.stack==='string'?error.stack.split('\n').slice(0,3).join(' | '):'';return[error.name||'Error',error.message||'Sin mensaje',stack].filter(Boolean).join(' · ')}return String(error??'Error desconocido')},out=m=>{const safe=redactSecrets(m||'').value;$('out').textContent=safe;$('msgs').hidden=!safe;if(safe)$('msgs').scrollIntoView({block:'nearest'})},sequenceRepairNote=s=>s?.sequenceRepair?'\nRaptor corrigió automáticamente el contador de versiones ('+s.sequenceRepair.previousSeq+' → '+s.sequenceRepair.repairedSeq+') usando el historial existente.':'',acknowledgeSequenceRepair=async s=>{if(!s?.sequenceRepair?.key)return;try{await V.markSequenceRepairReported(s.sequenceRepair.key)}catch(e){V.log('warn','no se pudo registrar que se mostró el aviso de reparación: '+(e?.message||'error'))}};let pid=null,busy=false,seq=0,pendingPatch=null,importController=null,backupTargetSid=null,learningPanelController=null;
+const VER='0.3.3',$=i=>document.getElementById(i),errorDetails=error=>{if(error instanceof Error){const stack=typeof error.stack==='string'?error.stack.split('\n').slice(0,3).join(' | '):'';return[error.name||'Error',error.message||'Sin mensaje',stack].filter(Boolean).join(' · ')}return String(error??'Error desconocido')},out=m=>{const safe=redactSecrets(m||'').value;$('out').textContent=safe;$('msgs').hidden=!safe;if(safe)$('msgs').scrollIntoView({block:'nearest'})},sequenceRepairNote=s=>s?.sequenceRepair?'\nRaptor corrigió automáticamente el contador de versiones ('+s.sequenceRepair.previousSeq+' → '+s.sequenceRepair.repairedSeq+') usando el historial existente.':'',acknowledgeSequenceRepair=async s=>{if(!s?.sequenceRepair?.key)return;try{await V.markSequenceRepairReported(s.sequenceRepair.key)}catch(e){V.log('warn','no se pudo registrar que se mostró el aviso de reparación: '+(e?.message||'error'))}};let pid=null,busy=false,seq=0,pendingPatch=null,importTaskId=null,backupTargetSid=null,learningPanelController=null;
 const dl=(blob,name)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name.replace(/[\\/:*?"<>|\x00-\x1f]/g,'_');a.hidden=true;document.body.append(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(a.href)},6e4)};
 const guard=f=>async(...a)=>{if(busy)return out('Espera un momento: hay otra operación en curso.');busy=true;if($('patchReject'))$('patchReject').disabled=true;try{await f(...a)}catch(e){const m=e?.message||'error inesperado';out(/El proyecto cambió mientras se preparaba la operación/.test(m)?'Otra pestaña guardó cambios mientras preparabas esta operación. No se sobrescribió nada. Revisa la versión más reciente y repite la operación.':'No se pudo completar: '+m);V.log('error',errorDetails(e))}finally{busy=false;if($('patchReject'))$('patchReject').disabled=false}};
 addEventListener('raptor-db-versionchange',()=>{const box=$('up');box.className='warn';box.replaceChildren(D('strong','','Raptor se ha actualizado en otra pestaña. Recarga esta pestaña para continuar.'),document.createTextNode(' '));const b=D('button','sm','Recargar ahora');b.onclick=requestTabReload;box.append(b)});
@@ -237,15 +237,16 @@ $('ghOpen').onclick=guard(async()=>{
    },
    onPhase:phase=>{if(phase==='saving')showImportProgress('Guardando copia segura','Todos los archivos ya fueron verificados. Se está guardando el proyecto en una operación atómica; no se puede cancelar durante esta fase.',false)}
   };
+  const runImport=options=>raptorAI.executeTask({type:'github-import',onTaskCreated:task=>{importTaskId=task.id},run:({signal})=>importGitHubProject({...options,signal})});
   let result;
-  try{result=await importGitHubProject(importOptions)}
+  try{result=await runImport(importOptions)}
   catch(error){
    if(error?.code!=='LOCAL_CHANGES')throw error;
    if(!confirm(error.message+'\n\nLa versión local anterior quedará conservada en el historial. ¿Continuar con la actualización desde GitHub?')){
     out('Actualización cancelada. No se modificó ningún proyecto ni versión.');
     return;
    }
-   result=await importGitHubProject({...importOptions,allowLocalChanges:true});
+   result=await runImport({...importOptions,allowLocalChanges:true});
   }
   try{
    $('ghImportPanel').open=false;await renderHome(result.project.id);await status();
@@ -272,15 +273,16 @@ $('ghOpen').onclick=guard(async()=>{
     '. Vuelve a «Mis proyectos» o recarga la aplicación; no repitas la importación.');
   }
  }catch(error){
-  if(controller.signal.aborted||String(error?.message||'').includes('Importación cancelada')){
+  if(raptorAI.getTaskStatus(importTaskId)?.status==='cancelled'||String(error?.message||'').includes('Importación cancelada')||error?.message==='Tarea cancelada'){
    out('Importación cancelada. No se creó ningún proyecto ni versión. Tus proyectos anteriores permanecen intactos.');
    await renderHome();
   }else throw error;
- }finally{importController=null;hideImportProgress();$('ghOpen').disabled=false}
+ }finally{importTaskId=null;hideImportProgress();$('ghOpen').disabled=false}
 });
 $('ghCancelTop').onclick=()=>{
- if(!importController||importController.signal.aborted||$('ghCancelTop').disabled)return;
- importController.abort();$('ghCancelTop').disabled=true;
+ if(!importTaskId||$('ghCancelTop').disabled)return;
+ if(!raptorAI.cancelTask(importTaskId))return;
+ $('ghCancelTop').disabled=true;
  $('ghImportTitle').textContent='Cancelación solicitada';
  $('ghImportDetail').textContent='Esperando a que se detengan las descargas. No cierres la aplicación todavía.';
  out('Cancelación solicitada. Esperando a que se detengan las descargas…')
