@@ -118,6 +118,20 @@ test('la preparación de consulta devuelve una vista previa y exige aprobación 
  assert.ok(prepared.preview.omittedFields.includes('rawSource'));
  assert.ok(!prepared.messages[1].content.includes('no enviar'));
 });
+test('el coordinador permite desactivar la cancelación durante una fase crítica',async()=>{
+ const core=createRaptorCore();let release;let phaseReady;
+ const ready=new Promise(resolve=>{phaseReady=resolve});
+ const pending=core.executeTask({type:'atomic-test',run:async({setCancellable})=>{
+  setCancellable(false);phaseReady();await new Promise(resolve=>{release=resolve});return 'committed';
+ }});
+ await ready;const status=core.getExecutionTrace().at(-1);
+ assert.equal(status.event,'cancellation-disabled');
+ const taskId=core.getExecutionTrace().find(x=>x.event==='started').taskId;
+ assert.equal(core.cancelTask(taskId),false);
+ release();assert.equal(await pending,'committed');
+ assert.equal(core.getTaskStatus(taskId).status,'completed');
+});
+
 test('rechaza tareas, roles y mensajes fuera de contrato',async()=>{
  const router=createProviderRouter({transport:async()=>({content:'ok'})});
  assert.throws(()=>router.routeFor('unknown'),/Tipo de tarea/);
