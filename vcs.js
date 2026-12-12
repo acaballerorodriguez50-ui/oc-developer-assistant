@@ -380,7 +380,7 @@ export async function makeProjectBackup(pid,{signal,onPhase,setCancellable}={}){
  if(typeof setCancellable==='function')setCancellable(true);
  const bytes=new Uint8Array(await blob.arrayBuffer());
  await backupCheckpoint(signal,onPhase,'verifying');
- const verified=await verifyProjectBackup(bytes,null,{signal,onPhase});
+ const verified=await verifyProjectBackup(bytes,null,{signal,onPhase,setCancellable});
  if(verified.manifest.manifestHash!==manifest.manifestHash)throw Error('La verificación final no coincide con el manifiesto preparado.');
  await backupCheckpoint(signal,onPhase,'recording');
  const archiveHash=await sha(bytes),recordId='project-backup:'+pid+':'+archiveHash;
@@ -401,11 +401,14 @@ export async function projectBackupStatus(pid){
  const verified=rows.filter(x=>x.state==='verified').sort((a,b)=>(b.tsVer||0)-(a.tsVer||0));
  return{latest:rows[0]||null,verified:verified[0]||null};
 }
-export async function verifyProjectBackup(input,parsedEntries=null,{signal,onPhase}={}){
+export async function verifyProjectBackup(input,parsedEntries=null,{signal,onPhase,setCancellable}={}){
  await backupCheckpoint(signal,onPhase,'reading');
  const bytes=input instanceof Uint8Array?input:new Uint8Array(input);
  if(bytes.length>PROJECT_BACKUP_LIMIT+LIM.man+1024*1024)throw Error('La copia supera el límite de tamaño admitido.');
- const entries=parsedEntries||unzip(bytes),manifestBytes=entries['PROJECT.json'];
+ if(!parsedEntries&&typeof setCancellable==='function')setCancellable(false);
+ const entries=parsedEntries||unzip(bytes);
+ if(!parsedEntries&&typeof setCancellable==='function')setCancellable(true);
+ const manifestBytes=entries['PROJECT.json'];
  if(!manifestBytes)throw Error('No es una copia completa de Raptor: falta PROJECT.json.');
  if(manifestBytes.length>LIM.man)throw Error('El manifiesto de la copia completa es demasiado grande.');
  let manifest;try{manifest=JSON.parse(dec.decode(manifestBytes))}catch{throw Error('El manifiesto de la copia completa no se puede leer.')}
