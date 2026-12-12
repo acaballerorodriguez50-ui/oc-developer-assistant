@@ -85,7 +85,7 @@ export async function prepareLegacyAssistantImport({projectId,jsonText}={}){
  let mergedBytes=0;for(const bytes of Object.values(merged)){if(!(bytes instanceof Uint8Array)||(mergedBytes+=bytes.length)>LIM.total)throw Error('El proyecto resultante supera el límite total de almacenamiento.')}
  const lessonRows=lessons.map(row=>({t:row.t,lang:row.lang}));
  return{
-  projectId,baseVersionId:latest?.id||projectId+':0',baseSeq:Number.isSafeInteger(project.seq)?project.seq:0,
+  projectId,baseVersionId:latest?.id||projectId+':0',baseSeq:Number.isSafeInteger(project.seq)?project.seq:snapshots.reduce((m,s)=>Math.max(m,s.n||0),0),
   files:merged,lessons:lessonRows,historyPath,added,identical,renamed,
   counts:{sourceFiles:imported.length,addedFiles:added.length,identicalFiles:identical.length,renamedFiles:renamed.length,historyEntries:history.length,lessons:lessonRows.length},
   previewOnly:true
@@ -106,7 +106,7 @@ export async function importLegacyAssistantData(prepared){
  const lessonCandidates=prepared.lessons.map(row=>{
   const title=('Asistente antiguo · '+row.lang+': '+row.t).slice(0,120);
   return{id:crypto.randomUUID(),scope:'project',projectId,status:'experimental',confidence:'low',author:'imported',
-   source:{type:'legacy',ref:'asistente-codigo-v1:'+encodeURIComponent(row.lang.toLowerCase())+':'+encodeURIComponent(row.t.toLowerCase()).slice(0,160),context:'Importada desde copia local Asistente de Código v1. No se aportó evidencia verificable de pruebas.'},
+   source:{type:'legacy',ref:('asistente-codigo-v1:'+encodeURIComponent(row.lang.toLowerCase())+':'+encodeURIComponent(row.t.toLowerCase())).slice(0,300),context:'Importada desde copia local Asistente de Código v1. No se aportó evidencia verificable de pruebas.'},
    verifiedBy:null,title,summary:'Lección conservada desde la aplicación antigua; requiere revisión antes de reutilizarla como solución.',
    problem:'Conocimiento legado importado. El problema original no quedó documentado con suficiente estructura.',
    observations:row.t.slice(0,3000),hypotheses:'No se conoce la causa ni el contexto técnico original.',
