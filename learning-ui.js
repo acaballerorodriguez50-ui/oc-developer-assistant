@@ -221,11 +221,11 @@ export async function initLearningPanel({projectId,versionId,onPreparePatch,inte
  async function generateProposals(analysis=lastAnalysis){
   if(!analysis?.report||!analysis?.files||!analysis?.latest){note(proposals,'Primero ejecuta el análisis del proyecto.');return false}
   lastAnalysis=analysis;
-  const {report,files,latest}=analysis;
+  const {report,files,latest,signal}=analysis;
   proposals.replaceChildren(el('h4','','Propuestas de revisión'));
   try{const issues=report.issues.slice(0,20);
    if(!issues.length){note(proposals,'El analizador no encontró señales que pueda convertir en propuestas. Esto no demuestra que el proyecto esté libre de errores.');return false}
-   for(const issue of issues){const enrichedIssue={...issue,sourceContext:sourceContextForIssue(issue,files)};const reasoner=typeof intelligence?.reasonAboutIssue==='function'?(...args)=>intelligence.reasonAboutIssue(...args):undefined;const proposal=await proposeFromIssue(projectId,latest.id,enrichedIssue,{reasoner,isCurrent:analysis.isCurrent});const card=el('article','learning-card');
+   for(const issue of issues){if(signal?.aborted)throw Error('Tarea cancelada');const enrichedIssue={...issue,sourceContext:sourceContextForIssue(issue,files)};const reasoner=typeof intelligence?.reasonAboutIssue==='function'?(...args)=>intelligence.reasonAboutIssue(...args,...(signal?[{signal}]:[])):undefined;const proposal=await proposeFromIssue(projectId,latest.id,enrichedIssue,{reasoner,isCurrent:analysis.isCurrent});if(signal?.aborted)throw Error('Tarea cancelada');const card=el('article','learning-card');
     card.append(el('strong','',proposal.title),el('small','',proposal.status+' · confianza '+proposal.confidence+' · versión #'+latest.n),
      el('p','',proposal.problem),el('p','hint','Evidencia revisada: '+proposal.evidence),el('p','','Causa posible: '+proposal.cause),el('p','','Sugerencia: '+proposal.recommendation),el('p','','Pruebas sugeridas: '+proposal.tests),el('p','hint',proposal.risks));
     if(proposal.observedFacts?.length||proposal.hypotheses?.length||proposal.alternatives||proposal.reasoning?.length){
@@ -266,7 +266,7 @@ export async function initLearningPanel({projectId,versionId,onPreparePatch,inte
    }
    note(proposals,'Se generaron '+issues.length+' propuestas heurísticas a partir de señales del analizador. No son diagnósticos confirmados ni correcciones automáticas.');
    return true;
-  }catch(e){note(proposals,'No se pudieron preparar propuestas: '+e.message,'warn');return false}
+  }catch(e){if(signal?.aborted)throw e;note(proposals,'No se pudieron preparar propuestas: '+e.message,'warn');return false}
  }
  try{const saved=await listProposals(projectId);if(saved.length){proposals.append(el('h4','','Propuestas anteriores'));for(const p of saved.slice(0,12)){const c=el('article','learning-card');c.append(el('strong','',p.title),el('small','',(stateName[p.status]||p.status)+' · '+(p.sourceVersionId||'sin versión de origen')),el('p','',p.problem),el('p','',p.recommendation));proposals.append(c)}}}catch(e){note(proposals,'No se pudieron recuperar propuestas: '+e.message,'warn')}
  return {generateProposals};
