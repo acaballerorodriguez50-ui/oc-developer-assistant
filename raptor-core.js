@@ -101,6 +101,7 @@ const CONTEXT_TEXT_LIMITS=Object.freeze({
  recommendation:1800,risks:1800,tests:1800
 });
 const CONTEXT_LIST_LIMITS=Object.freeze({relatedLessons:5,historicalLessons:5});
+const SELECTED_FILE_LIMITS=Object.freeze({count:2,perFile:3000,total:6000,path:180});
 const cleanError=error=>redactSecrets(String(error?.message||error||'fallo desconocido')).value.slice(0,180);
 const safeText=(value,max)=>typeof value==='string'?redactSecrets(value.trim()).value.slice(0,max):'';
 
@@ -124,8 +125,28 @@ export function buildRaptorContext(context={}){
   if(rows.length){result[key]=rows;includedFields.push(key)}
   else omittedFields.push(key);
  }
+ const selectedFiles=context.selectedFiles;
+ if(selectedFiles!==undefined&&selectedFiles!==null){
+  if(!Array.isArray(selectedFiles))omittedFields.push('selectedFiles');
+  else{
+   let total=0;
+   const rows=[];
+   for(const item of selectedFiles.slice(0,SELECTED_FILE_LIMITS.count)){
+    if(!item||typeof item!=='object'||Array.isArray(item)){continue}
+    const path=safeText(item.path,SELECTED_FILE_LIMITS.path);
+    const raw=safeText(item.content,SELECTED_FILE_LIMITS.perFile);
+    if(!path||!raw||total>=SELECTED_FILE_LIMITS.total)continue;
+    const content=raw.slice(0,SELECTED_FILE_LIMITS.total-total);
+    if(!content)continue;
+    total+=content.length;
+    rows.push({path,content});
+   }
+   if(rows.length){result.selectedFiles=rows;includedFields.push('selectedFiles')}
+   else omittedFields.push('selectedFiles');
+  }
+ }
  for(const key of Object.keys(context)){
-  if(!Object.hasOwn(CONTEXT_TEXT_LIMITS,key)&&!Object.hasOwn(CONTEXT_LIST_LIMITS,key))omittedFields.push(key);
+  if(!Object.hasOwn(CONTEXT_TEXT_LIMITS,key)&&!Object.hasOwn(CONTEXT_LIST_LIMITS,key)&&key!=='selectedFiles')omittedFields.push(key);
  }
  return {context:result,includedFields:[...new Set(includedFields)],omittedFields:[...new Set(omittedFields)]};
 }
