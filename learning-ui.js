@@ -127,6 +127,12 @@ export async function initLearningPanel({projectId,versionId,onPreparePatch,inte
   const question=el('section','learning-preview-block');
   question.append(el('h5','','Tu pregunta'),el('p','',preview.question||''));
   previewSummary.append(question);
+  const destinations=el('section','learning-preview-block');
+  destinations.append(el('h5','','Proveedores que podrían recibir la consulta'));
+  const providers=Array.isArray(preview.providers)?preview.providers:[];
+  destinations.append(el('p','',providers.length?providers.map((name,index)=>(index+1)+'. '+({deepseek:'DeepSeek',claude:'Claude',openai:'OpenAI'}[name]||name)).join(' → '):'Ningún proveedor habilitado para esta tarea.'));
+  destinations.append(el('p','hint','Si un proveedor falla, Raptor puede intentar el siguiente de esta lista. La autorización cubre únicamente estos destinos y esta consulta.'));
+  previewSummary.append(destinations);
   const context=el('section','learning-preview-block');
   context.append(el('h5','','Información seleccionada'));
   const entries=Object.entries(preview.context||{});
@@ -148,7 +154,7 @@ export async function initLearningPanel({projectId,versionId,onPreparePatch,inte
  gatewayStatus.setAttribute('aria-live','polite');gatewayStatus.setAttribute('role','status');
  let activeTaskId=null,consultationRunning=false;
  const resultArea=el('pre','learning-collaboration-result');resultArea.hidden=true;
- approval.addEventListener('change',()=>{sendButton.disabled=!approval.checked||!intelligence?.externalReady});
+ approval.addEventListener('change',()=>{sendButton.disabled=!approval.checked||!intelligence?.externalReady||!preparedConsultation});
  previewArea.append(previewIncluded,previewOmitted,excluded,previewSummary,approvalLabel,gatewayStatus,sendButton,cancelTaskButton,resultArea);
  collaboration.append(previewButton,previewArea);
  const invalidatePreview=()=>{preparedConsultation=null;previewArea.hidden=true;approval.checked=false;sendButton.disabled=true;};
@@ -164,7 +170,7 @@ export async function initLearningPanel({projectId,versionId,onPreparePatch,inte
    renderConsultationPreview(preparedConsultation.preview);
    previewIncluded.textContent='Información incluida: '+(preparedConsultation.preview.includedFields.map(key=>previewFieldNames[key]||key).join(', ')||'ninguna');
    previewOmitted.textContent=preparedConsultation.preview.omittedFields.length?'Información descartada por seguridad: '+preparedConsultation.preview.omittedFields.map(key=>previewFieldNames[key]||key).join(', '):'No se recibió información adicional que hubiera que descartar.';
-   approval.checked=false;sendButton.disabled=true;resultArea.hidden=true;
+   approval.checked=false;approval.disabled=false;sendButton.disabled=true;resultArea.hidden=true;
    gatewayStatus.textContent=intelligence.externalReady?'La pasarela está disponible. El envío requiere tu autorización explícita.':'Envío bloqueado: la pasarela segura todavía no está configurada. No se enviará información.';
    collaboration.hidden=false;previewArea.hidden=false;collaboration.scrollIntoView({block:'nearest',behavior:'auto'});
   }catch(error){preparedConsultation=null;previewArea.hidden=false;note(previewArea,'No se pudo preparar la vista previa: '+(error?.message||'error'),'warn')}
@@ -196,7 +202,9 @@ export async function initLearningPanel({projectId,versionId,onPreparePatch,inte
    gatewayStatus.textContent=(cancelled?'Consulta cancelada. ':'No se completó la consulta: ')+(error?.message||'error desconocido')+' No se modificó el proyecto.';
   }finally{
    consultationRunning=false;activeTaskId=null;approval.disabled=false;collaborationQuestion.disabled=false;collaborationTask.disabled=false;cancelTaskButton.hidden=true;cancelTaskButton.disabled=false;
-   sendButton.disabled=!approval.checked||!intelligence?.externalReady;
+   approval.checked=false;approval.disabled=false;preparedConsultation=null;
+   sendButton.disabled=true;
+   gatewayStatus.textContent+=' Para volver a intentarlo, prepara una vista previa nueva y autoriza de nuevo.';
   }
  }
  root.append(collaboration);
