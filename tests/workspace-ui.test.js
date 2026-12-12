@@ -12,6 +12,7 @@ const assistant=readFileSync(new URL('../coding-assistant-ui.js',import.meta.url
 const legacyImport=readFileSync(new URL('../legacy-assistant-import.js',import.meta.url),'utf8');
 const learningUi=readFileSync(new URL('../learning-ui.js',import.meta.url),'utf8');
 const vcs=readFileSync(new URL('../vcs.js',import.meta.url),'utf8');
+const analysisCoordinator=readFileSync(new URL('../project-analysis.js',import.meta.url),'utf8');
 
 test('la pantalla de trabajo ofrece cinco áreas y cada pestaña apunta a un panel real',()=>{
   const targets=[...html.matchAll(/data-workspace-target="([^"]+)"/g)].map(x=>x[1]);
@@ -54,27 +55,27 @@ test('el service worker incluye el controlador nuevo y usa una caché versionada
   assert.match(worker,/C=PFX\+VER\+'-r\d+'/);
 });
 
-test('un cambio aprobado activa el reanálisis estático de la versión guardada',()=>{
-  assert.ok(app.includes('const after=await analyzeSnapshot(saved,verified)'));
-  assert.ok(app.includes("window.RaptorWorkspace?.activate('analysis')"));
-  assert.ok(app.includes('No ejecuta el proyecto ni demuestra que funcione correctamente.'));
+test('un cambio aprobado solicita el reanálisis de la versión guardada al coordinador compartido',()=>{
+  assert.match(app,/projectAnalysis\.request\(\{projectId:pid,expectedVersionId:saved\.id,files:verified\}\)/);
+  assert.match(app,/window\.RaptorWorkspace\?\.activate\('analysis'\)/);
+  assert.match(app,/No ejecuta el proyecto ni demuestra que funcione correctamente\./);
 });
 
-
-test('el análisis es un único comando con capa sencilla y avanzada reutilizando el mismo resultado',()=>{
-  assert.match(html,/id="analyze">Analizar proyecto</);
-  assert.match(html,/id="analysisAdvanced"/);
-  assert.match(html,/id="analysisProposals"/);
-  assert.doesNotMatch(learningUi,/Analizar y proponer mejoras/);
-  assert.doesNotMatch(learningUi,/import \{ analyzeSnapshot \} from '\.\/analyzer\.js'/);
-  const start=app.indexOf("$('analyze').onclick=");
-  const end=app.indexOf("$('cmp').onclick",start);
-  const command=app.slice(start,end);
-  assert.match(command,/raptorAI\.executeTask\(\{type:'local-analysis'/);
-  assert.match(command,/analyzeSnapshot\(latest,files,\{signal\}\)/);
-  assert.match(command,/raptorAI\.cancelTask\(taskId\)/);
-  assert.match(command,/current\.id!==latest\.id/);
-  assert.match(command,/generateProposals\(\{report:r,files,latest,signal,isCurrent:/);
+test('Análisis, Asistente y Reparaciones utilizan un único coordinador',()=>{
+  assert.match(app,/createProjectAnalysis\(/);
+  assert.match(app,/analysis:projectAnalysis/);
+  assert.match(app,/projectAnalysis\.request\(\{projectId:id,expectedVersionId:latest\.id\}\)/);
+  assert.match(app,/projectAnalysis\.cancel\(\)/);
+  assert.doesNotMatch(app,/analyzeSnapshot\(latest,files,\{signal\}\)/);
+  assert.doesNotMatch(app,/analyzeSnapshot\(saved,verified\)/);
+  assert.match(assistant,/analysis\.request\(\{projectId,expectedVersionId:workspace\.version\.id\}\)/);
+  assert.match(assistant,/analysis\.readFiles\(projectId,input\.latest\.id\)/);
+  assert.doesNotMatch(assistant,/analyzeSnapshot/);
+  assert.match(html,/id="codingAssistantAnalyze" type="button">Ver hallazgos</);
+  assert.match(analysisCoordinator,/active\?\.key===key/);
+  assert.match(analysisCoordinator,/cached\?\.key===key/);
+  assert.match(analysisCoordinator,/El resultado obsoleto fue descartado/);
+  assert.match(analysisCoordinator,/core\.executeTask/);
   const generate=learningUi.indexOf('async function generateProposals');
   const prepare=learningUi.indexOf('async function preparePreview',generate);
   const advanced=learningUi.slice(generate,prepare);
