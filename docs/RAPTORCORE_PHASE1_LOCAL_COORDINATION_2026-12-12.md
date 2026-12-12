@@ -14,7 +14,7 @@ Se añadió un coordinador de tareas interno a `createRaptorCore()` con estas op
 
 El razonamiento local existente (`reasonAboutIssue`) pasa ahora por el coordinador. La función original de aprendizaje sigue siendo responsable del razonamiento y de su memoria; no se ha duplicado.
 
-El análisis estático del proyecto también se ejecuta como tarea `local-analysis` mediante `executeTask`. El analizador comprueba la señal de cancelación durante el recorrido y cede el control al navegador cada 16 archivos para que la cancelación pueda procesarse. La interfaz permite solicitar la cancelación y muestra el resultado como cancelado sin modificar archivos.
+El análisis estático del proyecto también se ejecuta como tarea `local-analysis` mediante `executeTask`. El analizador comprueba la señal de cancelación durante el recorrido y cede el control al navegador cada 16 archivos para que la cancelación pueda procesarse. La interfaz permite solicitar la cancelación y muestra el resultado como cancelado sin modificar archivos. La generación de propuestas también se ejecuta como tarea `proposal-generation`; su señal se propaga a las tareas hijas `local-reasoning`, de modo que cancelar la operación principal interrumpe el razonamiento cooperativo pendiente. Las propuestas completadas antes de cancelar se conservan en la memoria de aprendizaje; no se modifica el proyecto.
 
 ## Estados
 
@@ -39,6 +39,7 @@ La cancelación es cooperativa: la función ejecutada debe respetar la señal `A
 - El coordinador no escribe archivos ni acepta propuestas.
 - La interfaz comprueba que el proyecto y la versión analizada sigan siendo los actuales antes de mostrar el resultado o iniciar propuestas.
 - La generación de cada propuesta vuelve a comprobar la vigencia después del razonamiento y antes de persistirla; si el proyecto cambió, se detiene y no guarda una propuesta obsoleta.
+- La generación de propuestas es una tarea coordinada cancelable; la cancelación se propaga a los razonamientos locales hijos. Los registros de propuestas ya completados se conservan, pero no se escriben archivos del proyecto.
 - No transmite información por sí mismo: la consulta externa solo envía la vista previa aprobada y mantiene la autorización explícita existente.
 - La cancelación de consultas externas se propaga al enrutador y al transporte mediante `AbortSignal`; el proveedor debe respetar la señal para detener el trabajo remoto.
 - No reemplaza IndexedDB, el sistema de versiones ni el motor de aprendizaje.
@@ -58,6 +59,8 @@ Se añadieron pruebas para:
 8. Disponibilidad del identificador de tarea antes de que termine el transporte.
 9. Cancelación cooperativa del análisis estático durante el recorrido de archivos.
 10. Rechazo de una propuesta si la versión de origen deja de estar vigente durante el razonamiento.
+11. Propagación de cancelación desde la generación de propuestas a su razonamiento local hijo.
+12. Rechazo inmediato del razonamiento local cuando recibe una señal ya cancelada.
 
 La suite y la compilación Pages sin publicar deben pasar en CI antes de considerar aceptable esta pieza.
 
