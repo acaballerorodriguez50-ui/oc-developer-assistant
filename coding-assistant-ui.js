@@ -1,5 +1,5 @@
 import * as V from './vcs.js';
-import { analyzeSnapshot,formatBytes } from './analyzer.js';
+import { formatBytes } from './analyzer.js';
 import { createCodingAssistantAdapter } from './coding-assistant-adapter.js';
 import { prepareLegacyAssistantImport,importLegacyAssistantData } from './legacy-assistant-import.js';
 
@@ -7,10 +7,10 @@ const $=id=>document.getElementById(id);
 const make=(tag,cls='',value='')=>Object.assign(document.createElement(tag),{className:cls,textContent:value});
 const MAX_FILES=4,MAX_CHARS=12000;
 
-export function initCodingAssistantPanel({projectId,core,onOpenFile,getLearningPanel=()=>null}={}){
+export function initCodingAssistantPanel({projectId,core,analysis,onOpenFile,getLearningPanel=()=>null}={}){
  const root=$('codingAssistantPanel');
  if(!root)return{destroy(){}};
- let alive=true,workspace=null,selected=new Set(),report=null,selectedIssue=null,taskId=null,analysisInput=null;
+ let alive=true,workspace=null,selected=new Set(),report=null,selectedIssue=null,analysisInput=null;
  const adapter=createCodingAssistantAdapter({projectId,core});
  const status=make('p','hint','Cargando proyecto…');
  const filesBox=$('codingAssistantFiles'),context=$('codingAssistantContext'),output=$('codingAssistantOutput');
@@ -62,27 +62,27 @@ export function initCodingAssistantPanel({projectId,core,onOpenFile,getLearningP
  };
  analyzeButton.onclick=async()=>{
   analyzeButton.disabled=true;explainButton.disabled=true;proposeButton.disabled=true;selectedIssue=null;report=null;analysisInput=null;
-  updateStatus('Analizando la última versión guardada…');
+  updateStatus('Consultando el análisis compartido de la última versión guardada…');
   try{
-   const snapshots=(await V.snaps(projectId)).sort((a,b)=>b.n-a.n),latest=snapshots[0];
-   if(!latest||latest.id!==workspace.version.id)throw Error('El proyecto cambió. Actualiza el asistente antes de analizar.');
-   const files=await V.read(latest.id);
-   report=await core.executeTask({type:'assistant-local-analysis',run:({signal})=>analyzeSnapshot(latest,files,{signal})});
+   if(!analysis||typeof analysis.request!=='function')throw Error('El sistema de análisis compartido no está disponible.');
+   const result=await analysis.request({projectId,expectedVersionId:workspace.version.id});
    if(!alive)return;
-   analysisInput={report,files,latest,isCurrent:async()=>{const current=(await V.snaps(projectId)).reduce((a,b)=>!a||b.n>a.n?b:a,null);return alive&&current?.id===latest.id}};
+   if(result.latest.id!==workspace.version.id)throw Error('El proyecto cambió. Actualiza el asistente antes de consultar los hallazgos.');
+   report=result.report;
+   analysisInput={report,latest:result.latest,isCurrent:()=>analysis.isCurrent(projectId,result.latest.id)};
    const issues=report.issues.slice(0,80);
    output.replaceChildren();
-   output.append(make('p','hint',report.fileCount+' archivos · '+report.textCount+' textos revisados · '+report.issues.length+' señales.'));
+   output.append(make('p','hint',report.fileCount+' archivos · '+report.textCount+' textos revisados · '+report.issues.length+' señales. Análisis de la versión #'+result.latest.n+'.'));
    if(!issues.length)output.append(make('p','', 'No se encontraron señales reconocidas por el analizador inicial.'));
    for(const issue of issues){
-    const b=make('button','coding-assistant-issue',issue.code+' · '+issue.path+(issue.line?' · línea '+issue.line:'')+'\n'+issue.detail);
+    const b=make('button','coding-assistant-issue',issue.code+' · '+issue.path+(issue.line?' · línea '+issue.line:'')+'\\n'+issue.detail);
     b.type='button';b.onclick=()=>{selectedIssue=issue;refreshActions();for(const x of filesBox.querySelectorAll('input'))if(x.value===issue.path&&!x.checked&&selected.size<MAX_FILES){x.checked=true;selected.add(issue.path);renderFiles();break}updateStatus('Hallazgo seleccionado. Puedes pedir una explicación local.');};
     output.append(b);
    }
    output.append(make('p','hint',report.limitations.join(' ')));
    output.hidden=false;
-   updateStatus('Análisis local terminado. Las señales son pistas, no pruebas de defectos.','');
-  }catch(error){if(alive)updateStatus(error.message||'No se pudo analizar el proyecto.','warn')}
+   updateStatus('Hallazgos disponibles. Se reutilizó el análisis vigente; no se ejecutó un análisis independiente.','');
+  }catch(error){if(alive)updateStatus(error.message||'No se pudieron consultar los hallazgos.','warn')}
   finally{if(alive){analyzeButton.disabled=false;refreshActions()}}
  };
  proposeButton.onclick=async()=>{
@@ -92,7 +92,8 @@ export function initCodingAssistantPanel({projectId,core,onOpenFile,getLearningP
   proposeButton.disabled=true;updateStatus('Raptor está preparando propuestas locales. No aplicará cambios automáticamente…');
   try{
    const input=analysisInput;
-   const created=await core.executeTask({type:'assistant-repair-proposals',run:({signal})=>panel.generateProposals({...input,signal,isCurrent:input.isCurrent})});
+   const files=await analysis.readFiles(projectId,input.latest.id);
+   const created=await core.executeTask({type:'assistant-repair-proposals',run:({signal})=>panel.generateProposals({...input,files,signal,isCurrent:input.isCurrent})});
    if(alive)updateStatus(created?'Propuestas preparadas en Aprendizaje. Revisa cada una; los archivos siguen intactos.':'No hay señales suficientes para preparar propuestas. No se modificó ningún archivo.');
   }catch(error){if(alive)updateStatus(error.message||'No se pudieron preparar propuestas.','warn')}
   finally{if(alive)refreshActions()}
@@ -154,5 +155,5 @@ export function initCodingAssistantPanel({projectId,core,onOpenFile,getLearningP
  const onSaved=event=>{if(event.detail?.projectId===projectId){context.hidden=true;output.hidden=true;selectedIssue=null;report=null;analysisInput=null;load().then(()=>updateStatus('Se guardó una versión nueva. El asistente se actualizó con los archivos guardados.')).catch(error=>updateStatus(error.message||'No se pudo actualizar.','warn'))}};
  document.addEventListener('raptor-editor-saved',onSaved);
  load().catch(error=>updateStatus(error.message||'No se pudo cargar el proyecto.','warn'));
- return{destroy(){alive=false;document.removeEventListener('raptor-editor-saved',onSaved);if(taskId)core.cancelTask?.(taskId)}};
+ return{destroy(){alive=false;document.removeEventListener('raptor-editor-saved',onSaved)}};
 }
