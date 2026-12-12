@@ -16,14 +16,14 @@ export function createProjectAnalysis({
   const notify=()=>{try{onStateChange(inspect())}catch{}};
 
   const keyOf=(projectId,versionId)=>projectId+'\\0'+versionId;
-  const abortEntry=(entry,reason='Análisis cancelado')=>{
+  const abortEntry=(entry,reason='Análisis cancelado',notifyChange=true)=>{
     if(!entry||entry.controller.signal.aborted)return false;
     entry.reason=reason;
     entry.controller.abort();
     if(entry.taskId)core.cancelTask?.(entry.taskId);
     if(active===entry)active=null;
     if(cached?.key===entry.key)cached=null;
-    notify();
+    if(notifyChange)notify();
     return true;
   };
   const currentHead=async projectId=>{
@@ -100,9 +100,9 @@ export function createProjectAnalysis({
   const clear=({projectId}={})=>{
     const hadActive=Boolean(active&&(!projectId||active.projectId===projectId));
     const hadCached=Boolean(cached&&(!projectId||cached.value.projectId===projectId));
-    if(hadActive)abortEntry(active,'El análisis se invalidó al cambiar de proyecto o de contexto.');
+    if(hadActive)abortEntry(active,'El análisis se invalidó al cambiar de proyecto o de contexto.',false);
     if(hadCached)cached=null;
-    if(hadCached&&!hadActive)notify();
+    if(hadActive||hadCached)notify();
   };
   const inspect=()=>Object.freeze({
     active:active?Object.freeze({projectId:active.projectId,versionId:active.latest.id,taskId:active.taskId,status:'running'}):null,
