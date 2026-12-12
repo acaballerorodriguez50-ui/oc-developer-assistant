@@ -35,10 +35,11 @@ La cancelación es cooperativa: la función ejecutada debe respetar la señal `A
 ## Límites de seguridad
 
 - El coordinador no escribe archivos ni acepta propuestas.
-- No transmite información a proveedores externos.
+- No transmite información por sí mismo: la consulta externa solo envía la vista previa aprobada y mantiene la autorización explícita existente.
+- La cancelación de consultas externas se propaga al enrutador y al transporte mediante `AbortSignal`; el proveedor debe respetar la señal para detener el trabajo remoto.
 - No reemplaza IndexedDB, el sistema de versiones ni el motor de aprendizaje.
 - No persiste tareas después de cerrar la aplicación.
-- La consulta externa y sus permisos permanecen sin cambios en esta fase.
+- No se conectó ni activó ningún proveedor; la pasarela continúa sin configurarse.
 
 ## Pruebas añadidas
 
@@ -48,9 +49,11 @@ Se añadieron pruebas para:
 3. Solicitud y resultado de cancelación.
 4. Integración del razonamiento local con el coordinador.
 5. Rechazo de tareas ya canceladas antes de comenzar.
+6. Registro de consultas externas en el coordinador común y devolución de su identificador.
+7. Cancelación de una consulta externa sin continuar con el proveedor de respaldo.
 
 La suite y la compilación Pages sin publicar deben pasar en CI antes de considerar aceptable esta pieza.
 
 ## Próximo paso
 
-Revisar los contratos de tareas y su integración con el resto de servicios locales. No ampliar el coordinador para gestionar escrituras, versiones o proveedores externos hasta diseñar y probar sus permisos específicos.
+Revisar los contratos de tareas con la interfaz y comprobar la cancelación real en navegador. Las escrituras y versiones siguen fuera del coordinador hasta diseñar permisos específicos. La consulta externa ya está integrada a nivel de coordinación, pero no se ha conectado a un proveedor real.
