@@ -8,6 +8,7 @@ const cssFallback=readFileSync(new URL('../raptor.css',import.meta.url),'utf8');
 const predatorCss=readFileSync(new URL('../raptor-predator-core.css',import.meta.url),'utf8');
 const worker=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
 const app=readFileSync(new URL('../app.js',import.meta.url),'utf8');
+const learningUi=readFileSync(new URL('../learning-ui.js',import.meta.url),'utf8');
 const vcs=readFileSync(new URL('../vcs.js',import.meta.url),'utf8');
 
 test('la pantalla de trabajo ofrece cuatro áreas y cada pestaña apunta a un panel real',()=>{
@@ -42,6 +43,24 @@ test('un cambio aprobado activa el reanálisis estático de la versión guardada
   assert.ok(app.includes('No ejecuta el proyecto ni demuestra que funcione correctamente.'));
 });
 
+
+test('el análisis es un único comando con capa sencilla y avanzada reutilizando el mismo resultado',()=>{
+  assert.match(html,/id="analyze">Analizar proyecto</);
+  assert.match(html,/id="analysisAdvanced"/);
+  assert.match(html,/id="analysisProposals"/);
+  assert.doesNotMatch(learningUi,/Analizar y proponer mejoras/);
+  assert.doesNotMatch(learningUi,/import \{ analyzeSnapshot \} from '\.\/analyzer\.js'/);
+  const start=app.indexOf("$('analyze').onclick=");
+  const end=app.indexOf("$('cmp').onclick",start);
+  const command=app.slice(start,end);
+  assert.match(command,/analyzeSnapshot\(latest,files\)/);
+  assert.match(command,/generateProposals\(\{report:r,files,latest\}\)/);
+  const generate=learningUi.indexOf('async function generateProposals');
+  const prepare=learningUi.indexOf('async function preparePreview',generate);
+  const advanced=learningUi.slice(generate,prepare);
+  assert.doesNotMatch(advanced,/analyzeSnapshot|V\.snaps|V\.read/);
+  assert.match(learningUi,/return \{generateProposals\}/);
+});
 
 test('la cabecera refleja la sección actual y el proyecto abierto',()=>{
   assert.match(html,/id="sectionLabel"[^>]*>Mis proyectos</);
