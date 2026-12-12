@@ -60,6 +60,7 @@ export async function prepareLegacyAssistantImport({projectId,jsonText}={}){
   imported.push({path,bytes});
  }
  checkCollisions(imported.map(x=>x.path));
+ const sourceFingerprint=await V.sha(enc.encode(jsonText));
  const history=validateHistory(data.hist===undefined?[]:data.hist);
  const lessons=validateLessons(data.lessons===undefined?[]:data.lessons);
  const snapshots=(await V.snaps(projectId)).sort((a,b)=>b.n-a.n),latest=snapshots[0]||null;
@@ -77,7 +78,7 @@ export async function prepareLegacyAssistantImport({projectId,jsonText}={}){
   }else{used.add(item.path.normalize('NFC').toLocaleLowerCase('en-US'));merged[item.path]=item.bytes;added.push(item.path)}
  }
  const historyPath=uniquePath('raptor-legacy/asistente-codigo-history-v1.json',used);
- const historyBytes=enc.encode(JSON.stringify({app:'asistente-codigo',v:1,cur:Number.isSafeInteger(data.cur)?data.cur:null,hist:history},null,2));
+ const historyBytes=enc.encode(JSON.stringify({app:'asistente-codigo',v:1,cur:Number.isSafeInteger(data.cur)?data.cur:null,sourceFingerprint,hist:history},null,2));
  if(historyBytes.length>LIM.one)throw Error('El archivo de historial legado supera el tamaño máximo permitido.');
  merged[historyPath]=historyBytes;
  const names=Object.keys(merged);if(!names.length||names.length>LIM.files)throw Error('El proyecto resultante supera el límite de archivos.');
@@ -85,7 +86,7 @@ export async function prepareLegacyAssistantImport({projectId,jsonText}={}){
  let mergedBytes=0;for(const bytes of Object.values(merged)){if(!(bytes instanceof Uint8Array)||(mergedBytes+=bytes.length)>LIM.total)throw Error('El proyecto resultante supera el límite total de almacenamiento.')}
  const lessonRows=lessons.map(row=>({t:row.t,lang:row.lang}));
  return{
-  projectId,baseVersionId:latest?.id||projectId+':0',baseSeq:Number.isSafeInteger(project.seq)?project.seq:snapshots.reduce((m,s)=>Math.max(m,s.n||0),0),
+  projectId,sourceFingerprint,baseVersionId:latest?.id||projectId+':0',baseSeq:Number.isSafeInteger(project.seq)?project.seq:snapshots.reduce((m,s)=>Math.max(m,s.n||0),0),
   files:merged,lessons:lessonRows,historyPath,added,identical,renamed,
   counts:{sourceFiles:imported.length,addedFiles:added.length,identicalFiles:identical.length,renamedFiles:renamed.length,historyEntries:history.length,lessons:lessonRows.length},
   previewOnly:true
@@ -120,7 +121,10 @@ export async function importLegacyAssistantData(prepared){
    redactedFields:[],verificationBlocked:false,verificationReason:'',
    createdAt:now,updatedAt:now,revision:1,history:[{from:null,to:'experimental',at:now,note:'Importada desde Asistente de Código v1; pendiente de revisión'}]});
  }
- const result=await db.tx(['blobs','projects','snaps','lessons'],async o=>{
+ const result=await db.tx(['blobs','projects','snaps','lessons','meta'],async o=>{
+  const importKey='legacy-assistant-import:'+projectId+':'+prepared.sourceFingerprint;
+  const prior=await o.meta.get(importKey);
+  if(prior){const previousSnapshot=await o.snaps.get(prior.snapshotId);if(!previousSnapshot)throw Error('Existe un registro de migración anterior sin su versión correspondiente. No se repitió la importación.');return{snapshot:previousSnapshot,addedLessons:0,alreadyImported:prepared.lessons.length,duplicateImport:true}}
   const project=await o.projects.get(projectId);if(!project||project.id!==projectId)throw Error('El proyecto ya no existe.');
   const snapshots=await o.snaps.byP(projectId),maxN=snapshots.reduce((m,s)=>Number.isSafeInteger(s?.n)&&s.n>m?s.n:m,0);
   const seq=Number.isSafeInteger(project.seq)?project.seq:maxN;
@@ -137,7 +141,8 @@ export async function importLegacyAssistantData(prepared){
   const n=seq+1,snapshot={id:projectId+':'+n,pid:projectId,n,parent:n-1,ts:now,msg:'Migración de Asistente de Código v1 · '+prepared.counts.addedFiles+' archivos · '+toAdd.length+' lecciones',kind:'dev',tree,th:treeHash};
   await o.snaps.add(snapshot);project.seq=n;await o.projects.put(project);
   for(const lesson of toAdd)await o.lessons.add(lesson);
-  return{snapshot,addedLessons:toAdd.length,alreadyImported:lessonCandidates.length-toAdd.length};
+  await o.meta.add({k:importKey,op:'legacy-assistant-import',projectId,snapshotId:snapshot.id,sourceFingerprint:prepared.sourceFingerprint,createdAt:now,filesAdded:prepared.counts.addedFiles,lessonsAdded:toAdd.length});
+  return{snapshot,addedLessons:toAdd.length,alreadyImported:lessonCandidates.length-toAdd.length,duplicateImport:false};
  });
  await V.log('info','migración Asistente de Código v1: versión #'+result.snapshot.n+' · archivos '+prepared.counts.addedFiles+' · lecciones '+result.addedLessons);
  return{...result,counts:prepared.counts,historyPath:prepared.historyPath,renamed:prepared.renamed};
