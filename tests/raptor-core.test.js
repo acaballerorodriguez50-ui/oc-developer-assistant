@@ -350,3 +350,30 @@ test('una consulta externa puede cancelarse desde el coordinador y no continúa 
  assert.equal(core.getTaskStatus(task.id).status,'cancelled');
  assert.equal(calls.length,1);
 });
+
+test('el coordinador registra fases de ejecución sin guardar datos de la operación',async()=>{
+ const core=createRaptorCore();let created=null;
+ const result=await core.executeTask({
+  type:'repair-workflow',
+  onTaskCreated:task=>{created=task},
+  run:async({setPhase})=>{
+   setPhase('preparing');
+   setPhase('security-inspection');
+   return 'finished';
+  }
+ });
+ assert.equal(result,'finished');
+ assert.equal(created.phase,null);
+ assert.equal(core.getTaskStatus(created.id).phase,'security-inspection');
+ const trace=core.getExecutionTrace().filter(item=>item.taskId===created.id);
+ assert.deepEqual(trace.map(item=>item.event),['started','phase','phase','completed']);
+ assert.deepEqual(trace.filter(item=>item.event==='phase').map(item=>item.phase),['preparing','security-inspection']);
+ assert.ok(!JSON.stringify(trace).includes('secret'));
+});
+
+test('el coordinador rechaza fases desconocidas y marca la tarea como fallida',async()=>{
+ const core=createRaptorCore();
+ await assert.rejects(core.executeTask({type:'invalid-phase',run:async({setPhase})=>setPhase('raw-file-content')}),/Fase de tarea no reconocida/);
+ const task=core.getExecutionTrace().find(item=>item.type==='invalid-phase'&&item.event==='failed');
+ assert.ok(task);
+});
