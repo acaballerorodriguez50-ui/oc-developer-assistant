@@ -215,8 +215,8 @@ test('una consulta externa puede cancelarse desde el coordinador y no continúa 
  assert.match(visibleTask.id,/^raptor-task-/);
  await started;
  const task=visibleTask;
- assert.equal(core.cancelTask(task.taskId),true);
+ assert.equal(core.cancelTask(task.id),true);
  await assert.rejects(pending,/Tarea cancelada/);
- assert.equal(core.getTaskStatus(task.taskId).status,'cancelled');
+ assert.equal(core.getTaskStatus(task.id).status,'cancelled');
  assert.equal(calls.length,1);
 });
