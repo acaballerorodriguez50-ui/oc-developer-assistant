@@ -71,7 +71,7 @@ function formatDiagnosticReport(result){
   '\nResumen: '+count('ok')+' superadas · '+count('fail')+' FALLIDAS · '+count('warn')+' avisos · '+count('skip')+' NO comprobadas (de '+result.rows.length+')\n(✔ superada · ✘ fallida · ⚠ aviso · ○ no comprobada)\n'+
   (result.marker?'\n'+result.marker+'\n':'')+'\nNO comprobado por este autodiagnóstico:\n- '+result.notChecked.join('\n- ');
 }
-async function runAutomaticDiagnostic(force=false,{showReport=false}={}){
+async function runDiagnostic(force=false,{showReport=false}={}){
  if(autoDiagnosticRunning||busy||document.hidden||currentView==='work'||hasUnsavedDraft()||learningOperationActive())return false;
  const previous=await readHealthState(),now=Date.now();
  if(!force&&previous?.completedAt&&now-previous.completedAt<HEALTH_INTERVAL){renderHealthState(previous);return false}
@@ -84,7 +84,7 @@ async function runAutomaticDiagnostic(force=false,{showReport=false}={}){
   for(const row of result.rows)counts[row[1]]=(counts[row[1]]||0)+1;
   let learningNote='no ejecutado';
   try{learningNote=await saveDiagnosticLearning(result.rows,completedAt)}catch(error){learningNote='no se pudo guardar: '+(error.message||'error')}
-  const state={completedAt,counts,failures:counts.fail,learningNote,failedTests:result.rows.filter(row=>row[1]==='fail').map(row=>({name:row[0],detail:row[2]})),source:showReport?'manual':'automatic'};
+  const state={completedAt,counts,failures:counts.fail,learningNote,failedTests:result.rows.filter(row=>row[1]==='fail').map(row=>({name:row[0],detail:row[2]})),source:force?'manual':'automatic'};
   await writeHealthState(state);renderHealthState(state);
   await V.log(counts.fail?'error':'info','autodiagnóstico: '+counts.ok+' superadas · '+counts.fail+' fallidas · '+counts.warn+' avisos · '+counts.skip+' no comprobadas');
   if(showReport){
@@ -93,14 +93,14 @@ async function runAutomaticDiagnostic(force=false,{showReport=false}={}){
   }
   return true;
  }catch(error){
-  const state={completedAt:Date.now(),counts:{ok:0,fail:1,warn:0,skip:0},failures:1,learningNote:'no se pudo completar el diagnóstico',failedTests:[{name:'Ejecución del autodiagnóstico',detail:error.message||'Error desconocido'}],source:showReport?'manual':'automatic'};
+  const state={completedAt:Date.now(),counts:{ok:0,fail:1,warn:0,skip:0},failures:1,learningNote:'no se pudo completar el diagnóstico',failedTests:[{name:'Ejecución del autodiagnóstico',detail:error.message||'Error desconocido'}],source:force?'manual':'automatic'};
   try{await writeHealthState(state)}catch{}
   renderHealthState(state);await V.log('error','falló el autodiagnóstico: '+(error.message||'error'));
   if(showReport)out('No se pudo completar el autodiagnóstico: '+(error.message||'error desconocido'));
   return false;
  }finally{busy=false;autoDiagnosticRunning=false}
 }
-async function scheduleAutomaticDiagnostic(){renderHealthState(await readHealthState());setTimeout(()=>void runAutomaticDiagnostic(false),30000);setInterval(()=>void runAutomaticDiagnostic(false),15*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)void runAutomaticDiagnostic(false)});addEventListener('online',()=>void runAutomaticDiagnostic(false))}
+async function scheduleAutomaticDiagnostic(){renderHealthState(await readHealthState());setTimeout(()=>void runDiagnostic(false),30000);setInterval(()=>void runDiagnostic(false),15*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)void runDiagnostic(false)});addEventListener('online',()=>void runDiagnostic(false))}
 
 const fmt=t=>new Date(t).toLocaleString('es',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
 const when=t=>{const d=Date.now()-t;if(!(d>=0))return fmt(t);const m=Math.round(d/6e4);if(m<1)return`hace un momento (${fmt(t)})`;if(m<60)return`hace ${m} min (${fmt(t)})`;const h=Math.round(m/60);if(h<24)return`hace ${h} h (${fmt(t)})`;const n=Math.round(h/24);return n===1?`ayer (${fmt(t)})`:n<30?`hace ${n} días (${fmt(t)})`:fmt(t)};
@@ -427,8 +427,8 @@ $('analyze').onclick=guard(async()=>{const id=pid;if(!id)return out('Abre primer
 $('cmp').onclick=guard(async()=>{const ids=[...document.querySelectorAll('#ls input:checked')].map(x=>x.value);if(ids.length!==2)return out('Marca exactamente 2 versiones en la lista (casilla «Elegir para comparar»).');
  const l=await V.snaps(pid),[a,b]=ids.map(i=>l.find(s=>s.id===i)).sort((x,y)=>x.n-y.n),d=V.diff(a,b);await V.log('info',`comparación de versiones: proyecto ${pid} · #${a.n} → #${b.n}`);let t=`#${a.n} → #${b.n}\nAñadidos: ${d.added}\nEliminados: ${d.removed}\nModificados: ${d.modified}\n`;
  const fa=await V.read(a.id),fb=await V.read(b.id),D=new TextDecoder();for(const p of d.modified){let x;try{x=V.lineDiff(D.decode(fa[p]),D.decode(fb[p]))}catch{}t+=`\n== ${p} ==\n`+(x?x.slice(0,200).join('\n'):'(binario o muy grande: sin diff de líneas)')}out(t)});
-$('healthRunNow').onclick=()=>void runAutomaticDiagnostic(true);
-$('tt').onclick=()=>void runAutomaticDiagnostic(true,{showReport:true});
+$('healthRunNow').onclick=()=>void runDiagnostic(true);
+$('tt').onclick=()=>void runDiagnostic(true,{showReport:true});
 $('cp').onclick=guard(async()=>{const report=$('selftestOut').textContent;if(!report)return out('Primero ejecuta el autodiagnóstico.');await navigator.clipboard.writeText(report);out('✔ Informe de autodiagnóstico copiado. Ya puedes pegarlo en el chat.')});
 $('lg').onclick=guard(async()=>out((await V.logs(40)).map(x=>`${new Date(x.t).toLocaleTimeString()} ${x.lv} ${x.m}`).join('\n')||'El registro está vacío'));
 if('serviceWorker'in navigator){
