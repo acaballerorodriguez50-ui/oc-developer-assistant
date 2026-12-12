@@ -1,0 +1,109 @@
+import * as V from './vcs.js';
+import { analyzeSnapshot,formatBytes } from './analyzer.js';
+import { createCodingAssistantAdapter } from './coding-assistant-adapter.js';
+
+const $=id=>document.getElementById(id);
+const make=(tag,cls='',value='')=>Object.assign(document.createElement(tag),{className:cls,textContent:value});
+const MAX_FILES=4,MAX_CHARS=12000;
+
+export function initCodingAssistantPanel({projectId,core,onOpenFile}={}){
+ const root=$('codingAssistantPanel');
+ if(!root)return{destroy(){}};
+ let alive=true,workspace=null,selected=new Set(),report=null,selectedIssue=null,taskId=null;
+ const adapter=createCodingAssistantAdapter({projectId,core});
+ const status=make('p','hint','Cargando proyecto…');
+ const filesBox=$('codingAssistantFiles'),context=$('codingAssistantContext'),output=$('codingAssistantOutput');
+ const analyzeButton=$('codingAssistantAnalyze'),explainButton=$('codingAssistantExplain'),openButton=$('codingAssistantOpenFile');
+ const updateStatus=(message,kind='')=>{if(!alive)return;status.textContent=message;status.className='hint'+(kind?' '+kind:'')};
+ const showOutput=value=>{output.textContent=value;output.hidden=false};
+ const refreshActions=()=>{
+  const count=selected.size;
+  $('codingAssistantSelection').textContent=count+' de '+MAX_FILES+' archivos seleccionados';
+  $('codingAssistantPrepare').disabled=!count||count>MAX_FILES;
+  explainButton.disabled=!selectedIssue;
+  openButton.disabled=!selectedIssue?.path;
+ };
+ const renderFiles=()=>{
+  filesBox.replaceChildren();
+  for(const file of workspace.files){
+   const label=make('label','coding-assistant-file'),check=document.createElement('input');
+   check.type='checkbox';check.value=file.path;check.checked=selected.has(file.path);check.disabled=!file.editable||(!check.checked&&selected.size>=MAX_FILES);
+   check.addEventListener('change',()=>{
+    if(check.checked)selected.add(file.path);else selected.delete(file.path);
+    renderFiles();refreshActions();context.hidden=true;
+   });
+   const detail=make('span','',file.path+' · '+formatBytes(file.size)+(file.editable?'':' · solo lectura'));
+   label.append(check,detail);filesBox.append(label);
+  }
+  refreshActions();
+ };
+ const load=async()=>{
+  workspace=await adapter.getWorkspace();
+  if(!alive)return;
+  selected=new Set(workspace.files.filter(f=>f.editable).slice(0,1).map(f=>f.path));
+  renderFiles();
+  updateStatus('Proyecto '+workspace.project.name+' · versión #'+workspace.version.number+'. El asistente trabaja sobre archivos guardados; los cambios sin guardar del editor no se incluyen.','');
+ };
+ $('codingAssistantPrepare').onclick=async()=>{
+  try{
+   if(!workspace)throw Error('El proyecto todavía no está cargado.');
+   const prepared=await adapter.readSelectedContext([...selected],{versionId:workspace.version.id});
+   context.replaceChildren();
+   context.append(make('p','hint','Vista previa local · '+prepared.files.length+' archivo(s) · '+prepared.totalChars+' caracteres.'));
+   for(const file of prepared.files){
+    const title=make('strong','',file.path+(file.truncated?' · fragmento limitado':'')),pre=make('pre','coding-assistant-preview',file.content);
+    context.append(title,pre);
+   }
+   context.hidden=false;
+   updateStatus('Vista previa preparada en este dispositivo. Todavía no se ha enviado ningún dato.','');
+  }catch(error){updateStatus(error.message||'No se pudo preparar el contexto.','warn')}
+ };
+ analyzeButton.onclick=async()=>{
+  analyzeButton.disabled=true;explainButton.disabled=true;selectedIssue=null;report=null;
+  updateStatus('Analizando la última versión guardada…');
+  try{
+   const snapshots=(await V.snaps(projectId)).sort((a,b)=>b.n-a.n),latest=snapshots[0];
+   if(!latest||latest.id!==workspace.version.id)throw Error('El proyecto cambió. Actualiza el asistente antes de analizar.');
+   const files=await V.read(latest.id);
+   report=await core.executeTask({type:'assistant-local-analysis',run:({signal})=>analyzeSnapshot(latest,files,{signal})});
+   if(!alive)return;
+   const issues=report.issues.slice(0,80);
+   output.replaceChildren();
+   output.append(make('p','hint',report.fileCount+' archivos · '+report.textCount+' textos revisados · '+report.issues.length+' señales.'));
+   if(!issues.length)output.append(make('p','', 'No se encontraron señales reconocidas por el analizador inicial.'));
+   for(const issue of issues){
+    const b=make('button','coding-assistant-issue',issue.code+' · '+issue.path+(issue.line?' · línea '+issue.line:'')+'
+'+issue.detail);
+    b.type='button';b.onclick=()=>{selectedIssue=issue;refreshActions();for(const x of filesBox.querySelectorAll('input'))if(x.value===issue.path&&!x.checked&&selected.size<MAX_FILES){x.checked=true;selected.add(issue.path);renderFiles();break}updateStatus('Hallazgo seleccionado. Puedes pedir una explicación local.');};
+    output.append(b);
+   }
+   output.append(make('p','hint',report.limitations.join(' ')));
+   output.hidden=false;
+   updateStatus('Análisis local terminado. Las señales son pistas, no pruebas de defectos.','');
+  }catch(error){if(alive)updateStatus(error.message||'No se pudo analizar el proyecto.','warn')}
+  finally{if(alive){analyzeButton.disabled=false;refreshActions()}}
+ };
+ explainButton.onclick=async()=>{
+  if(!selectedIssue)return;
+  explainButton.disabled=true;updateStatus('Raptor está comparando la señal con sus reglas y memoria local…');
+  try{
+   const result=await adapter.reasonAboutIssue({code:selectedIssue.code,path:selectedIssue.path,line:selectedIssue.line,detail:selectedIssue.detail},{versionId:workspace.version.id});
+   if(!alive)return;
+   showOutput([result.title,'', 'Qué se observó: '+result.problem,'', 'Causa posible: '+result.cause,'', 'Recomendación: '+result.recommendation,'', 'Pruebas sugeridas: '+result.tests,'', 'Riesgos y límites: '+result.risks,'', 'Confianza: '+result.confidence].join('\n'));
+   updateStatus('Explicación local terminada. No se modificó ningún archivo.');
+  }catch(error){if(alive)updateStatus(error.message||'No se pudo explicar el hallazgo.','warn')}
+  finally{if(alive)refreshActions()}
+ };
+ openButton.onclick=()=>{
+  if(!selectedIssue?.path)return;
+  onOpenFile?.(selectedIssue.path);
+  updateStatus('Archivo abierto en el editor de Raptor. Los cambios se guardan desde el editor habitual.');
+ };
+ $('codingAssistantRefresh').onclick=async()=>{
+  try{selectedIssue=null;report=null;context.hidden=true;output.hidden=true;await load();updateStatus('Proyecto actualizado desde la versión guardada.')}
+  catch(error){updateStatus(error.message||'No se pudo actualizar.','warn')}
+ };
+ root.replaceChildren(status);
+ load().catch(error=>updateStatus(error.message||'No se pudo cargar el proyecto.','warn'));
+ return{destroy(){alive=false;if(taskId)core.cancelTask?.(taskId)}};
+}
