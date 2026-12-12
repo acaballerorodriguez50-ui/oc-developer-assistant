@@ -297,53 +297,115 @@ $('fi').onchange=guard(async e=>{const fs=[...e.target.files],id=pid;e.target.va
  if(m.replaced.length&&!confirm(lst('Se REEMPLAZARÁN',m.replaced)+lst('Se añadirán',m.added)+lst('Sin cambios',m.unchanged)+'\nLa versión anterior se conserva en el historial. ¿Continuar?'))return out('Cancelado: no se guardó nada.');
  const msg=prompt('¿Qué cambiaste? Escribe una nota corta para esta versión','Cambios');if(msg===null)return out('Cancelado: no se guardó nada.');
  const saved=await V.commit(id,m.files,msg,'dev',l.length?l[l.length-1].id:id+':0');out('Versión #'+saved.n+' guardada y comprobada.'+sequenceRepairNote(saved)+'\n'+lst('Añadidos',m.added)+lst('Reemplazados',m.replaced)+lst('Sin cambios',m.unchanged));await acknowledgeSequenceRepair(saved);await renderWork()});
+let backupTaskId=null;
+const backupPhaseText={
+ preparing:'Preparando los datos del proyecto.',
+ validating:'Comprobando historial y contenido.',
+ packing:'Construyendo el archivo ZIP.',
+ verifying:'Verificando la copia generada.',
+ reading:'Leyendo la copia seleccionada.',
+ 'reading-archive':'Leyendo el archivo ZIP.',
+ 'identifying-format':'Identificando el tipo de copia.',
+ 'validating-version':'Verificando la versión.',
+ 'checking-history':'Comprobando el historial.',
+ 'checking-files':'Comprobando archivos e integridad.',
+ 'preparing-restore':'Preparando la recuperación.',
+ 'ready-to-restore':'La copia está verificada. Preparando la escritura segura.',
+ 'ready-to-import-version':'La versión está verificada. Preparando su guardado.',
+ 'atomic-write':'Guardando los datos en una transacción protegida. No se puede cancelar en esta fase.',
+ recording:'Registrando la copia generada.',
+ completed:'Operación completada.'
+};
+function showBackupProgress(phase,detail=''){
+ const panel=$('backupProgress');panel.hidden=false;
+ $('backupProgressTitle').textContent=phase==='atomic-write'?'Guardando de forma segura':'Operación de copias';
+ $('backupProgressDetail').textContent=detail||backupPhaseText[phase]||'Raptor está procesando la copia.';
+}
+function setBackupCancellable(value){
+ $('backupCancel').disabled=!value;
+ $('backupCancel').textContent=value?'Cancelar operación':'Protegiendo escritura final…';
+}
+$('backupCancel').onclick=()=>{
+ if(!backupTaskId)return;
+ if(!raptorAI.cancelTask(backupTaskId)){
+  showBackupProgress('atomic-write','La escritura final ya comenzó. Raptor la terminará para proteger tus datos.');
+ }
+};
 $('backupSave').onclick=guard(async()=>{
  const id=pid;if(!id)return out('Abre primero un proyecto.');
  const history=await V.snaps(id),selected=history.find(x=>x.id===backupTargetSid);
  if(backupTargetSid&&!selected){backupTargetSid=null;updateBackupTargetHint(history)}
- if(selected){
-  const result=await V.makeBackup(selected.id);
-  dl(result.blob,$('wname').textContent+'_v'+selected.n+'.zip');
-  await V.markDownloaded(result.rec.id);
-  await V.log('info','copia de versión #'+selected.n+' generada y verificada; descarga iniciada, guardado externo pendiente de confirmar');
-  out('Copia de la versión #'+selected.n+' generada y verificada. La descarga se inició; Chrome no confirma por sí solo que el archivo quedó guardado.');
- }else{
-  const project=(await V.summaries()).find(x=>x.id===id);if(!project)return out('El proyecto ya no está disponible.');
-  const result=await V.makeProjectBackup(id);
-  dl(result.blob,project.name+'_copia_completa.zip');
-  let note='La descarga se inició; Chrome no confirma por sí solo que el archivo quedó guardado.';
-  try{await V.markProjectBackupDownloaded(result.recordId)}catch{note='La descarga se inició, pero no se pudo actualizar el registro local.'}
-  await V.log('info','copia completa generada y verificada: '+result.stats.versions+' versiones; descarga iniciada, guardado externo pendiente de confirmar');
-  out('Copia completa generada y verificada: '+result.stats.versions+' versiones · '+result.stats.uniqueBlobs+' archivos únicos · '+(result.size/1048576).toFixed(2)+' MiB.\n'+note);
- }
- await renderWork();
+ showBackupProgress('preparing');
+ try{
+  await raptorAI.executeTask({
+   type:'backup-create',
+   onTaskCreated:task=>{backupTaskId=task.id;setBackupCancellable(true)},
+   run:async({signal,setCancellable})=>{
+    if(selected){
+     setCancellable(false);showBackupProgress('verifying','Generando la copia de la versión seleccionada.');
+     const result=await V.makeBackup(selected.id);
+     showBackupProgress('atomic-write','La copia está preparada. Iniciando la descarga.');
+     dl(result.blob,$('wname').textContent+'_v'+selected.n+'.zip');
+     await V.markDownloaded(result.rec.id);
+     await V.log('info','copia de versión #'+selected.n+' generada y verificada; descarga iniciada, guardado externo pendiente de confirmar');
+     out('Copia de la versión #'+selected.n+' generada y verificada. La descarga se inició; Chrome no confirma por sí solo que el archivo quedó guardado.');
+    }else{
+     const project=(await V.summaries()).find(x=>x.id===id);if(!project)throw Error('El proyecto ya no está disponible.');
+     const result=await V.makeProjectBackup(id,{signal,setCancellable,onPhase:phase=>{showBackupProgress(phase)}});
+     setCancellable(false);showBackupProgress('atomic-write','La copia está verificada. Iniciando la descarga y cerrando el registro.');
+     dl(result.blob,project.name+'_copia_completa.zip');
+     let note='La descarga se inició; Chrome no confirma por sí solo que el archivo quedó guardado.';
+     try{await V.markProjectBackupDownloaded(result.recordId)}catch{note='La descarga se inició, pero no se pudo actualizar el registro local.'}
+     await V.log('info','copia completa generada y verificada: '+result.stats.versions+' versiones; descarga iniciada, guardado externo pendiente de confirmar');
+     out('Copia completa generada y verificada: '+result.stats.versions+' versiones · '+result.stats.uniqueBlobs+' archivos únicos · '+(result.size/1048576).toFixed(2)+' MiB.\\n'+note);
+    }
+    await renderWork();
+   }
+  });
+ }catch(error){
+  if(/cancelad/i.test(error?.message||''))out('Operación cancelada antes de la escritura final. No se modificó el proyecto.');
+  else throw error;
+ }finally{backupTaskId=null;$('backupProgress').hidden=true}
 });
 $('backupLoad').onclick=()=>{if(!pid)return out('Abre primero un proyecto.');$('backupInput').click()};
 $('backupInput').onchange=guard(async e=>{
  const file=e.target.files[0],id=pid;e.target.value='';if(!file)return;if(!id)return out('Abre primero un proyecto.');
- const bytes=new Uint8Array(await file.arrayBuffer());let result;
- try{result=await V.loadAnyBackup(id,bytes)}
- catch(error){
-  if(error?.code!=='RESTORE_CONFIRMATION_REQUIRED')throw error;
-  if(!confirm(error.message+'\n\n¿Quieres incorporar esos datos al proyecto existente?')){
-   out('Carga cancelada. No se modificó el proyecto ni se creó otra copia.');
-   return;
+ showBackupProgress('reading-archive');
+ try{
+  const result=await raptorAI.executeTask({
+   type:'backup-load',
+   onTaskCreated:task=>{backupTaskId=task.id;setBackupCancellable(true)},
+   run:async({signal,setCancellable})=>{
+    const bytes=new Uint8Array(await file.arrayBuffer());
+    if(signal.aborted)throw Error('Carga cancelada antes de comprobar el archivo.');
+    const options={signal,setCancellable,onPhase:phase=>showBackupProgress(phase)};
+    try{return await V.loadAnyBackup(id,bytes,options)}
+    catch(error){
+     if(error?.code!=='RESTORE_CONFIRMATION_REQUIRED')throw error;
+     setCancellable(true);
+     if(!confirm(error.message+'\\n\\n¿Quieres incorporar esos datos al proyecto existente?'))return{cancelledByUser:true};
+     return V.loadAnyBackup(id,bytes,{...options,allowUpdate:true});
+    }
+   }
+  });
+  if(result.cancelledByUser){out('Carga cancelada. No se modificó el proyecto ni se creó otra copia.');return}
+  if(result.type==='version'){
+   await renderWork();
+   out((result.alreadyPresent?
+    'Esta versión ya existe en el proyecto. Raptor comprobó la copia y no creó una versión duplicada.':
+    'Copia de versión comprobada y cargada como nueva versión #'+result.snapshot.n+'.')+sequenceRepairNote(result.snapshot));await acknowledgeSequenceRepair(result.snapshot);
+  }else{
+   pid=result.project.id;history.replaceState({v:'work',id:pid},'');
+   await renderWork();await renderHome();
+   const action=result.alreadyPresent?'El proyecto ya contenía esta copia; no se crearon duplicados.':
+    result.addedVersions?'Se incorporaron '+result.addedVersions+' versión(es) que faltaban.':'Se recuperaron los datos que faltaban sin duplicar versiones.';
+   out('Copia completa comprobada y recuperada.\\n'+result.project.name+' · '+result.project.seq+' versiones.\\n'+action+
+    (result.renamed?'\\nEl nombre se ajustó a «'+result.project.name+'» para evitar confundirlo con otro proyecto.':''));
   }
-  result=await V.loadAnyBackup(id,bytes,{allowUpdate:true});
- }
- if(result.type==='version'){
-  await renderWork();
-  out((result.alreadyPresent?
-   'Esta versión ya existe en el proyecto. Raptor comprobó la copia y no creó una versión duplicada.':
-   'Copia de versión comprobada y cargada como nueva versión #'+result.snapshot.n+'.')+sequenceRepairNote(result.snapshot));await acknowledgeSequenceRepair(result.snapshot);
- }else{
-  pid=result.project.id;history.replaceState({v:'work',id:pid},'');
-  await renderWork();await renderHome();
-  const action=result.alreadyPresent?'El proyecto ya contenía esta copia; no se crearon duplicados.':
-   result.addedVersions?'Se incorporaron '+result.addedVersions+' versión(es) que faltaban.':'Se recuperaron los datos que faltaban sin duplicar versiones.';
-  out('Copia completa comprobada y recuperada.\n'+result.project.name+' · '+result.project.seq+' versiones.\n'+action+
-   (result.renamed?'\nEl nombre se ajustó a «'+result.project.name+'» para evitar confundirlo con otro proyecto.':''));
- }
+ }catch(error){
+  if(/cancelad/i.test(error?.message||''))out('Carga cancelada antes de la escritura final. El proyecto permanece intacto.');
+  else throw error;
+ }finally{backupTaskId=null;$('backupProgress').hidden=true}
 });
 // Prepara cambios procedentes del análisis local, pero nunca los guarda.
 async function prepareLearningPatch({proposal,baseVersionId,changes}={}){
