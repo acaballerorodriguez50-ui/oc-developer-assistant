@@ -72,7 +72,7 @@ test('Security inspecciona los archivos modificados y bloquea reparaciones inseg
  assert.match(security,/export function inspectSecurityChanges/);
  assert.match(repairWorkflow,/security\?\.inspectSecurityChanges/);
  assert.match(repairWorkflow,/security\.inspectSecurityChanges\(changedFiles\)/);
- assert.match(repairWorkflow,/securityBlocked:\\s*true/);
+ assert.match(repairWorkflow,/securityBlocked:\s*true/);
  assert.match(repairWorkflow,/securityReport\.findings\.length\s*>\s*0/);
  assert.match(app,/Raptor bloqueó el guardado por seguridad/);
 });
