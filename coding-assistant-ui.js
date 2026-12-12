@@ -105,7 +105,7 @@ export function initCodingAssistantPanel({projectId,core,onOpenFile}={}){
   try{selectedIssue=null;report=null;context.hidden=true;output.hidden=true;await load();updateStatus('Proyecto actualizado desde la versión guardada.')}
   catch(error){updateStatus(error.message||'No se pudo actualizar.','warn')}
  };
- root.replaceChildren(status);
+ root.prepend(status);
  const onSaved=event=>{if(event.detail?.projectId===projectId){context.hidden=true;output.hidden=true;selectedIssue=null;report=null;load().then(()=>updateStatus('Se guardó una versión nueva. El asistente se actualizó con los archivos guardados.')).catch(error=>updateStatus(error.message||'No se pudo actualizar.','warn'))}};
  document.addEventListener('raptor-editor-saved',onSaved);
  load().catch(error=>updateStatus(error.message||'No se pudo cargar el proyecto.','warn'));
