@@ -118,7 +118,29 @@ export async function initLearningPanel({projectId,versionId,onPreparePatch,inte
  let selectedProposal=null,preparedConsultation=null;
  const previewButton=button('Preparar vista previa',()=>preparePreview(selectedProposal),'big primary');
  const previewArea=el('section','learning-collaboration-preview');previewArea.hidden=true;
- const previewSummary=el('pre','learning-collaboration-data');previewSummary.setAttribute('aria-label','Contenido exacto de la consulta');
+ const previewSummary=el('div','learning-collaboration-data');previewSummary.setAttribute('aria-label','Contenido exacto de la consulta');
+ const previewFieldNames={issueSummary:'Resumen del problema',evidence:'Evidencia',hypotheses:'Hipótesis',alternatives:'Alternativas',recommendation:'Recomendación',risks:'Riesgos y límites',tests:'Pruebas propuestas',relatedLessons:'Lecciones relacionadas',historicalLessons:'Experiencias anteriores relevantes'};
+ const renderPreviewValue=value=>{
+  if(Array.isArray(value))return value.map(item=>typeof item==='object'&&item?Object.entries(item).map(([key,text])=>key+': '+String(text||'')).join(' · '):String(item)).join('\\n');
+  return typeof value==='string'?value:String(value??'');
+ };
+ const renderConsultationPreview=preview=>{
+  previewSummary.replaceChildren();
+  previewSummary.append(el('strong','','Esto es lo que Raptor enviaría'));
+  const question=el('section','learning-preview-block');
+  question.append(el('h5','','Tu pregunta'),el('p','',preview.question||''));
+  previewSummary.append(question);
+  const context=el('section','learning-preview-block');
+  context.append(el('h5','','Información seleccionada'));
+  const entries=Object.entries(preview.context||{});
+  if(!entries.length)context.append(el('p','hint','No se incluirá contexto adicional del proyecto.'));
+  for(const [key,value] of entries){
+   const item=el('div','learning-preview-item');
+   item.append(el('strong','',previewFieldNames[key]||key),el('p','',renderPreviewValue(value)));
+   context.append(item);
+  }
+  previewSummary.append(context);
+ };
  const previewIncluded=el('p','hint');const previewOmitted=el('p','hint');
  const excluded=el('p','hint','No se incluyen archivos completos, código fuente, rutas, identificadores del proyecto, registros internos, credenciales ni la memoria completa.');
  const approvalLabel=el('label','learning-consent');const approval=el('input');approval.type='checkbox';
@@ -139,9 +161,9 @@ export async function initLearningPanel({projectId,versionId,onPreparePatch,inte
    collaborationQuestion.value=question;
    preparedConsultation=intelligence?.prepareExternalConsultation?.({task:collaborationTask.value,question,context:buildExternalContextFromProposal(proposal)});
    if(!preparedConsultation)throw Error('El núcleo de inteligencia no está disponible para preparar la consulta.');
-   previewSummary.textContent=JSON.stringify({pregunta:preparedConsultation.preview.question,contexto:preparedConsultation.preview.context},null,2);
-   previewIncluded.textContent='Campos incluidos: '+(preparedConsultation.preview.includedFields.join(', ')||'ninguno');
-   previewOmitted.textContent='Campos recibidos pero descartados: '+(preparedConsultation.preview.omittedFields.join(', ')||'ninguno');
+   renderConsultationPreview(preparedConsultation.preview);
+   previewIncluded.textContent='Información incluida: '+(preparedConsultation.preview.includedFields.map(key=>previewFieldNames[key]||key).join(', ')||'ninguna');
+   previewOmitted.textContent=preparedConsultation.preview.omittedFields.length?'Información descartada por seguridad: '+preparedConsultation.preview.omittedFields.map(key=>previewFieldNames[key]||key).join(', '):'No se recibió información adicional que hubiera que descartar.';
    approval.checked=false;sendButton.disabled=true;resultArea.hidden=true;
    gatewayStatus.textContent=intelligence.externalReady?'La pasarela informa que está disponible. El envío requiere tu autorización explícita.':'Envío bloqueado: la pasarela segura todavía no está configurada. No se enviará información desde esta versión.';
    collaboration.hidden=false;previewArea.hidden=false;collaboration.scrollIntoView({block:'nearest',behavior:'auto'});
