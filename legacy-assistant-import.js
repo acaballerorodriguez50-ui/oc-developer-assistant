@@ -129,7 +129,7 @@ export async function importLegacyAssistantData(prepared){
   const snapshots=await o.snaps.byP(projectId),maxN=snapshots.reduce((m,s)=>Number.isSafeInteger(s?.n)&&s.n>m?s.n:m,0);
   const seq=Number.isSafeInteger(project.seq)?project.seq:maxN;
   if(seq!==prepared.baseSeq||projectId+':'+seq!==baseVersionId||maxN!==seq)throw Error('El proyecto cambió desde la vista previa. No se importó nada; actualiza y prepara la migración otra vez.');
-  const lessons=await o.lessons.all(),refs=new Set(lessons.map(x=>x.source?.ref).filter(Boolean));
+  const lessons=await o.lessons.all(),refs=new Set(lessons.filter(x=>x.scope==='project'&&x.projectId===projectId).map(x=>x.source?.ref).filter(Boolean));
   const toAdd=lessonCandidates.filter(x=>!refs.has(x.source.ref));
   if(lessons.length+toAdd.length>500||lessons.filter(x=>x.projectId===projectId&&x.scope==='project').length+toAdd.length>150)throw Error('La memoria de aprendizaje no tiene capacidad suficiente. No se importó nada.');
   for(const hash of Object.keys(bl))if(!await o.blobs.get(hash))await o.blobs.put(bl[hash].slice(),hash);
