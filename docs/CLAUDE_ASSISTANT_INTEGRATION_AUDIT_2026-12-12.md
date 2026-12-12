@@ -3,7 +3,7 @@
 **Fecha:** 2026-12-12  
 **Archivo de origen:** `Asistente de Codigo3.html` (Library, versión 1, 23 687 bytes; modificado el 2026-12-11).  
 **Rama de trabajo:** `work/raptor-core-local-coordination-2026-12-12`  
-**Estado:** auditoría técnica de integración; no se modifica todavía el archivo original ni se habilita transmisión externa.
+**Estado:** auditoría técnica y primera pieza de integración (adaptador de solo lectura); el archivo original aún no se modifica ni se habilita transmisión externa.
 
 ## 1. Hallazgos comprobados en el archivo original
 
@@ -155,3 +155,21 @@ El adaptador no mantiene una copia persistente paralela. El editor, las versione
 7. Migrar datos sin vista previa, verificación y conservación del archivo original.
 
 **Conclusión:** la aplicación Claude es reutilizable como interfaz, pero no como motor ni como sistema de almacenamiento. El primer paso de código debe ser un adaptador fino hacia el proyecto y los servicios RE existentes; la generación libre queda pendiente de un modelo real. Esta auditoría no habilita proveedores, no publica la aplicación y no modifica `main`.
+
+## 10. Estado real de la primera pieza · 2026-12-12
+
+Se creó `coding-assistant-adapter.js` como puente de solo lectura hacia Raptor:
+
+- obtiene proyecto y última versión desde `vcs.js`;
+- enumera archivos con tamaño y disponibilidad de edición, sin guardar una copia;
+- permite leer solo los archivos seleccionados para contexto, con un máximo de 4 archivos y 12 000 caracteres por solicitud;
+- rechaza versiones obsoletas, rutas inexistentes, archivos binarios y archivos de texto mayores de 1 MiB;
+- delega el razonamiento local y la preparación/consulta externa a RaptorCore;
+- no agrega código al contexto externo automáticamente;
+- informa honestamente que generación de código y explicación general no están disponibles con el razonamiento local actual.
+
+Se añadieron seis pruebas en `tests/coding-assistant-adapter.test.js` para lectura de versión actual, selección y límites de contexto, rechazo de datos obsoletos/no válidos, delegación al núcleo y declaración honesta de capacidades.
+
+**Validación CI de esta pieza:** push run 1362 y pull request run 1363, ambos correctos; 383 pruebas superadas, 0 fallidas, 0 canceladas y 0 omitidas. La compilación de Pages se preparó, sin publicar.
+
+**Límite de esta entrega:** el adaptador todavía no está montado en la interfaz HTML de Claude. No se ha migrado la copia JSON anterior, ni se ha cambiado la persistencia de la aplicación original. Esas son las siguientes tareas, y requieren integrar la interfaz mediante el puente sin duplicar el editor, las versiones, las lecciones ni las copias.
