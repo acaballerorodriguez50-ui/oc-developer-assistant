@@ -379,6 +379,7 @@ export async function makeProjectBackup(pid,{signal,onPhase}={}){
  if(verified.manifest.manifestHash!==manifest.manifestHash)throw Error('La verificación final no coincide con el manifiesto preparado.');
  await backupCheckpoint(signal,onPhase,'recording');
  const archiveHash=await sha(bytes),recordId='project-backup:'+pid+':'+archiveHash;
+ await backupCheckpoint(signal,onPhase,'recording');
  await db.tx(['meta'],o=>o.meta.put({k:recordId,op:'project-backup',projectId:pid,archiveHash,state:'generated',tsGen:Date.now(),projectSeq:data.project.seq,size:blob.size,stats:manifest.stats}));
  await log('info',`copia completa generada y autoverificada · ${data.project.name} · ${manifest.stats.versions} versiones`);
  return{blob,manifest,sha256:archiveHash,size:blob.size,stats:manifest.stats,recordId};
