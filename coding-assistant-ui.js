@@ -72,8 +72,7 @@ export function initCodingAssistantPanel({projectId,core,onOpenFile}={}){
    output.append(make('p','hint',report.fileCount+' archivos · '+report.textCount+' textos revisados · '+report.issues.length+' señales.'));
    if(!issues.length)output.append(make('p','', 'No se encontraron señales reconocidas por el analizador inicial.'));
    for(const issue of issues){
-    const b=make('button','coding-assistant-issue',issue.code+' · '+issue.path+(issue.line?' · línea '+issue.line:'')+'
-'+issue.detail);
+    const b=make('button','coding-assistant-issue',issue.code+' · '+issue.path+(issue.line?' · línea '+issue.line:'')+'\n'+issue.detail);
     b.type='button';b.onclick=()=>{selectedIssue=issue;refreshActions();for(const x of filesBox.querySelectorAll('input'))if(x.value===issue.path&&!x.checked&&selected.size<MAX_FILES){x.checked=true;selected.add(issue.path);renderFiles();break}updateStatus('Hallazgo seleccionado. Puedes pedir una explicación local.');};
     output.append(b);
    }
